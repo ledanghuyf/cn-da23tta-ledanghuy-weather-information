@@ -38,8 +38,33 @@ globalThis.MayTheme = (() => {
       : weather === "sunny" ? (code === 0 ? "none" : "few") : "";
     return { weather, phase, rain, clouds, scene: phase === "night" ? "night" : weather === "sunny" ? "day" : weather };
   }
+  // Pha Mặt Trăng (0 = trăng mới, 0,5 = trăng tròn), tính từ trăng mới 06/01/2000 18:14 UTC, chu kỳ 29,53 ngày.
+  const moonPhase = date => (((date - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588853) % 1 + 1) % 1;
+  // Phần sáng của Mặt Trăng (khung 100×100): nửa đĩa + đường ranh sáng tối hình elip; trăng khuyết cuối tháng lật ngang.
+  function moonPath(f) {
+    const k = f < 0.5 ? f : 1 - f, rx = (50 * Math.abs(Math.cos(2 * Math.PI * k))).toFixed(2);
+    const lit = `<path d="M50 0A50 50 0 0 1 50 100A${rx} 50 0 0 ${k < 0.25 ? 0 : 1} 50 0Z"/>`;
+    return f < 0.5 ? lit : `<g transform="matrix(-1 0 0 1 100 0)">${lit}</g>`;
+  }
+  // Gió thật: mưa nghiêng theo thành phần gió đông–tây, mây trôi nhanh chậm theo tốc độ gió (Open-Meteo: hướng gió thổi từ).
+  function wind(current) {
+    const speed = current?.wind_speed_10m, from = current?.wind_direction_10m, style = document.body.style;
+    if (!Number.isFinite(speed) || !Number.isFinite(from) || speed < 0) { style.removeProperty("--rain-tilt"); style.removeProperty("--wind"); return; }
+    const east = -Math.sin(from * Math.PI / 180) * speed; // km/h, dương = gió thổi về phía đông (sang phải)
+    const tilt = Math.max(-35, Math.min(35, -east * 0.8));
+    style.setProperty("--rain-tilt", `${Math.abs(tilt) < 4 ? (tilt < 0 ? -4 : 4) : tilt.toFixed(1)}deg`);
+    style.setProperty("--wind", Math.max(0.6, Math.min(2.5, 0.6 + speed / 25)).toFixed(2));
+    style.setProperty("--wind-east", (east / 40).toFixed(2));
+  }
+  function moon() {
+    const el = document.querySelector(".sky-moon");
+    if (!el) return;
+    // Chuỗi chỉ gồm số do moonPath tạo, không có dữ liệu từ bên ngoài
+    el.innerHTML = `<svg viewBox="0 0 100 100" width="100" height="100"><circle cx="50" cy="50" r="49" fill="#fff" fill-opacity=".07"/><g fill="#f7efd4">${moonPath(moonPhase(Date.now()))}</g></svg>`;
+  }
   function apply(current = null) {
     const theme = select(current);
+    wind(current); moon();
     document.body.dataset.weather = theme.weather;
     document.body.dataset.phase = theme.phase;
     document.body.dataset.rain = theme.rain;
@@ -49,5 +74,5 @@ globalThis.MayTheme = (() => {
     panel.dataset.weather = theme.weather;
     return theme;
   }
-  return { select, apply, sky, ratio, nightCode };
+  return { select, apply, sky, ratio, nightCode, moonPhase, moonPath };
 })();

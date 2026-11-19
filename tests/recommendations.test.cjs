@@ -126,3 +126,12 @@ test('Lượng mây cho hiệu ứng: quang · ít mây · mây rải rác · u 
   for(const code of [51,61,95])assert.equal(c(code,1),'overcast');
   assert.equal(theme.select(null).clouds,'');
 });
+test('Pha Mặt Trăng theo ngày thật: trăng tròn 03/01/2026, trăng mới 18/01/2026; hình trăng đúng phía sáng',()=>{
+  const p=theme.moonPhase;
+  assert.ok(Math.abs(p(Date.UTC(2026,0,3,10,3))-0.5)<0.03,'trăng tròn');
+  const nw=p(Date.UTC(2026,0,18,19,52));assert.ok(nw<0.03||nw>0.97,'trăng mới');
+  assert.ok(p(Date.UTC(2026,0,10))>0.5&&p(Date.UTC(2026,0,10))<1,'giữa hai mốc: trăng khuyết cuối tháng');
+  assert.match(theme.moonPath(0.1),/A\d+(\.\d+)? 50 0 0 0 50 0Z/,'lưỡi liềm đầu tháng: sáng bên phải');
+  assert.match(theme.moonPath(0.4),/ 0 0 1 50 0Z/,'trăng gần tròn');
+  assert.ok(theme.moonPath(0.9).includes('matrix(-1 0 0 1 100 0)'),'cuối tháng: sáng bên trái');
+});
