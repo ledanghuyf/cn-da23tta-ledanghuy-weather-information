@@ -3,7 +3,8 @@
 // (nhìn xuyên khung thấy mưa nhòe). Mỗi hạt vỡ ra trên nóc một khung bất kỳ dọc đường rơi (vòng nước loang + giọt bắn lên)
 // hoặc rơi tới đáy màn hình, nên khung nào cũng hứng mưa. Canvas phủ màn hình, không bắt chuột; chỉ chạy khi mưa/dông và hiệu ứng bật.
 (() => {
-  const SURFACES = ".glass-card, .tiles-group .metric, .tiles-group .extra-metric, .tiles-group .sun-card";
+  // Khung hứng mưa: các thẻ kính, ô chỉ số (cả ô của màn xem ngày khác) và khung Gợi ý theo thời tiết
+  const SURFACES = ".glass-card, .metric, .daily-metric, .extra-metric, .sun-card";
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const motionOn = () => { const m = document.documentElement.dataset.motion; return m ? m === "on" : !still.matches; };
   // [hạt mới mỗi giây trên 1000 px chiều ngang, tốc độ rơi px/s, độ dài vệt, độ dày, độ đậm]
@@ -46,10 +47,12 @@
     d.hit = i < tops.length; d.hitY = d.hit ? tops[i] : innerHeight + d.len;
   }
 
+  // Độ xa z (0,35 xa – 1 gần): hạt gần to, dài, rơi nhanh, rõ và văng nước khi chạm khung; hạt xa nhỏ, mờ, chậm, rơi qua
   function spawn(s, tilt) {
-    const [, speed, len, width, alpha] = s, vy = speed * (0.85 + Math.random() * 0.3), vx = -Math.tan(tilt * Math.PI / 180) * vy;
+    const [, speed, len, width, alpha] = s, z = 0.35 + Math.random() * 0.65;
+    const vy = speed * (0.55 + 0.45 * z) * (0.92 + Math.random() * 0.16), vx = -Math.tan(tilt * Math.PI / 180) * vy;
     const x = Math.random() * (innerWidth + 200) - 100;
-    const d = { x, y: -len, vx, vy, len: len * (0.7 + Math.random() * 0.6), width, alpha: alpha * (0.6 + Math.random() * 0.4), pick: Math.random() };
+    const d = { x, y: -len * 2, vx, vy, z, len: len * (0.45 + 0.75 * z), width: width * (0.5 + 0.7 * z), alpha: alpha * (0.3 + 0.75 * z), pick: z > 0.6 ? Math.random() : 1 };
     target(d); drops.push(d);
   }
   function burst(x, y, small) {
@@ -65,17 +68,19 @@
     if (dirty || now - scanned > 400) scan(now);
     const tilt = cssNum("--rain-tilt");
     let n = s[0] * innerWidth / 1000 * dt;
-    while (n > 0 && drops.length < 900) { if (n >= 1 || Math.random() < n) spawn(s, tilt); n -= 1; }
+    while (n > 0 && drops.length < 700) { if (n >= 1 || Math.random() < n) spawn(s, tilt); n -= 1; }
 
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     ctx.lineCap = "round";
     drops = drops.filter(d => {
       d.x += d.vx * dt; d.y += d.vy * dt;
-      if (d.y >= d.hitY) { if (d.hit && splashes.length < 220) burst(d.x - d.vx * (d.y - d.hitY) / d.vy, d.hitY, s[2] < 10); return false; }
-      const k = d.len / d.vy; // vệt dài theo hướng rơi, không vượt qua nóc khung
-      const tailY = d.y - d.vy * k, headY = Math.min(d.y, d.hitY);
-      ctx.strokeStyle = `rgba(215,232,250,${d.alpha})`; ctx.lineWidth = d.width;
-      ctx.beginPath(); ctx.moveTo(d.x - d.vx * k, tailY); ctx.lineTo(d.x - d.vx * (d.y - headY) / d.vy, headY); ctx.stroke();
+      if (d.y >= d.hitY) { if (d.hit && splashes.length < 220) burst(d.x - d.vx * (d.y - d.hitY) / d.vy, d.hitY, s[2] < 10 || d.z < 0.75); return false; }
+      // Vệt hạt mưa như mắt nhìn thấy khi rơi nhanh: đầu sáng, đuôi mờ dần theo hướng rơi
+      const k = d.len / d.vy, tx = d.x - d.vx * k, ty = d.y - d.vy * k;
+      const grad = ctx.createLinearGradient(tx, ty, d.x, d.y);
+      grad.addColorStop(0, "rgba(215,232,250,0)"); grad.addColorStop(0.7, `rgba(220,236,252,${d.alpha * 0.6})`); grad.addColorStop(1, `rgba(235,244,255,${d.alpha})`);
+      ctx.strokeStyle = grad; ctx.lineWidth = d.width;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(d.x, d.y); ctx.stroke();
       return true;
     });
     const g = 900;
