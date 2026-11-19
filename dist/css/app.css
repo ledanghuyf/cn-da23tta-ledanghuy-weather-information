@@ -54,6 +54,18 @@ a { color: inherit; }
   background-image: radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 28% 42%, #fff, transparent), radial-gradient(1.5px 1.5px at 46% 12%, #fff, transparent), radial-gradient(1px 1px at 63% 33%, #fff, transparent), radial-gradient(1.5px 1.5px at 78% 9%, #fff, transparent), radial-gradient(1px 1px at 88% 48%, #fff, transparent), radial-gradient(1px 1px at 6% 62%, #fff, transparent), radial-gradient(1.5px 1.5px at 55% 70%, #fff, transparent); }
 body[data-phase="night"] .sky-stars { opacity: .75; }
 body[data-phase="night"][data-weather="rain"] .sky-stars, body[data-phase="night"][data-weather="storm"] .sky-stars { opacity: .2; }
+/* Trời quang ban đêm: thêm lớp sao dày (mỗi lớp lặp với kích thước khác nhau nên trông ngẫu nhiên) và mặt trăng lưỡi liềm. */
+.sky-stars::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .6s;
+  background-image: radial-gradient(1.6px 1.6px at 20% 30%, #fff, transparent), radial-gradient(1.4px 1.4px at 70% 15%, #fff, transparent), radial-gradient(2px 2px at 45% 75%, #fff, transparent), radial-gradient(1.4px 1.4px at 85% 60%, #e6eeff, transparent), radial-gradient(1.2px 1.2px at 10% 85%, #dfe8ff, transparent), radial-gradient(2.2px 2.2px at 55% 45%, #fff, transparent), radial-gradient(1.4px 1.4px at 35% 10%, #fff6dc, transparent), radial-gradient(1.6px 1.6px at 92% 88%, #fff, transparent), radial-gradient(1.2px 1.2px at 62% 92%, #fff, transparent), radial-gradient(1.8px 1.8px at 5% 40%, #fff, transparent);
+  background-size: 210px 170px, 290px 230px, 170px 260px, 330px 190px, 150px 140px, 380px 310px, 240px 200px, 190px 150px, 270px 210px, 350px 270px; }
+body[data-phase="night"][data-weather="sunny"] .sky-stars { inset: 0 0 25% 0; opacity: .9; }
+body[data-phase="night"][data-weather="sunny"] .sky-stars::before { opacity: 1; }
+body[data-phase="night"][data-weather="partly"] .sky-stars::before { opacity: .5; }
+.sky-moon { top: 96px; right: 4vw; width: 64px; height: 64px; border-radius: 50%; opacity: 0; transition: opacity .8s;
+  box-shadow: inset -16px 10px 0 0 #f7efd4; filter: drop-shadow(0 0 20px rgba(255, 236, 190, .6)); }
+body[data-phase="night"][data-weather="sunny"] .sky-moon { opacity: 1; }
+body[data-phase="night"][data-weather="partly"] .sky-moon { opacity: .7; }
+@media (max-width: 760px) { .sky-moon { top: 335px; right: 6vw; width: 46px; height: 46px; box-shadow: inset -12px 7px 0 0 #f7efd4; } }
 /* ---------- Mây ----------
    Hình mây vẽ bằng nhiễu fractal + chiếu sáng (SVG feTurbulence/feDiffuseLighting, chỉ vẽ một lần khi tải):
    mây tích bông xốp (mặt trên sáng, mặt dưới xám), tấm mây dày phủ trời, mây ti mảnh trên cao, dải sương sát đất.
@@ -812,7 +824,7 @@ body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) 
    Dùng thuộc tính `translate` riêng nên không đè các hoạt ảnh `transform` sẵn có (mây trôi, tia nắng xoay, mặt trời thở). */
 .sky > i, .sky-rain::before, .sky-rain::after { transition: translate .4s ease-out; }
 .sky > .sky-cloud, .sky > .sky-sheet, .sky > .sky-wisps, .sky > .sky-fog { transition: translate .4s ease-out, opacity .8s, filter .8s; } /* đổi thời tiết: mây hiện/tắt dần */
-.sky-glow, .sky-rays { translate: calc(var(--mx, 0) * -14px) calc(var(--my, 0) * -10px + var(--sy, 0) * -24px); }        /* rất xa */
+.sky-glow, .sky-rays, .sky-moon { translate: calc(var(--mx, 0) * -14px) calc(var(--my, 0) * -10px + var(--sy, 0) * -24px); }        /* rất xa */
 .sky-stars { translate: calc(var(--mx, 0) * -8px) calc(var(--my, 0) * -6px + var(--sy, 0) * -16px); }
 .sky-wisps, .sheet-far { translate: calc(var(--mx, 0) * -10px) calc(var(--sy, 0) * -20px); }                               /* mây ti, tấm mây xa: xa nhất */
 .sheet-near, .sky-fog { translate: calc(var(--mx, 0) * -40px) calc(var(--sy, 0) * -60px); }
