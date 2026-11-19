@@ -3,7 +3,7 @@
 // (nhìn xuyên khung thấy mưa nhòe). Mỗi hạt vỡ ra trên nóc một khung bất kỳ dọc đường rơi (vòng nước loang + giọt bắn lên)
 // hoặc rơi tới đáy màn hình, nên khung nào cũng hứng mưa. Canvas phủ màn hình, không bắt chuột; chỉ chạy khi mưa/dông và hiệu ứng bật.
 (() => {
-  const SURFACES = ".sidebar, .glass-card, .control-bar, .tiles-group .metric, .tiles-group .extra-metric, .tiles-group .sun-card";
+  const SURFACES = ".glass-card, .tiles-group .metric, .tiles-group .extra-metric, .tiles-group .sun-card";
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const motionOn = () => { const m = document.documentElement.dataset.motion; return m ? m === "on" : !still.matches; };
   // [hạt mới mỗi giây trên 1000 px chiều ngang, tốc độ rơi px/s, độ dài vệt, độ dày, độ đậm]
@@ -63,7 +63,7 @@
     if (!s || !motionOn() || document.hidden) { ctx.clearRect(0, 0, innerWidth, innerHeight); drops = []; splashes = []; last = 0; return; }
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
     if (dirty || now - scanned > 400) scan(now);
-    const tilt = cssNum("--rain-tilt") || 10;
+    const tilt = cssNum("--rain-tilt");
     let n = s[0] * innerWidth / 1000 * dt;
     while (n > 0 && drops.length < 900) { if (n >= 1 || Math.random() < n) spawn(s, tilt); n -= 1; }
 
