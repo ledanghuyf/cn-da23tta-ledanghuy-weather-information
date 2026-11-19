@@ -59,8 +59,26 @@ globalThis.MayTheme = (() => {
   function moon() {
     const el = document.querySelector(".sky-moon");
     if (!el) return;
-    // Chuỗi chỉ gồm số do moonPath tạo, không có dữ liệu từ bên ngoài
-    el.innerHTML = `<svg viewBox="0 0 100 100" width="100" height="100"><circle cx="50" cy="50" r="49" fill="#fff" fill-opacity=".07"/><g fill="#f7efd4">${moonPath(moonPhase(Date.now()))}</g></svg>`;
+    // Mặt trăng như thật: các biển tối (Mưa, Yên tĩnh, Bão tố…), miệng Tycho và Copernicus có tia sáng, mép tối dần.
+    // Phần được chiếu sáng theo pha thật (ranh giới sáng tối mềm); phần khuất vẫn mờ mờ nhờ ánh sáng Trái Đất phản chiếu.
+    // Chuỗi chỉ gồm số do moonPath tạo, không có dữ liệu từ bên ngoài.
+    const maria = [[36, 32, 13, 11, .42], [58, 33, 8, 8, .38], [65, 47, 10, 8, .4], [80, 38, 5, 4.5, .45], [72, 61, 6, 8, .32], [61, 63, 4, 4, .3],
+      [24, 50, 12, 19, .3], [43, 68, 8, 6, .3], [28, 67, 5, 5, .34], [50, 22, 7, 4, .25]]
+      .map(([x, y, rx, ry, o]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#7d7868" fill-opacity="${o}"/>`).join("");
+    const rays = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6 + .2, l = 9 + (i % 3) * 7;
+      return `<line x1="46" y1="82" x2="${(46 + Math.cos(a) * l).toFixed(1)}" y2="${(82 + Math.sin(a) * l).toFixed(1)}"/>`; }).join("");
+    const craters = [[30, 40, 2.2], [70, 25, 1.8], [55, 76, 2.4], [82, 55, 1.6], [20, 30, 1.5], [62, 88, 1.8], [38, 86, 1.4]]
+      .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#6f6a5d" fill-opacity=".25" stroke="#fffaf0" stroke-opacity=".25" stroke-width=".5"/>`).join("");
+    el.innerHTML = `<svg viewBox="0 0 100 100" width="100" height="100"><defs>
+      <radialGradient id="mn-base" cx="44%" cy="40%" r="62%"><stop offset="0" stop-color="#fbf7ea"/><stop offset=".72" stop-color="#e9e1c7"/><stop offset="1" stop-color="#bfb69b"/></radialGradient>
+      <filter id="mn-blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation=".9"/></filter>
+      <filter id="mn-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.6"/></filter>
+      <clipPath id="mn-disc"><circle cx="50" cy="50" r="48"/></clipPath>
+      <mask id="mn-lit"><rect width="100" height="100" fill="#000"/><g fill="#fff" filter="url(#mn-soft)" transform="translate(2 2) scale(.96)">${moonPath(moonPhase(Date.now()))}</g></mask>
+      <g id="mn-tex" clip-path="url(#mn-disc)"><circle cx="50" cy="50" r="48" fill="url(#mn-base)"/><g filter="url(#mn-blur)">${maria}</g>
+        <g stroke="#fffaf0" stroke-opacity=".22" stroke-width=".6">${rays}</g>${craters}
+        <circle cx="46" cy="82" r="2" fill="#fffdf5"/><circle cx="38" cy="47" r="1.7" fill="#fffaf0" fill-opacity=".9"/><circle cx="31" cy="27" r="1.2" fill="#fffaf0" fill-opacity=".7"/></g>
+      </defs><use href="#mn-tex" opacity=".12"/><use href="#mn-tex" mask="url(#mn-lit)"/></svg>`;
   }
   function apply(current = null) {
     const theme = select(current);

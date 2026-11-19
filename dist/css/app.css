@@ -61,13 +61,13 @@ body[data-phase="night"][data-weather="rain"] .sky-stars, body[data-phase="night
 body[data-phase="night"][data-weather="sunny"] .sky-stars { inset: 0 0 25% 0; opacity: .9; }
 body[data-phase="night"][data-weather="sunny"] .sky-stars::before { opacity: 1; }
 body[data-phase="night"][data-weather="partly"] .sky-stars::before { opacity: .5; }
-.sky-moon { top: 96px; right: 4vw; width: 64px; height: 64px; border-radius: 50%; opacity: 0; transition: opacity .8s;
-  filter: drop-shadow(0 0 20px rgba(255, 236, 190, .6)); }
+.sky-moon { top: 90px; right: 4vw; width: 84px; height: 84px; border-radius: 50%; opacity: 0; transition: opacity .8s;
+  filter: drop-shadow(0 0 18px rgba(255, 244, 214, .45)) drop-shadow(0 0 4px rgba(255, 250, 235, .5)); }
 .sky-moon svg { display: block; width: 100%; height: 100%; }
-.rain-splash { position: fixed; inset: 0; z-index: 4; width: 100%; height: 100%; pointer-events: none; }
+.rain-splash { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 body[data-phase="night"][data-weather="sunny"] .sky-moon { opacity: 1; }
 body[data-phase="night"][data-weather="partly"] .sky-moon { opacity: .7; }
-@media (max-width: 760px) { .sky-moon { top: 335px; right: 6vw; width: 46px; height: 46px; } }
+@media (max-width: 760px) { .sky-moon { top: 330px; right: 5vw; width: 56px; height: 56px; } }
 /* ---------- Mây ----------
    Hình mây vẽ bằng nhiễu fractal + chiếu sáng (SVG feTurbulence/feDiffuseLighting, chỉ vẽ một lần khi tải):
    mây tích bông xốp (mặt trên sáng, mặt dưới xám), tấm mây dày phủ trời, mây ti mảnh trên cao, dải sương sát đất.
@@ -258,7 +258,7 @@ body[data-weather="partly"]:not([data-phase="night"]) .weather-art::before { opa
 
 /* ---------- Khung trang ---------- */
 /* Một cột: thanh địa điểm ở trên cùng, nội dung bên dưới. */
-.app-shell { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 100vh; } /* trang ngắn (chưa có thời tiết) không kéo giãn header */
+.app-shell { position: relative; z-index: 1; /* nội dung nằm trên lớp mưa (.rain-splash) để khung kính mờ làm nhòe mưa phía sau */ display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 100vh; } /* trang ngắn (chưa có thời tiết) không kéo giãn header */
 .main-content:has(#weather-view[hidden]) .control-bar { display: none; } /* chưa có thời tiết thì chưa cần chọn ngày, chuyển mục */
 .sidebar { color: var(--on-sky); background: rgba(255, 255, 255, .08); border-bottom: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); } /* bán trong suốt: thấy bầu trời phía sau */
 .main-content { width: 100%; max-width: 1080px; min-width: 0; margin: 0 auto; padding: 26px 34px 32px; color: var(--on-sky); }
