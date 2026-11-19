@@ -70,11 +70,11 @@ body[data-phase="night"][data-weather="partly"] .sky-stars::before { opacity: .5
   box-shadow: 0 0 34px 16px rgba(255, 252, 236, .85), 0 0 110px 54px rgba(255, 240, 190, .42), 0 0 260px 150px rgba(255, 232, 170, .2); }
 body[data-weather="sunny"][data-phase="day"] .sky-sun { opacity: 1; }
 body[data-weather="partly"][data-phase="day"] .sky-sun { opacity: .8; }
-@media (max-width: 760px) { .sky-sun { top: 335px; right: 7vw; width: 46px; height: 46px; } }
+@media (max-width: 760px) { .sky-sun { top: 128px; right: 9vw; width: 50px; height: 50px; } } /* ló mờ sau ô chọn ngày như bầu trời thật, không đứng cạnh số nhiệt độ */
 .rain-splash { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 body[data-phase="night"][data-weather="sunny"] .sky-moon { opacity: 1; }
 body[data-phase="night"][data-weather="partly"] .sky-moon { opacity: .7; }
-@media (max-width: 760px) { .sky-moon { top: 330px; right: 5vw; width: 56px; height: 56px; } }
+@media (max-width: 760px) { .sky-moon { top: 118px; right: 7vw; width: 64px; height: 64px; } }
 /* ---------- Mây ----------
    Hình mây vẽ bằng nhiễu fractal + chiếu sáng (SVG feTurbulence/feDiffuseLighting, chỉ vẽ một lần khi tải):
    mây tích bông xốp (mặt trên sáng, mặt dưới xám), tấm mây dày phủ trời, mây ti mảnh trên cao, dải sương sát đất.
@@ -709,11 +709,8 @@ body[data-view="daily"] #outfit-card { display: none; } /* gợi ý theo thời 
 .outfit-card[data-level="cold"] { --level: #5aaeff; }
 .outfit-card[data-level="normal"] { --level: #5fd38d; }
 .outfit-card[data-level="hot"] { --level: #ff5a4f; }
-/* Đầu khung: biểu tượng nhiệt kế phát sáng + mức nhiệt (to) + thang cảm nhận */
-.outfit-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 14px; margin-bottom: 14px; }
-.outfit-badge { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: var(--level); background: rgba(255, 255, 255, .1);
-  background: color-mix(in srgb, var(--level) 22%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--level) 50%, transparent), 0 0 22px color-mix(in srgb, var(--level) 45%, transparent); }
-.outfit-badge .icon { width: 24px; height: 24px; }
+/* Đầu khung: mức nhiệt (to) + thang cảm nhận */
+.outfit-head { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 12px 14px; margin-bottom: 14px; }
 .outfit-summary { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .outfit-summary strong { font-size: 22px; font-weight: 650; line-height: 1.2; }
 .outfit-summary span { font-size: 14px; color: rgba(255, 255, 255, .82); }
@@ -727,7 +724,7 @@ body[data-view="daily"] #outfit-card { display: none; } /* gợi ý theo thời 
 .outfit-ticks b { position: absolute; top: 0; font-weight: 600; white-space: nowrap; transform: translateX(-50%); } /* nhãn nằm giữa vùng màu của mức */
 .outfit-ticks b:nth-child(1) { left: 0; transform: none; } .outfit-ticks b:nth-child(2) { left: 57%; } .outfit-ticks b:nth-child(3) { left: auto; right: 0; transform: none; }
 @media (min-width: 761px) {
-  .outfit-head { grid-template-columns: auto minmax(0, 1fr) minmax(220px, 300px); }
+  .outfit-head { grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); }
   .outfit-scale { grid-column: auto; }
 }
 /* 3 dòng gợi ý: biểu tượng trong vòng tròn màu, nổi nhẹ khi rê chuột */
