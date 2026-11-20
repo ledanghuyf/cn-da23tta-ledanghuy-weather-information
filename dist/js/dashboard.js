@@ -189,9 +189,23 @@ globalThis.MayDashboardData = (() => {
       if (n !== null && key === "visibility") text = `${formatNumber(n / 1000)} km`;
       if (n !== null && key === "wind_direction_10m") text = `${dataTools.direction(n)} · ${formatNumber(n)}°`;
       if (n !== null && key === "uv_index") { text = `${formatNumber(n)} · ${dataTools.uvLevel(n)}`; if (n >= 6) card.dataset.alert = "true"; }
-      card.append(heading, node("strong", "extra-value", text), node("span", "extra-note visually-hidden", `Hiện tại · ${source.current.time.slice(11)} ${source.current.time.slice(8, 10)}/${source.current.time.slice(5, 7)}`));
+      card.append(heading, node("strong", "extra-value", text));
+      const hint = extraHint(key, n, dataTools.direction); if (hint) card.append(node("span", "metric-note", hint));
+      card.append(node("span", "extra-note visually-hidden", `Hiện tại · ${source.current.time.slice(11)} ${source.current.time.slice(8, 10)}/${source.current.time.slice(5, 7)}`));
       return card;
     }));
+  }
+  // Câu giải thích ngắn cho người đọc (ngưỡng UV theo WHO, tầm nhìn theo WMO: sương mù < 1 km).
+  function extraHint(key, n, direction) {
+    if (n === null) return "";
+    const pick = bands => bands.find(([limit]) => n < limit)[1];
+    if (key === "uv_index") return pick([[3, "Không cần che nắng"], [6, "Nên đội mũ, bôi kem chống nắng"], [8, "Hạn chế ra nắng 10–15 giờ"], [Infinity, "Tránh ra nắng giữa trưa"]]);
+    if (key === "visibility") return pick([[1000, "Sương mù, tầm nhìn rất kém"], [5000, "Tầm nhìn kém, đi đường cẩn thận"], [10000, "Tầm nhìn khá"], [Infinity, "Tầm nhìn tốt"]]);
+    if (key === "cloud_cover") return pick([[11, "Trời quang"], [51, "Ít mây"], [88, "Nhiều mây"], [Infinity, "Trời u ám"]]);
+    if (key === "surface_pressure") return "Áp suất không khí tại mặt đất";
+    if (key === "wind_direction_10m") return `Gió thổi từ hướng ${direction(n)}`;
+    if (key === "wind_gusts_10m") return pick([[20, "Giật nhẹ"], [40, "Giật vừa"], [62, "Giật mạnh, cẩn thận khi đi xe máy"], [Infinity, "Giật rất mạnh, hạn chế ra ngoài"]]);
+    return "";
   }
   function wireDayCards() {
     $("forecast-list").querySelectorAll(".forecast-day").forEach((card, index) => {

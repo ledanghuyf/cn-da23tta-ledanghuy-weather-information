@@ -40,7 +40,7 @@ function setStatus(id, message, kind = "info") {
 }
 
 function regionLabel(location) {
-  return [...new Set([location.admin1, location.country].filter(Boolean))].join(", ");
+  return [...new Set([location.admin1, location.country].filter(Boolean))].join(", ") || "Việt Nam"; // trang chỉ có địa điểm Việt Nam
 }
 
 // Trạng thái trời ban ngày (xem MayTheme.sky): nắng / nắng xen mây / nhiều mây.
