@@ -85,3 +85,32 @@ globalThis.MayTheme = (() => {
   }
   return { select, apply, sky, ratio, nightCode, moonPhase, moonPath };
 })();
+
+// Trời sao: ~1 sao / 2.600 px² vẽ ngẫu nhiên một lần (nhiều sao nhỏ mờ, ít sao lớn sáng, vài sao ánh xanh/vàng),
+// thưa dần về phía chân trời; thêm sao lấp lánh ngẫu nhiên. Độ hiện do CSS theo thời tiết (quang nhiều sao, mưa gần như không).
+(() => {
+  const sky = typeof document !== "undefined" && document.querySelector(".sky"); // test logic chạy không có trang
+  if (!sky) return;
+  const field = document.createElement("canvas"); field.className = "sky-starfield"; sky.prepend(field);
+  const draw = () => {
+    const dpr = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = Math.round(innerHeight * 0.75);
+    field.width = w * dpr; field.height = h * dpr;
+    const g = field.getContext("2d"); g.scale(dpr, dpr);
+    const n = Math.round(w * h / 2600);
+    for (let i = 0; i < n; i++) {
+      const y = h * Math.pow(Math.random(), 1.35), bright = Math.random() ** 3; // nhiều sao ở trên cao, ít dần xuống thấp
+      const r = 0.35 + bright * 1.1, tint = Math.random();
+      g.globalAlpha = (0.25 + bright * 0.75) * (1 - 0.5 * y / h);
+      g.fillStyle = tint < 0.12 ? "#cfe0ff" : tint > 0.94 ? "#fff1d6" : "#fff";
+      g.beginPath(); g.arc(Math.random() * w, y, r, 0, Math.PI * 2); g.fill();
+    }
+  };
+  const twinkle = sky.querySelector(".sky-twinkle");
+  if (twinkle) for (let i = 0; i < 25; i++) { // thêm sao lấp lánh ở vị trí ngẫu nhiên
+    const b = document.createElement("b");
+    b.style.cssText = `--x:${(Math.random() * 100).toFixed(1)}%;--y:${(Math.pow(Math.random(), 1.3) * 65).toFixed(1)}%;--s:${(1.4 + Math.random() * 1.6).toFixed(1)}px;--t:${(4.5 + Math.random() * 4).toFixed(1)}s;--d:-${(Math.random() * 8).toFixed(1)}s`;
+    twinkle.append(b);
+  }
+  let wide = innerWidth;
+  draw(); addEventListener("resize", () => { if (Math.abs(innerWidth - wide) > 80) { wide = innerWidth; draw(); } }); // điện thoại cuộn đổi chiều cao: không vẽ lại
+})();

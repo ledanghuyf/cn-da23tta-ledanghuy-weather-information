@@ -1,7 +1,7 @@
 "use strict";
 // Mưa và gió vẽ trên canvas, không bắt chuột, theo devicePixelRatio.
 // • Canvas (.rain-splash, sau các khung kính): giọt mưa nhỏ, trong, mờ, rải đều (dãy tỉ lệ vàng, không chỗ dày chỗ thưa),
-//   3 lớp chiều sâu, rơi liên tục đều nhau; giọt rơi trúng nóc khung (như vật cản, giống Thời tiết iPhone) bật vương miện nước
+//   3 lớp chiều sâu, rơi liên tục, vị trí ngẫu nhiên kiểu best-candidate (đều mà không có hàng lối); giọt rơi trúng nóc khung (như vật cản, giống Thời tiết iPhone) bật vương miện nước
 //   và văng hạt nước tròn theo parabol, hạt lớn nảy lại một lần, hạt bay qua mép khung rơi tiếp xuống.
 //   Gió (khi không mưa): dải mây mỏng như khói trôi theo gió thật, có cơn gió giật; bụi li ti bay theo.
 // Dừng hẳn requestAnimationFrame khi tắt hiệu ứng, ẩn trang hoặc không còn gì để vẽ.
@@ -16,13 +16,24 @@
     return b.rain === "drizzle" ? { dens: 0.65, pace: 0.5, drizzle: true } : b.rain === "heavy" ? { dens: 1.4, pace: 1.05 } : { dens: 1, pace: 1 };
   };
   // [giọt/giây trên 1000 px ngang, tốc độ px/s, độ đậm, chỉ số hình giọt]
-  const LAYERS = { far: [240, 420, 0.55, 0], mid: [240, 780, 0.8, 1], near: [185, 1150, 0.92, 2] };
+  const LAYERS = { far: [240, 420, 0.45, 0], mid: [240, 780, 0.62, 1], near: [185, 1150, 0.72, 2] };
 
   const make = cls => { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); document.body.append(c); return c; };
   const canvas = make("rain-splash");
   const ctx = canvas.getContext("2d");
   let dpr = 1, drops = [], splashes = [], gusts = [], motes = [], els = [], rects = [];
-  let scanned = 0, last = 0, frame = 0, dirty = true, clock = 0, seq = Math.random();
+  let scanned = 0, last = 0, frame = 0, dirty = true, clock = 0;
+  const recent = { far: [], mid: [], near: [] };
+  function pickX(layer, W) { // best-candidate (Mitchell): ngẫu nhiên, không có quy luật, nhưng không dồn cục hay để trống mảng lớn
+    const list = recent[layer]; let best = 0, gap = -1;
+    for (let k = 0; k < 4; k++) {
+      const x = Math.random() * W - 80; let near = Infinity;
+      for (const p of list) near = Math.min(near, Math.abs(p - x));
+      if (near > gap) { gap = near; best = x; }
+    }
+    list.push(best); if (list.length > Math.max(6, W / 90)) list.shift();
+    return best;
+  }
   const acc = { far: 0, mid: 0, near: 0 };
 
   function sprite(w, h, blur, paint) {
@@ -40,7 +51,7 @@
     g.arc(cx, cy, r, 0, Math.PI, false);
     g.bezierCurveTo(0, cy - r * 0.6, cx - r * 0.55, h * 0.3, cx, 0);
     const body = g.createLinearGradient(0, 0, 0, h);
-    body.addColorStop(0, "rgba(205,224,248,.22)"); body.addColorStop(0.5, "rgba(215,232,254,.5)"); body.addColorStop(1, "rgba(240,248,255,.95)");
+    body.addColorStop(0, "rgba(205,224,248,.14)"); body.addColorStop(0.5, "rgba(215,232,254,.36)"); body.addColorStop(1, "rgba(240,248,255,.8)");
     g.fillStyle = body; g.fill();
     g.lineWidth = Math.max(0.25, w * 0.08); g.strokeStyle = "rgba(240,248,255,.75)"; g.stroke();
     g.fillStyle = "rgba(255,255,255,.9)";
@@ -52,7 +63,7 @@
     rg.addColorStop(0, "rgba(255,255,255,.95)"); rg.addColorStop(0.4, "rgba(222,238,255,.42)"); rg.addColorStop(0.85, "rgba(150,180,215,.28)"); rg.addColorStop(1, "rgba(220,236,255,.05)");
     g.fillStyle = rg; g.beginPath(); g.arc(1.5, 1.5, 1.5, 0, Math.PI * 2); g.fill();
   });
-  const DROPS = [[drop(2, 0.5), drop(1.7, 0.5)], [drop(2.9, 0.25), drop(2.5, 0.25)], [drop(3.9, 0.08), drop(3.4, 0.08)]];
+  const DROPS = [[drop(2, 0.9), drop(1.7, 0.9)], [drop(2.9, 0.55), drop(2.5, 0.55)], [drop(3.9, 0.3), drop(3.4, 0.3)]];
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -83,7 +94,7 @@
     const vy = speed * kind.pace * f * (layer === "far" ? 1 : kind.drizzle ? 0.6 : 1);
     const t = layer === "far" ? tilt * 0.6 : layer === "near" ? tilt * 1.15 : tilt;
     const d = { layer, sp: DROPS[si][Math.random() < 0.5 ? 0 : 1], k: (0.85 + Math.random() * 0.3) * (kind.drizzle ? 0.75 : 1),
-      x, y: y ?? -10 - Math.random() * 30, vy, vx: -Math.tan(t * Math.PI / 180) * vy, alpha: alpha * (0.8 + Math.random() * 0.2), pick: Math.random(), hitY: innerHeight + 30 };
+      x, y: y ?? -10 - Math.random() * 90, vy, vx: -Math.tan(t * Math.PI / 180) * vy, alpha: alpha * (0.8 + Math.random() * 0.2), pick: Math.random(), hitY: innerHeight + 30 };
     if (layer !== "far") target(d);
     drops.push(d);
   }
@@ -113,7 +124,7 @@
       // vương miện: tia mọc nhanh rồi co lại, mờ dần
       if (p.t < 0.13) {
         const grow = p.t < 0.045 ? p.t / 0.045 : 1 - (p.t - 0.045) / 0.085, L = (3.5 + 4 * p.size) * grow;
-        ctx.globalAlpha = 0.42 * Math.min(1, grow * 1.5); ctx.strokeStyle = "rgba(225,238,255,1)"; ctx.lineWidth = 0.45 + p.size * 0.3;
+        ctx.globalAlpha = 0.3 * Math.min(1, grow * 1.5); ctx.strokeStyle = "rgba(225,238,255,1)"; ctx.lineWidth = 0.45 + p.size * 0.3;
         ctx.beginPath();
         for (const a of p.jets) { const c = Math.cos(a), sn = Math.sin(a); ctx.moveTo(p.x + c * 1.5, p.y - sn * 0.6); ctx.lineTo(p.x + c * L * 0.9, p.y - sn * L); }
         ctx.stroke();
@@ -133,7 +144,7 @@
         const fade = onCard ? 1 : Math.max(0, 1 - (b.y - p.y) / 260); // rơi qua mép: mờ dần khi xuống thấp
         const cos = b.vx / sp, sin = b.vy / sp;
         ctx.setTransform(dpr * cos, dpr * sin, -dpr * sin, dpr * cos, dpr * b.x, dpr * b.y);
-        ctx.globalAlpha = 0.95 * fade;
+        ctx.globalAlpha = 0.7 * fade;
         ctx.drawImage(drip.img, -sz * stretch / 2, -sz / 2, sz * stretch, sz); // kéo dài theo hướng bay
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -144,8 +155,8 @@
 
   function drawRain(kind, dt) {
     const tilt = cssNum("--rain-tilt"), W = innerWidth + 160;
-    const at = () => { seq = (seq + 0.6180339887) % 1; return seq * W - 80 + (Math.random() - 0.5) * 8; }; // rải đều theo dãy tỉ lệ vàng
     for (const layer of ["far", "mid", "near"]) {
+      const at = () => pickX(layer, W);
       const rate = LAYERS[layer][0] * kind.dens * innerWidth / 1000;
       if (!drops.some(d => d.layer === layer)) { // lần đầu: rải sẵn giọt trên cả chiều cao màn hình như mưa đã rơi từ trước
         const fill = Math.round(rate * innerHeight / LAYERS[layer][1]);
