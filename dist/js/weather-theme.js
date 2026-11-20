@@ -71,8 +71,10 @@ globalThis.MayTheme = (() => {
       <mask id="mn-lit"><rect width="100" height="100" fill="#000"/><g fill="#fff" filter="url(#mn-soft)">${moonPath(moonPhase(Date.now()))}</g></mask></defs>
       <image href="assets/moon.webp" width="100" height="100" opacity=".1"/><image href="assets/moon.webp" width="100" height="100" mask="url(#mn-lit)"/></svg>`;
   }
-  function apply(current = null) {
+  // night: xem ngày khác lúc trời tối — thời tiết tính theo cả ngày (có giờ nắng) nhưng nền là ban đêm.
+  function apply(current = null, night = false) {
     const theme = select(current);
+    if (night && theme.phase === "day") Object.assign(theme, { phase: "night", scene: "night" });
     wind(current); moon();
     document.body.dataset.weather = theme.weather;
     document.body.dataset.phase = theme.phase;

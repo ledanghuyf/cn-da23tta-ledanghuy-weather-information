@@ -40,7 +40,7 @@
     $("daily-condition").textContent = describeWeather(daily.weather_code[index], 1, sun).label;
     $("daily-icon").replaceChildren(weatherGraphic(daily.weather_code[index], 1, sun));
     // Nền trời theo thời tiết của ngày đó nhưng sáng/tối theo giờ hiện tại ở địa điểm (xem buổi tối thì trời tối).
-    MayTheme.apply({ weather_code: daily.weather_code[index], is_day: data.current?.is_day === 0 ? 0 : 1, sunshine_duration: daily.sunshine_duration?.[index], interval: daily.daylight_duration?.[index] });
+    MayTheme.apply({ weather_code: daily.weather_code[index], is_day: 1, sunshine_duration: daily.sunshine_duration?.[index], interval: daily.daylight_duration?.[index] }, data.current?.is_day === 0);
     $("daily-source").textContent = `Nguồn: Open-Meteo · cập nhật lúc ${data.current.time.slice(11)} ${data.current.time.slice(8, 10)}/${data.current.time.slice(5, 7)} · giờ địa phương`;
     const specs = [
       ["Xác suất mưa", "precipitation_probability_max", "%", "Cao nhất trong ngày", 100],
