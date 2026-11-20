@@ -192,14 +192,14 @@ body[data-weather="storm"] .sheet-near { animation: sway calc(var(--speed) / var
 /* Mây: các đám mây bồng bềnh trôi chậm + dải mờ dài; ẩn đám mây khổng lồ và khối mây mưa sẫm;
    tấm mây xa ép dẹt + nhòe thành dải dài, mây ti mảnh hiện ở mọi trạng thái có mây (trời quang chỉ thoáng vài vệt). */
 .sky > .sky-cloud, .sky > .sky-rainclouds { display: none; }
-/* Mây: một mảng mây dài liền (vân bông xốp của tấm mây fractal), mép trên/dưới vuốt mềm — không phải từng đám ghép lại.
-   Cả mảng trôi chậm qua lại theo gió và phồng nhẹ, bồng bềnh. */
-.sky-cloudband { left: 0; top: 4%; width: 230vw; height: 34vh; opacity: 0; background: url("../assets/cloud-sheet.svg") 0 0 / 50% 100% repeat-x; /* tấm mây nối liền ngang (stitchTiles): trôi vòng không có chỗ nối */
-  -webkit-mask-image: linear-gradient(transparent, #000 28%, #000 62%, transparent); mask-image: linear-gradient(transparent, #000 28%, #000 62%, transparent);
-  filter: blur(1.5px) saturate(0) brightness(max(1.06, var(--cloud-light, 1))); transition: opacity .8s, filter .8s; will-change: transform; /* trắng sáng, không ám vàng */
+/* Mây: nhiều dải mây thưa, mỏng như khói, tụ ở phần trên bầu trời; trôi chậm một chiều theo gió và phồng nhẹ. */
+.sky-cloudband { left: 0; top: 0; width: 230vw; height: 36vh; opacity: 0; /* nhiều dải khói mỏng (2 lớp sợi mây nối liền ngang, stitchTiles): trôi vòng không có chỗ nối */
+  background: url("../assets/cloud-smoke.svg") 0 0 / 50% 60% repeat-x, url("../assets/cloud-smoke.svg") 0 70% / 25% 55% repeat-x;
+  -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); /* tụ ở trên cùng, nhạt dần xuống */
+  filter: blur(2.5px) saturate(0) brightness(max(1.06, var(--cloud-light, 1))); transition: opacity .8s, filter .8s; will-change: transform; /* trắng sáng, không ám vàng */
   animation: cloud-flow calc(420s / var(--wind, 1)) linear infinite, billow 18s ease-in-out infinite alternate; animation-direction: var(--drift-dir, normal), alternate; }
 @keyframes cloud-flow { from { transform: translateX(-50%); } to { transform: translateX(0); } } /* trôi đều một chiều theo hướng gió thật */
-body[data-phase="night"] .sky-cloudband { filter: blur(1.5px) saturate(0) brightness(calc(var(--cloud-light, 1) * .55)); } /* mây đêm chỉ ánh trăng */
+body[data-phase="night"] .sky-cloudband { filter: blur(2.5px) saturate(0) brightness(calc(var(--cloud-light, 1) * .55)); } /* mây đêm chỉ ánh trăng */
 body:is([data-weather="sunny"], [data-weather="default"]) .sky-cloudband { opacity: .45; }
 body[data-phase="night"][data-weather="sunny"] .sky-cloudband { opacity: .2; }
 body[data-clouds="few"] .sky-cloudband { opacity: .75; }
