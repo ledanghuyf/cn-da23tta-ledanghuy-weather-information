@@ -153,12 +153,19 @@ globalThis.MayTheme = (() => {
   // [độ dốc, ngưỡng]: càng ít mây ngưỡng càng cao → nhiều khe trời
   const COVER = { none: [2.4, 1.48], few: [2.4, 1.42], scattered: [2.4, 1.32], overcast: [2.4, 1.2] }; // ngưỡng mềm: mép mây tan dần, nhiều khe trời
   const LAYERS = [[".sheet-far", ".0024 .011", 24], [".sky-cloudband", ".0017 .0085", 30], [".sheet-near", ".0012 .0068", 34]]; // [tầng, tần số vân theo px, cao (vh)]: tầng xa vân nhỏ, gần vân to
-  const cloud = (seed, freq, [k, b], w, h) => "url(\"data:image/svg+xml," + encodeURIComponent(
+  const cloud = (seed, freq, [k, b], w, h) => "data:image/svg+xml," + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><filter id="c" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
     `<feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="5" seed="${seed}" stitchTiles="stitch" result="n"/>` +
     `<feColorMatrix in="n" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 ${k} -${b}" result="a"/>` +
     `<feDiffuseLighting in="n" surfaceScale="4" diffuseConstant="1.15" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="56"/></feDiffuseLighting>` +
-    `<feComposite in="l" in2="a" operator="in"/></filter><rect width="${w}" height="${h}" filter="url(#c)"/></svg>`) + "\")";
+    `<feComposite in="l" in2="a" operator="in"/></filter><rect width="${w}" height="${h}" filter="url(#c)"/></svg>`);
+  // Vẽ SVG ra ảnh bitmap một lần: SVG có bộ lọc vân bị trình duyệt vẽ lại liên tục khi cuộn (đo được ~15% khung hình bị giật).
+  const bitmap = (src, w, h) => new Promise(done => {
+    const img = new Image();
+    img.onload = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0); c.toBlob(b => done(b ? URL.createObjectURL(b) : src)); };
+    img.onerror = () => done(src); img.src = src;
+  });
+  const urls = new Map();
   let shown = "";
   const paint = () => {
     const cover = document.body.dataset.clouds || "none", key = cover + innerWidth;
@@ -167,7 +174,12 @@ globalThis.MayTheme = (() => {
     for (const [sel, freq, vh] of LAYERS) {
       const el = sky.querySelector(sel); if (!el) continue;
       const k = Math.min(1.9, Math.max(1, 1100 / innerWidth) ** .6), f = freq.split(" ").map(v => (v * k).toFixed(4)).join(" "); // màn hẹp: vân nhỏ lại để vẫn thấy nhiều mây
-      el.style.setProperty("--cloud-img", cloud(1 + Math.floor(Math.random() * 9999), f, COVER[cover] || COVER.scattered, Math.round(innerWidth * 2), Math.round(innerHeight * vh / 100)));
+      const w = Math.round(innerWidth * 2), h = Math.round(innerHeight * vh / 100), want = key;
+      void bitmap(cloud(1 + Math.floor(Math.random() * 9999), f, COVER[cover] || COVER.scattered, w, h), w, h).then(url => {
+        if (shown !== want) { if (url.startsWith("blob:")) URL.revokeObjectURL(url); return; } // thời tiết đã đổi trong lúc vẽ
+        if (urls.has(el)) URL.revokeObjectURL(urls.get(el)); if (url.startsWith("blob:")) urls.set(el, url);
+        el.style.setProperty("--cloud-img", `url("${url}")`);
+      });
       el.style.animationDelay = `-${Math.round(Math.random() * 900)}s, -${Math.round(Math.random() * 30)}s`; // bắt đầu ở chỗ ngẫu nhiên
     }
   };
