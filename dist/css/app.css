@@ -210,8 +210,9 @@ body[data-phase="night"][data-weather="sunny"] .cloud-d { opacity: .08; }
     radial-gradient(1.3px 28px at 30% 88%, rgba(230, 240, 255, .6), transparent);
   background-size: 230px 260px; animation: rain-near .48s linear infinite;
 }
-body[data-weather="rain"] .sky-rain { opacity: .1; } /* mưa chính vẽ trên canvas (rain-splash.js) */
-body[data-weather="storm"] .sky-rain { opacity: .14; }
+body[data-weather="rain"] .sky-rain { opacity: 0; } /* mưa vẽ bằng giọt nước trên canvas (rain-splash.js), không còn vệt thẳng */
+body[data-weather="storm"] .sky-rain { opacity: 0; }
+
 body[data-weather="storm"] .sky-rain::before { animation-duration: .6s; }
 body[data-weather="storm"] .sky-rain::after { animation-duration: .36s; }
 /* Mưa phùn: chỉ hạt li ti, ngắn, rơi chậm gần như thẳng + màn sương mờ phía dưới — khác hẳn mưa thường/giông. */
@@ -232,6 +233,11 @@ body[data-rain="heavy"] .sky-rain::after { animation-duration: .34s; }
 body[data-weather="storm"] .sky-rain { opacity: .9; transform: rotate(var(--rain-tilt, 0deg)); }
 body[data-weather="storm"] .sky-rain::before { animation-duration: .5s; background-size: 95px 125px; }
 body[data-weather="storm"] .sky-rain::after { animation-duration: .3s; background-size: 160px 180px; }
+/* Mưa vẽ bằng giọt nước trên canvas: tắt hẳn lớp vệt thẳng (đứng sau các quy tắc mưa to, mưa phùn, dông để thắng) */
+body:is([data-weather="rain"], [data-weather="storm"]) .sky-rain { opacity: 0; }
+/* Hiệu ứng động tắt: canvas dừng, giữ lớp mưa tĩnh để vẫn thấy trời mưa */
+html[data-motion="off"] body:is([data-weather="rain"], [data-weather="storm"]) .sky-rain { opacity: .5; }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="on"]) body:is([data-weather="rain"], [data-weather="storm"]) .sky-rain { opacity: .5; } }
 /* Giông: tia chớp rẽ nhánh (SVG có quầng) lóe lên kèm cả bầu trời sáng bừng, rồi nháy lại một lần trước khi tắt.
    Hai tia ở hai phía, chu kỳ 9 s và 18 s lệch nhau 4,5 s nên không bao giờ trùng lúc: tối đa 2 lần nháy mỗi giây
    (dưới ngưỡng 3 lần/giây — an toàn cho người nhạy cảm ánh sáng nhấp nháy). Tắt hiệu ứng thì không chớp. */
