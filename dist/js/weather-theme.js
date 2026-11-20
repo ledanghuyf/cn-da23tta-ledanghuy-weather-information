@@ -78,6 +78,9 @@ globalThis.MayTheme = (() => {
     document.body.dataset.phase = theme.phase;
     document.body.dataset.rain = theme.rain;
     document.body.dataset.clouds = theme.clouds;
+    // Mật độ hạt mưa theo cường độ (mã WMO): phùn nhẹ thưa nhất, mưa vừa = 1, mưa rào rất to và dông dày nhất.
+    const dens = { 51: 0.35, 53: 0.5, 56: 0.45, 55: 0.65, 57: 0.65, 61: 0.6, 66: 0.6, 80: 0.75, 63: 1, 81: 1.15, 65: 1.4, 67: 1.4, 82: 1.65, 95: 1.6, 96: 1.75, 99: 1.9 }[current?.weather_code];
+    if (dens) document.body.style.setProperty("--rain-dens", dens); else document.body.style.removeProperty("--rain-dens");
     const panel = document.getElementById("current-panel");
     panel.dataset.scene = theme.scene;
     panel.dataset.weather = theme.weather;

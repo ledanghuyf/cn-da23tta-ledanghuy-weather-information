@@ -191,8 +191,25 @@ body[data-weather="storm"] .sheet-far { animation: sway calc(var(--speed) / var(
 body[data-weather="storm"] .sheet-near { animation: sway calc(var(--speed) / var(--wind, 1)) ease-in-out infinite alternate-reverse, storm-glow-near 9s linear infinite; }
 /* Mây: các đám mây bồng bềnh trôi chậm + dải mờ dài; ẩn đám mây khổng lồ và khối mây mưa sẫm;
    tấm mây xa ép dẹt + nhòe thành dải dài, mây ti mảnh hiện ở mọi trạng thái có mây (trời quang chỉ thoáng vài vệt). */
-.sky > .cloud-c, .sky > .sky-rainclouds { display: none; } /* bỏ đám mây khổng lồ sát chữ và khối mây mưa sẫm; giữ các đám mây bồng bềnh */
-.sky > .cloud-a { --speed: 240s; } .sky > .cloud-d { --speed: 200s; } .sky > .cloud-b { --speed: 160s; } /* trôi nhẹ, chậm */
+.sky > .sky-cloud, .sky > .sky-rainclouds { display: none; }
+/* Dãy mây: các đám mây xốp nối liền nhau, cao thấp so le thành một dải dài (rộng 2,3 màn hình), cả dải trôi chậm qua lại
+   theo gió và phồng nhẹ — bồng bềnh như một dãy mây thật, không phải từng đám rời. */
+.sky-cloudband { left: -10vw; top: 7%; width: 230vw; height: 26vh; opacity: 0; background-repeat: no-repeat;
+  background-image: url("../assets/cloud.svg"), url("../assets/cloud-wide.svg"), url("../assets/cloud.svg"), url("../assets/cloud-wide.svg"), url("../assets/cloud.svg"), url("../assets/cloud-wide.svg"), url("../assets/cloud.svg"), url("../assets/cloud-wide.svg"), url("../assets/cloud.svg"), url("../assets/cloud-wide.svg"), url("../assets/cloud.svg"), url("../assets/cloud-wide.svg"), url("../assets/cloud.svg"), url("../assets/cloud-wide.svg"), url("../assets/cloud.svg");
+  background-position: 0% 60%, 7% 20%, 14% 85%, 21% 35%, 28% 70%, 36% 10%, 43% 55%, 50% 90%, 57% 30%, 64% 65%, 72% 15%, 79% 80%, 86% 45%, 93% 25%, 100% 70%;
+  background-size: auto 78%, auto 100%, auto 66%, auto 92%, auto 74%, auto 100%, auto 84%, auto 62%, auto 96%, auto 72%, auto 100%, auto 68%, auto 88%, auto 96%, auto 76%;
+  filter: blur(1px) brightness(var(--cloud-light, 1)); transition: opacity .8s, filter .8s; will-change: transform;
+  animation: sway calc(300s / var(--wind, 1)) ease-in-out infinite alternate, billow 18s ease-in-out infinite alternate; }
+body[data-phase="night"] .sky-cloudband { filter: blur(1px) brightness(calc(var(--cloud-light, 1) * .62)); } /* mây đêm chỉ ánh trăng */
+body:is([data-weather="sunny"], [data-weather="default"]) .sky-cloudband { opacity: .3; }
+body[data-phase="night"][data-weather="sunny"] .sky-cloudband { opacity: .14; }
+body[data-clouds="few"] .sky-cloudband { opacity: .55; }
+body[data-clouds="scattered"] .sky-cloudband { opacity: .8; }
+body[data-clouds="overcast"] .sky-cloudband { opacity: .75; }
+body[data-weather="rain"] .sky-cloudband { opacity: .55; }
+body[data-rain="drizzle"] .sky-cloudband { opacity: .45; }
+body[data-weather="storm"] .sky-cloudband { opacity: .7; }
+.sky-cloudband { translate: calc(var(--mx, 0) * -24px) calc(var(--my, 0) * -14px + var(--sy, 0) * -50px); } /* chiều sâu khi cuộn */
 /* Tầng gần: dải mềm nhòe mạnh, trôi nhanh hơn và ngược tầng xa (thấy chiều sâu như Thời tiết iPhone). */
 .sky > .sheet-near { top: 26%; height: 30%; --speed: 120s; filter: blur(14px) brightness(var(--cloud-light, 1)); }
 body[data-clouds="scattered"] .sheet-near { opacity: .1; }
