@@ -86,56 +86,122 @@
     if (layer !== "far") target(d);
     drops.push(d);
   }
-  // Tóe nước như mưa rơi xuống mặt phẳng: 2–5 hạt li ti bắn thấp sang hai bên
+  // Tóe nước khi giọt rơi xuống mặt phẳng: lóe sáng tại điểm chạm, bụi nước mờ phồng ra rồi tan, giọt bắn to nhỏ khác nhau
+  // (ít giọt to, nhiều giọt li ti) bay thấp sang hai bên, nhòe kéo dài theo hướng bay như mắt nhìn thấy.
+  const mist = sprite(20, 20, 2, g => {
+    const rg = g.createRadialGradient(10, 10, 0, 10, 10, 10);
+    rg.addColorStop(0, "rgba(235,245,255,.6)"); rg.addColorStop(1, "rgba(235,245,255,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, 20, 20);
+  });
   function burst(x, y, size) {
-    const east = cssNum("--wind-east"), n = 2 + Math.round(size * 3 * Math.random());
-    splashes.push({ x, y, t: 0, life: 0.22 + size * 0.12, s: size, beads: Array.from({ length: n }, () => {
-      const side = Math.random() < 0.5 ? -1 : 1, elev = (0.2 + Math.random() * 0.6) * Math.PI / 3, v = (50 + Math.random() * 80) * (0.6 + size * 0.5);
-      return { vx: side * Math.cos(elev) * v + east * 25, vy: -Math.sin(elev) * v, r: (1 + Math.random() * 0.8) * (0.7 + size * 0.4) };
+    const east = cssNum("--wind-east"), n = 3 + Math.round(size * 4 * Math.random());
+    splashes.push({ x, y, t: 0, life: 0.28 + size * 0.14, s: size, beads: Array.from({ length: n }, () => {
+      const big = Math.random() < 0.25, side = Math.random() < 0.5 ? -1 : 1, elev = (0.15 + Math.random() * 0.7) * Math.PI / 3;
+      const v = (big ? 55 + Math.random() * 55 : 85 + Math.random() * 120) * (0.6 + size * 0.5);
+      return { vx: side * Math.cos(elev) * v + east * 25, vy: -Math.sin(elev) * v, r: (big ? 2.4 + Math.random() * 1.1 : 1.2 + Math.random() * 0.8) * (0.7 + size * 0.4) };
     }) });
   }
-  // Nước đáp gần mép nóc khung: chảy ra mép, vòng qua góc bo, men theo cạnh hông chảy xuống, tới gần đáy thì nhỏ giọt.
+  function drawSplashes(dt) {
+    splashes = splashes.filter(p => (p.t += dt) < p.life);
+    for (const p of splashes) {
+      const a = 1 - p.t / p.life;
+      if (p.t < 0.06) { // lóe sáng nhỏ đúng chỗ giọt chạm
+        ctx.globalAlpha = (1 - p.t / 0.06) * Math.min(1, p.s + 0.3); ctx.fillStyle = "rgb(248,252,255)";
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, 2.5 + p.s * 1.5, 1, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      const m = (6 + p.t * 70) * (0.6 + p.s * 0.6); // bụi nước phồng ra rồi tan
+      ctx.globalAlpha = 0.38 * a * Math.min(1, p.s + 0.2);
+      ctx.drawImage(mist.img, p.x - m, p.y - m * 0.55, m * 2, m * 0.8);
+      for (const b of p.beads) {
+        const vy = b.vy + 1040 * p.t, x = p.x + b.vx * p.t, y = p.y + b.vy * p.t + 520 * p.t * p.t;
+        if (y > p.y + 0.5) continue;
+        const sp = Math.hypot(b.vx, vy) || 1, len = b.r * (1 + sp * 0.012); // nhòe theo hướng bay
+        ctx.setTransform(dpr * b.vx / sp, dpr * vy / sp, -dpr * vy / sp, dpr * b.vx / sp, dpr * x, dpr * y);
+        ctx.globalAlpha = 0.9 * Math.min(1, a * 1.6);
+        ctx.drawImage(bead.img, -len / 2, -b.r / 2, len, b.r);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Nước đáp gần mép nóc khung: chảy ra mép, vòng qua góc bo, men theo cạnh hông chảy xuống, tới chân thì phồng lên thành
+  // hình giọt nước rồi rời ra. Hạt nước đọng lấp lánh trên nóc; hạt gần mép lăn ra mép rồi chảy xuống.
   // Lưu theo khung (tọa độ tương đối) để cuộn trang vẫn đúng chỗ; vẽ ngoài khung nên không đè chữ.
   const R = 18; // bán kính bo góc của khung (app.css)
+  let rims = [];
   function startRun(card, x) {
     const r = rects[card]; if (!r || runs.length > 24) return;
     const left = x - r.left < r.width / 2, edge = left ? x - r.left : r.right - x;
-    if (edge > 110) return; // chỉ nước đáp gần mép mới chảy xuống hông
-    runs.push({ el: els[card], left, s: 0, flat: Math.max(0, edge - R), r: 1.1 + Math.random() * 0.8, v: 25 + Math.random() * 25, rest: 0, hang: 0, trail: [], age: 0 });
+    if (edge > 110) return false; // chỉ nước gần mép mới chảy xuống hông
+    runs.push({ el: els[card], left, s: 0, flat: Math.max(0, edge - R), r: 1.1 + Math.random() * 0.8, v: 25 + Math.random() * 25, rest: 0, hang: 0, hangT: 1, trail: [], age: 0, seed: Math.random() * 6.28 });
+    return true;
   }
-  // Vị trí theo quãng đường s: đoạn phẳng trên nóc → cung góc bo → cạnh hông (bám sát mép ngoài)
-  function runPos(w, r) {
-    const side = w.left ? -1 : 1, cx = w.left ? r.left + R : r.right - R, o = w.r + 1, arc = Math.PI / 2 * (R + 1); // o: bám ngoài mép, không bị khung che
-    if (w.s < w.flat) return [cx - side * (w.flat - w.s), r.top - o];
-    if (w.s < w.flat + arc) { const a = (w.s - w.flat) / (R + 1); return [cx + side * Math.sin(a) * (R + o), r.top + R - Math.cos(a) * (R + o)]; }
-    return [w.left ? r.left - o : r.right + o, r.top + R + (w.s - w.flat - arc)];
+  function addRim(card, x) {
+    const r = rects[card]; if (!r || rims.length > 30) return;
+    rims.push({ el: els[card], ox: Math.min(Math.max(x - r.left, R), r.width - R), r: 0.9 + Math.random() * 1.1, age: 0, life: 2 + Math.random() * 4, ph: Math.random() * 6.28 });
+  }
+  // Vị trí theo quãng đường s: đoạn phẳng trên nóc → cung góc bo → cạnh hông (bám sát mép ngoài, uốn nhẹ như màng nước)
+  function runPos(w, r, s = w.s) {
+    const side = w.left ? -1 : 1, cx = w.left ? r.left + R : r.right - R, o = w.r + 1, arc = Math.PI / 2 * (R + 1);
+    if (s < w.flat) return [cx - side * (w.flat - s), r.top - o];
+    if (s < w.flat + arc) { const t = (s - w.flat) / (R + 1); return [cx + side * Math.sin(t) * (R + o), r.top + R - Math.cos(t) * (R + o)]; }
+    const down = s - w.flat - arc;
+    return [(w.left ? r.left - o : r.right + o) + side * 0.7 * Math.sin(down * 0.11 + w.seed), r.top + R + down];
   }
   function drawRuns(dt) {
+    // hạt nước đọng trên nóc: lấp lánh; hết thời gian thì hạt gần mép lăn ra mép chảy xuống, hạt khác khô dần
+    rims = rims.filter(m => {
+      const i = els.indexOf(m.el), r = rects[i];
+      if (i < 0 || !r) return false;
+      m.age += dt;
+      if (m.age > m.life) { if (!startRun(i, r.left + m.ox)) { if (m.age > m.life + 0.8) return false; } else return false; }
+      const fadeOut = m.age > m.life ? 1 - (m.age - m.life) / 0.8 : 1, sz = m.r * 2;
+      ctx.globalAlpha = (0.55 + 0.35 * Math.sin(m.age * 3 + m.ph)) * Math.min(1, m.age * 4) * fadeOut;
+      ctx.drawImage(bead.img, r.left + m.ox - sz / 2, r.top - sz * 0.85, sz, sz * 0.8); // hạt dẹt nằm trên mặt nóc
+      return true;
+    });
     runs = runs.filter(w => {
       const i = els.indexOf(w.el), r = rects[i];
       if (i < 0 || !r) return false;
       w.age += dt;
       const arc = Math.PI / 2 * (R + 1), onSide = w.s >= w.flat + arc * 0.5, end = w.flat + arc + Math.max(0, r.height - R * 1.6);
-      if (w.hang > 0) { // treo ở chân cạnh hông, phồng dần rồi rời ra thành giọt rơi
-        w.hang -= dt; w.r = Math.min(w.r + dt * 1.4, 2.7);
-        if (w.hang <= 0) { const [x, y] = runPos(w, r); drops.push({ layer: "mid", sp: DROPS[1][0], k: 1.1, x, y: y + 2, vy: 240, vx: 0, alpha: 0.7, pick: 1, hitY: innerHeight + 30, hit: false }); return false; }
+      if (w.hang > 0) { // treo ở chân cạnh hông: phồng và kéo dài dần thành hình giọt nước rồi rời ra
+        w.hang -= dt; w.r = Math.min(w.r + dt * 1.3, 2.8);
+        if (w.hang <= 0) {
+          const [x, y] = runPos(w, r);
+          drops.push({ layer: "mid", sp: DROPS[2][0], k: w.r / 1.8, x, y: y + w.r * 2.2, vy: 220, vx: 0, alpha: 0.85, pick: 1, hitY: innerHeight + 30, hit: false });
+          addRim(i, w.left ? r.left + R : r.right - R); // để lại hạt nhỏ ở góc
+          return false;
+        }
       } else if (w.rest > 0) { w.rest -= dt; }
       else {
-        if (onSide) { w.v = Math.min(w.v + 240 * dt, 150 * (0.6 + w.r / 3)); if (Math.random() < dt * 1.2) { w.rest = 0.12 + Math.random() * 0.5; w.v *= 0.3; } } // trên cạnh hông: nhanh dần, thỉnh thoảng bám lại
+        if (onSide) { w.v = Math.min(w.v + 240 * dt, 150 * (0.6 + w.r / 3)); if (Math.random() < dt * 1.2) { w.rest = 0.12 + Math.random() * 0.5; w.v *= 0.3; } } // nhanh dần, thỉnh thoảng bám lại
         w.s += w.v * dt;
-        if (w.s >= end) { w.s = end; w.hang = 0.35 + Math.random() * 0.7; }
+        if (w.s >= end) { w.s = end; w.hang = w.hangT = 0.5 + Math.random() * 0.8; }
         w.trail.push([w.s, w.age]);
       }
-      w.trail = w.trail.filter(p => w.age - p[1] < 1.4);
-      ctx.lineCap = "round"; ctx.strokeStyle = "rgb(225,240,255)";
-      for (let k = 1; k < w.trail.length; k++) { // vệt ướt mỏng, khô dần
-        const save = w.s; w.s = w.trail[k - 1][0]; const [x0, y0] = runPos(w, r); w.s = w.trail[k][0]; const [x1, y1] = runPos(w, r); w.s = save;
-        ctx.globalAlpha = 0.32 * (1 - (w.age - w.trail[k][1]) / 1.4); ctx.lineWidth = w.r;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      w.trail = w.trail.filter(p => w.age - p[1] < 2.4);
+      if (w.trail.length > 1) { // màng nước mỏng: lớp nước trong + đường sáng mảnh phản chiếu, khô dần từ đuôi
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        for (const [width, color, k, dx] of [[w.r * 1.4, "rgb(205,225,248)", 0.2, 0], [0.6, "rgb(250,252,255)", 0.5, w.left ? -0.4 : 0.4]]) {
+          ctx.strokeStyle = color; ctx.lineWidth = width;
+          for (let j = 1; j < w.trail.length; j++) {
+            const [x0, y0] = runPos(w, r, w.trail[j - 1][0]), [x1, y1] = runPos(w, r, w.trail[j][0]);
+            ctx.globalAlpha = k * (1 - (w.age - w.trail[j][1]) / 2.4);
+            ctx.beginPath(); ctx.moveTo(x0 + dx, y0); ctx.lineTo(x1 + dx, y1); ctx.stroke();
+          }
+        }
       }
-      const [x, y] = runPos(w, r), sz = w.r * 2, sy = w.hang > 0 ? sz * 1.3 : onSide && w.v > 30 ? sz * 1.35 : sz;
-      ctx.globalAlpha = 0.85;
-      ctx.drawImage(bead.img, x - sz / 2, y - sy / 2, sz, sy);
+      const [x, y] = runPos(w, r);
+      ctx.globalAlpha = 0.9;
+      if (w.hang > 0 || (onSide && w.v > 25)) { // hình giọt nước: chảy nhanh thì thuôn, treo thì phồng và dài ra dần
+        const grow = w.hang > 0 ? 1 - w.hang / w.hangT : 0, ww = w.r * 2, hh = ww * (w.hang > 0 ? 1.15 + grow * 0.9 : 1.2 + w.v / 220), sp = DROPS[2][0];
+        ctx.drawImage(sp.img, x - ww / 2 - sp.pad, y - hh * 0.35 - sp.pad, ww + sp.pad * 2, hh + sp.pad * 2);
+      } else {
+        const sz = w.r * 2;
+        ctx.drawImage(bead.img, x - sz / 2, y - sz / 2, sz, sz);
+      }
       return true;
     });
     ctx.globalAlpha = 1;
@@ -156,6 +222,7 @@
         const hx = d.x - d.vx * (d.y - d.hitY) / d.vy;
         if (d.hit && splashes.length < 120) burst(hx, d.hitY, (d.layer === "near" ? 1 : 0.6) * (kind.drizzle ? 0.6 : 1));
         if (d.hit && d.layer === "near" && Math.random() < (kind.drizzle ? 0.4 : 0.7)) startRun(d.card, hx); // nước đáp gần mép chảy xuống hông khung
+        if (d.hit && d.layer === "near" && Math.random() < 0.12) addRim(d.card, hx); // thỉnh thoảng đọng lại trên nóc
         return false;
       }
       if (d.y > innerHeight + 30) return false;
@@ -166,17 +233,7 @@
       return true;
     });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    splashes = splashes.filter(p => (p.t += dt) < p.life);
-    for (const p of splashes) {
-      const a = 1 - p.t / p.life;
-      for (const b of p.beads) {
-        const x = p.x + b.vx * p.t, y = p.y + b.vy * p.t + 520 * p.t * p.t;
-        if (y > p.y + 0.5) continue;
-        ctx.globalAlpha = 0.85 * Math.min(1, a * 1.5);
-        ctx.drawImage(bead.img, x - b.r / 2, y - b.r / 2, b.r, b.r);
-      }
-    }
-    ctx.globalAlpha = 1;
+    drawSplashes(dt);
     drawRuns(dt);
   }
 
@@ -235,14 +292,14 @@
     frame = 0;
     const kind = rainKind();
     const clearAll = () => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); };
-    if (!motionOn() || document.hidden) { clearAll(); drops = []; splashes = []; runs = []; gusts = []; motes = []; last = 0; return; }
+    if (!motionOn() || document.hidden) { clearAll(); drops = []; splashes = []; runs = []; rims = []; gusts = []; motes = []; last = 0; return; }
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
     if (dirty || now - scanned > 400) scan(now);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     let busy;
     if (kind) { gusts = []; motes = []; drawRain(kind, dt); busy = true; }
-    else { drops = []; splashes = []; busy = drawWind(dt); }
+    else { drops = []; splashes = []; rims = []; busy = drawWind(dt); }
     if (!busy) { clearAll(); last = 0; return; } // không có gì để vẽ: dừng hẳn vòng lặp
     frame = requestAnimationFrame(tick);
   }
