@@ -143,20 +143,21 @@ globalThis.MayTheme = (() => {
   document.addEventListener("visibilitychange", wake);
 })();
 
-// Không làm nhòe trong SVG (đo được: nhòe làm lộ vạch ở chỗ nối ô vân); độ mềm do CSS blur của từng tầng.
+// Không làm nhòe trong SVG (đo được: nhòe làm lộ vạch ở chỗ nối ô vân); ánh sáng tính trên nhiễu mượt (tính trên alpha đã cắt
+// ngưỡng sẽ ra gợn và viền sắc); độ mềm do CSS blur của từng tầng.
 // Mây thật, không lặp quy luật: mỗi lần mở trang mỗi tầng mây có vân fractal riêng (seed ngẫu nhiên, 6 octave, chiếu sáng nên có
 // khối sáng tối), ngưỡng alpha tạo khe trời theo độ phủ mây thật; mỗi tầng bắt đầu ở vị trí ngẫu nhiên, chu kỳ trôi/phồng lệch nhau.
 (() => {
   const sky = typeof document !== "undefined" && document.querySelector(".sky");
   if (!sky) return;
   // [độ dốc, ngưỡng]: càng ít mây ngưỡng càng cao → nhiều khe trời
-  const COVER = { none: [4.6, 3.05], few: [4.4, 2.85], scattered: [4, 2.45], overcast: [3.6, 2.05] }; // mây mỏng thưa, nhiều khe trời
+  const COVER = { none: [2.4, 1.6], few: [2.4, 1.55], scattered: [2.4, 1.45], overcast: [2.4, 1.33] }; // ngưỡng mềm: mép mây tan dần, nhiều khe trời
   const LAYERS = [[".sheet-far", ".0024 .011", 24], [".sky-cloudband", ".0017 .0085", 30], [".sheet-near", ".0012 .0068", 34]]; // [tầng, tần số vân theo px, cao (vh)]: tầng xa vân nhỏ, gần vân to
   const cloud = (seed, freq, [k, b], w, h) => "url(\"data:image/svg+xml," + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><filter id="c" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
     `<feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="5" seed="${seed}" stitchTiles="stitch" result="n"/>` +
     `<feColorMatrix in="n" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 ${k} -${b}" result="a"/>` +
-    `<feDiffuseLighting in="a" surfaceScale="2.2" diffuseConstant="1.15" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="56"/></feDiffuseLighting>` +
+    `<feDiffuseLighting in="n" surfaceScale="4" diffuseConstant="1.15" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="56"/></feDiffuseLighting>` +
     `<feComposite in="l" in2="a" operator="in"/></filter><rect width="${w}" height="${h}" filter="url(#c)"/></svg>`) + "\")";
   let shown = "";
   const paint = () => {

@@ -54,6 +54,7 @@
       if (token !== serial) return;
       state.here = here; nearby = null; lockSearch(false);
       const shared = WeatherDataTools.sharedLocation(window.location.search);
+      if (shared && !shared.admin1) shared.admin1 = MayVietnam.nearest(shared.latitude, shared.longitude)?.admin1 || ""; // link không có tên tỉnh
       // Link chia sẻ mở nơi trong link; link trỏ ra nước ngoài thì về nơi đang đứng.
       if (!(shared && (await loadWeather({ ...shared, vietnamOnly: true }) || !state.lastError?.outside))) await loadWeather({ ...here, vietnamOnly: true });
       if (token === serial) void loadNearby(); // tải sẵn gợi ý lân cận để bấm vào ô tìm kiếm là có ngay

@@ -389,7 +389,7 @@ async function main(){
   await test('47 Dashboard API thật: theo giờ, mặt trời và chỉ số mở rộng khớp JSON',async()=>{
     const response=[...liveResponses].reverse().find(r=>new URL(r.url).searchParams.has('hourly'));const data=response.data;
     assert.ok(data.hourly.temperature_2m.length);assert.equal(data.daily_units.sunrise,'iso8601');assert.equal(data.current_units.visibility,'m');
-    const index=data.hourly.time.findIndex(time=>time>=data.current.time);const f=n=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(n);
+    const index=data.hourly.time.findLastIndex(time=>time<=data.current.time);const f=n=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(n);
     assert.equal(await livePage.locator('.hour-main-value').first().innerText(),f(data.hourly.temperature_2m[index])+'°');
     assert.equal(await livePage.locator('#sunrise-time').innerText(),data.daily.sunrise[0].slice(11));
     assert.equal(await livePage.locator('[data-extra="visibility"] .extra-value').innerText(),f(data.current.visibility/1000)+' km');
