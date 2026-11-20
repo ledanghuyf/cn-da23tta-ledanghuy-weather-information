@@ -51,7 +51,8 @@ globalThis.MayTheme = (() => {
     const speed = current?.wind_speed_10m, from = current?.wind_direction_10m, style = document.body.style;
     if (!Number.isFinite(speed) || !Number.isFinite(from) || speed < 0) { for (const p of ["--rain-tilt", "--wind", "--wind-east", "--drift-dir", "--breeze-flip"]) style.removeProperty(p); return; }
     const east = -Math.sin(from * Math.PI / 180) * speed; // km/h, dương = gió thổi về phía đông (sang phải)
-    const tilt = Math.max(-15, Math.min(15, -east * 0.35)); // mưa rơi thẳng, gió mạnh mới xiên, tối đa 15°
+    // Lặng gió (thành phần đông–tây dưới 3 km/h) mưa rơi thẳng; có gió thì nghiêng nhẹ 5–7° theo chiều gió
+    const mag = Math.abs(east) < 3 ? 0 : Math.min(7, Math.max(5, Math.abs(east) * 0.35)), tilt = east > 0 ? -mag : mag;
     style.setProperty("--rain-tilt", `${tilt.toFixed(1)}deg`);
     style.setProperty("--wind", Math.max(0.6, Math.min(2.5, 0.6 + speed / 25)).toFixed(2));
     style.setProperty("--wind-east", (east / 40).toFixed(2));
