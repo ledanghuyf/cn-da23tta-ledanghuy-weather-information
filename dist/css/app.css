@@ -196,18 +196,47 @@ body[data-weather="storm"] .sheet-near { animation: sway calc(var(--speed) / var
 .sky-cloudband { left: 0; top: 0; width: 230vw; height: 36vh; opacity: 0; /* nhiều dải khói mỏng (2 lớp sợi mây nối liền ngang, stitchTiles): trôi vòng không có chỗ nối */
   background: url("../assets/cloud-smoke.svg") 0 0 / 50% 60% repeat-x, url("../assets/cloud-smoke.svg") 0 70% / 25% 55% repeat-x;
   -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); /* tụ ở trên cùng, nhạt dần xuống */
-  filter: blur(2.5px) saturate(0) brightness(max(1.06, var(--cloud-light, 1))); transition: opacity .8s, filter .8s; will-change: transform; /* trắng sáng, không ám vàng */
+  filter: blur(3px) saturate(0) brightness(max(1.06, var(--cloud-light, 1))); transition: opacity .8s, filter .8s; will-change: transform; /* trắng sáng, không ám vàng */
   animation: cloud-flow calc(420s / var(--wind, 1)) linear infinite, billow 18s ease-in-out infinite alternate; animation-direction: var(--drift-dir, normal), alternate; }
 @keyframes cloud-flow { from { transform: translateX(-50%); } to { transform: translateX(0); } } /* trôi đều một chiều theo hướng gió thật */
 body[data-phase="night"] .sky-cloudband { filter: blur(2.5px) saturate(0) brightness(calc(var(--cloud-light, 1) * .55)); } /* mây đêm chỉ ánh trăng */
-body:is([data-weather="sunny"], [data-weather="default"]) .sky-cloudband { opacity: .45; }
-body[data-phase="night"][data-weather="sunny"] .sky-cloudband { opacity: .2; }
-body[data-clouds="few"] .sky-cloudband { opacity: .75; }
-body[data-clouds="scattered"] .sky-cloudband { opacity: .95; }
-body[data-clouds="overcast"] .sky-cloudband { opacity: .92; }
-body[data-weather="rain"] .sky-cloudband { opacity: .72; }
-body[data-rain="drizzle"] .sky-cloudband { opacity: .6; }
-body[data-weather="storm"] .sky-cloudband { opacity: .7; }
+/* Mây là khói mỏng xếp nhiều tầng chồng lên nhau (không bao giờ là một đám mây): 4 tầng cùng hình sợi khói nối liền ngang,
+   mỗi tầng một độ cao, độ nhòe và tốc độ trôi riêng theo gió (tầng gần nhanh, tầng xa chậm) nên trông bồng bềnh, chỉ mờ mờ.
+   --cl: độ dày mây theo thời tiết; mỗi tầng hiện theo một tỉ lệ của --cl. */
+body { --cl: 0; }
+body:is([data-weather="sunny"], [data-weather="default"]) { --cl: .3; }
+body[data-phase="night"][data-weather="sunny"] { --cl: .16; }
+body[data-clouds="few"] { --cl: .42; }
+body[data-clouds="scattered"] { --cl: .52; }
+body[data-clouds="overcast"] { --cl: .6; }
+body[data-weather="rain"] { --cl: .5; }
+body[data-rain="drizzle"] { --cl: .42; }
+body[data-weather="storm"] { --cl: .62; }
+body .sky > .sheet-far, body .sky > .sky-wisps, body .sky > .sheet-near {
+  left: 0; width: 230vw; background: url("../assets/cloud-smoke.svg") 0 0 / 50% 100% repeat-x;
+  -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent);
+  filter: blur(var(--soft, 3px)) saturate(0) brightness(max(1.06, var(--cloud-light, 1)));
+  animation: cloud-flow calc(var(--flow, 500s) / var(--wind, 1)) linear infinite, billow var(--billow, 20s) ease-in-out infinite alternate;
+  animation-direction: var(--drift-dir, normal), alternate; }
+body .sky > .sheet-far { top: 0; height: 22vh; --flow: 640s; --soft: 2px; --billow: 24s; opacity: calc(var(--cl) * .7); }
+body .sky > .sky-wisps { top: 4vh; height: 26vh; --flow: 470s; --soft: 3px; --billow: 19s; opacity: calc(var(--cl) * .8); }
+body .sky > .sky-cloudband { opacity: var(--cl); }
+body .sky > .sheet-near { top: 10vh; height: 30vh; --flow: 330s; --soft: 6px; --billow: 15s; opacity: calc(var(--cl) * .55); }
+body[data-phase="night"] .sky > :is(.sheet-far, .sky-wisps, .sheet-near) { filter: blur(var(--soft, 3px)) saturate(0) brightness(calc(var(--cloud-light, 1) * .55)); }
+
+/* Đêm: luôn có trăng, chỉ ẩn khi mưa/dông. Trời quang trăng rõ; ít mây hơi mờ; nhiều mây thì trăng mờ sau mây (Overcast Night). */
+body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-moon { opacity: 1; }
+body[data-phase="night"][data-weather="partly"] .sky-moon { opacity: .75; }
+body[data-phase="night"]:is([data-weather="cloudy"], [data-weather="default"]) .sky-moon { opacity: .25; filter: blur(4px) drop-shadow(0 0 16px rgba(255, 255, 255, .35)); }
+/* Overcast Night: nền xanh đen → tím xám u ám, nhiễu hạt rất nhẹ; 3 lớp mây sẫm nhòe 40px phủ chồng qua trăng; khung kính sẫm. */
+body[data-phase="night"][data-weather="cloudy"] .sky { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(0deg, #0f111e 0%, #191b2c 50%, #222436 100%); }
+body[data-phase="night"][data-weather="cloudy"] .sky > .sky-rainclouds { display: block; opacity: 1; inset: -15% -20% 45% -20%; filter: blur(40px);
+  background: radial-gradient(ellipse 34% 48% at 82% 22%, rgba(42, 44, 61, .35), transparent 70%), radial-gradient(ellipse 40% 50% at 30% 30%, rgba(42, 44, 61, .25), transparent 70%); }
+body[data-phase="night"][data-weather="cloudy"] .sky-rainclouds::before { opacity: 1; background: radial-gradient(ellipse 30% 42% at 70% 40%, rgba(42, 44, 61, .3), transparent 70%), radial-gradient(ellipse 28% 40% at 12% 50%, rgba(42, 44, 61, .2), transparent 70%); }
+body[data-phase="night"][data-weather="cloudy"] .sky-rainclouds::after { opacity: 1; background: radial-gradient(ellipse 36% 40% at 90% 30%, rgba(42, 44, 61, .25), transparent 70%), radial-gradient(ellipse 30% 36% at 50% 62%, rgba(42, 44, 61, .15), transparent 70%); }
+body[data-phase="night"][data-weather="cloudy"] .glass-card:not(.outfit-card), body[data-phase="night"][data-weather="cloudy"] .metric, body[data-phase="night"][data-weather="cloudy"] .daily-metric,
+body[data-phase="night"][data-weather="cloudy"] .tiles-group .extra-metric, body[data-phase="night"][data-weather="cloudy"] .tiles-group .sun-card {
+  background: rgba(36, 33, 64, .5); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, .05); }
 /* Mây chỉ ở phần trên bầu trời: kéo tầng gần và mây ti lên trên, bỏ sương sát đất khi mưa phùn/dông. */
 .sky > .sheet-near, body[data-weather="storm"] .sheet-near { top: 8%; height: 26%; }
 .sky > .sky-wisps { height: 30%; }
