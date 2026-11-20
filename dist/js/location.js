@@ -17,7 +17,7 @@
   let serial = 0, timer = null;
 
   function lockSearch(locked) {
-    input.disabled = locked; $("search-button").disabled = locked;
+    input.disabled = locked;
     input.placeholder = locked ? "Cho phép vị trí để bắt đầu" : "Tìm địa điểm ở Việt Nam…";
   }
   function fail(kind) {

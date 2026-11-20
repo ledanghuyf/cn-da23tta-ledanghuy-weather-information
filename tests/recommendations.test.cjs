@@ -135,3 +135,17 @@ test('Pha Mặt Trăng theo ngày thật: trăng tròn 03/01/2026, trăng mới 
   assert.match(theme.moonPath(0.4),/ 0 0 1 50 0Z/,'trăng gần tròn');
   assert.ok(theme.moonPath(0.9).includes('matrix(-1 0 0 1 100 0)'),'cuối tháng: sáng bên trái');
 });
+test('Tìm khi gõ: tách chữ cấp hành chính, sắp tên khớp và cấp lớn lên trước, bỏ trùng và nơi ngoài Việt Nam',()=>{
+  const vn=context.MayVietnam;
+  assert.deepEqual({...vn.splitQuery('X. đông hải')},{level:'xa',core:'đông hải'});assert.deepEqual({...vn.splitQuery('phường long châu')},{level:'phuong',core:'long châu'});
+  assert.deepEqual({...vn.splitQuery('Hà Nội')},{level:'',core:'Hà Nội'});assert.deepEqual({...vn.splitQuery('Xã')},{level:'xa',core:'Xã'});
+  const f=(name,kind,state,lat=10,lon=106,cc='VN')=>({geometry:{coordinates:[lon,lat]},properties:{name,osm_value:kind,state,countrycode:cc}});
+  const names=(q,list)=>Array.from(vn.rankPlaces(q,list),p=>p.name+'|'+p.admin1);
+  assert.deepEqual(names('lý sơn',[f('Lý Sơn','village','Thành phố Hồ Chí Minh'),f('Đảo Lý Sơn','island','Quảng Ngãi'),f('Đặc khu Lý Sơn','administrative','Quảng Ngãi'),f('Xã Nhân Lý','administrative','Lạng Sơn')]),
+    ['Đảo Lý Sơn|Quảng Ngãi','Đặc khu Lý Sơn|Quảng Ngãi','Lý Sơn|Thành phố Hồ Chí Minh','Xã Nhân Lý|Lạng Sơn']);
+  assert.deepEqual(names('xã đông hải',[f('Đông Hải','suburb','Hải Phòng'),f('Xã Đông Hải','administrative','Cà Mau'),f('Xã Đông Hải','administrative','Cà Mau'),f('Dong Hai','city','Savannakhet',16,104,'LA'),f('Quảng trường','square','Cà Mau')]),
+    ['Xã Đông Hải|Cà Mau','Đông Hải|Hải Phòng']);
+  assert.deepEqual(names('sa p',[f('Phường Sa Đéc','administrative','Đồng Tháp'),f('Sa Pa','city','Lào Cai')]),['Sa Pa|Lào Cai','Phường Sa Đéc|Đồng Tháp'],'chữ đang gõ không khớp nhầm cấp hành chính');
+  assert.deepEqual(names('vinh lo',[f('Trà Vinh','city','Vĩnh Long'),f('Vĩnh Long','state','')]),['Vĩnh Long|','Trà Vinh|Vĩnh Long'],'gõ một phần, không dấu');
+  const p=vn.rankPlaces('sa pa',[f('Sa Pa','city','Lào Cai',22.333,103.843)])[0];assert.equal(p.latitude,22.333);assert.equal(p.longitude,103.843);assert.equal('kind' in p,false);
+});
