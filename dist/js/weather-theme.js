@@ -141,20 +141,21 @@ globalThis.MayTheme = (() => {
   document.addEventListener("visibilitychange", wake);
 })();
 
+// Không làm nhòe trong SVG (đo được: nhòe làm lộ vạch ở chỗ nối ô vân); độ mềm do CSS blur của từng tầng.
 // Mây thật, không lặp quy luật: mỗi lần mở trang mỗi tầng mây có vân fractal riêng (seed ngẫu nhiên, 6 octave, chiếu sáng nên có
 // khối sáng tối), ngưỡng alpha tạo khe trời theo độ phủ mây thật; mỗi tầng bắt đầu ở vị trí ngẫu nhiên, chu kỳ trôi/phồng lệch nhau.
 (() => {
   const sky = typeof document !== "undefined" && document.querySelector(".sky");
   if (!sky) return;
   // [độ dốc, ngưỡng]: càng ít mây ngưỡng càng cao → nhiều khe trời
-  const COVER = { none: [4.2, 2.45], few: [4, 2.2], scattered: [3.6, 1.8], overcast: [3.1, 1.3] };
-  const LAYERS = [[".sheet-far", ".0034 .009", 24], [".sky-cloudband", ".0024 .0068", 30], [".sheet-near", ".0017 .0052", 34]]; // [tầng, tần số vân theo px, cao (vh)]: tầng xa vân nhỏ, gần vân to
+  const COVER = { none: [4.4, 2.75], few: [4.2, 2.5], scattered: [3.8, 2.1], overcast: [3.4, 1.65] }; // mây thưa, nhiều khe trời
+  const LAYERS = [[".sheet-far", ".0024 .011", 24], [".sky-cloudband", ".0017 .0085", 30], [".sheet-near", ".0012 .0068", 34]]; // [tầng, tần số vân theo px, cao (vh)]: tầng xa vân nhỏ, gần vân to
   const cloud = (seed, freq, [k, b], w, h) => "url(\"data:image/svg+xml," + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><filter id="c" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-    `<feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="6" seed="${seed}" stitchTiles="stitch" result="n"/>` +
-    `<feColorMatrix in="n" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 ${k} -${b}" result="s"/>` +
-    `<feDiffuseLighting in="s" surfaceScale="6" diffuseConstant="1.15" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="56"/></feDiffuseLighting>` +
-    `<feComposite in="l" in2="s" operator="in"/></filter><rect width="${w}" height="${h}" filter="url(#c)"/></svg>`) + "\")";
+    `<feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="5" seed="${seed}" stitchTiles="stitch" result="n"/>` +
+    `<feColorMatrix in="n" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 ${k} -${b}" result="a"/>` +
+    `<feDiffuseLighting in="a" surfaceScale="2.2" diffuseConstant="1.15" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="56"/></feDiffuseLighting>` +
+    `<feComposite in="l" in2="a" operator="in"/></filter><rect width="${w}" height="${h}" filter="url(#c)"/></svg>`) + "\")";
   let shown = "";
   const paint = () => {
     const cover = document.body.dataset.clouds || "none", key = cover + innerWidth;

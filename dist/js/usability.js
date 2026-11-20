@@ -80,17 +80,13 @@
   still.addEventListener('change', applyMotion);
   applyMotion();
   const depthTargets = ['.sky', '#current-panel', '#daily-view'].map(selector => document.querySelector(selector));
-  let frame = 0, mx = 0, my = 0;
+  let frame = 0; // chỉ chiều sâu khi cuộn trang; không chạy theo chuột (người dùng không muốn)
   const paint = () => {
     frame = 0;
     const sy = Math.min(1, window.scrollY / window.innerHeight);
-    for (const el of depthTargets) { el.style.setProperty('--mx', mx.toFixed(3)); el.style.setProperty('--my', my.toFixed(3)); el.style.setProperty('--sy', sy.toFixed(3)); }
+    for (const el of depthTargets) el.style.setProperty('--sy', sy.toFixed(3));
   };
   const queueDepth = () => { if (!frame && motionOn()) frame = requestAnimationFrame(paint); };
-  window.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse') return;
-    mx = event.clientX / window.innerWidth - .5; my = event.clientY / window.innerHeight - .5; queueDepth();
-  }, { passive: true });
   window.addEventListener('scroll', queueDepth, { passive: true });
   const age = document.getElementById('weather-age');
   function updateAge() {

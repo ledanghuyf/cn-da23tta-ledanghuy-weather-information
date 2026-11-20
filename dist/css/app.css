@@ -215,13 +215,13 @@ body .sky > :is(.sheet-far, .sky-wisps, .sky-cloudband, .sheet-near) { left: 0; 
   filter: blur(var(--soft, 1px)) saturate(0) brightness(var(--lit, 1));
   animation: cloud-flow calc(var(--flow, 500s) / var(--wind, 1)) linear infinite, billow var(--billow, 20s) ease-in-out infinite alternate;
   animation-direction: var(--drift-dir, normal), alternate; }
-body .sky > .sheet-far { top: -2vh; height: 24vh; --flow: 1213s; --billow: 29s; --soft: 2px; --lit: .8; opacity: calc(var(--cf) * .5);
+body .sky > .sheet-far { top: -2vh; height: 24vh; --flow: 1213s; --billow: 29s; --soft: 2px; --lit: .8; opacity: calc(var(--cf) * .38);
   background-image: var(--cloud-img, url("../assets/cloud-sheet.svg")); /* tầng xa nhất: vân nhỏ, trôi rất chậm, hơi nhòe, tối */ }
-body .sky > .sky-wisps { top: 3vh; height: 22vh; --flow: 947s; --billow: 23s; --soft: 1.5px; --lit: .9; opacity: calc(var(--cf) * .3);
+body .sky > .sky-wisps { top: 3vh; height: 22vh; --flow: 947s; --billow: 23s; --soft: 1.5px; --lit: .9; opacity: calc(var(--cf) * .2);
   background-image: url("../assets/cloud-smoke.svg"); /* sợi mây ti mảnh trên cao */ }
-body .sky > .sky-cloudband { top: 12vh; height: 30vh; --flow: 787s; --billow: 19s; --soft: .6px; --lit: .95; opacity: calc(var(--cf) * .55);
+body .sky > .sky-cloudband { top: 12vh; height: 30vh; --flow: 787s; --billow: 19s; --soft: 1.3px; --lit: .95; opacity: calc(var(--cf) * .42);
   background-image: var(--cloud-img, url("../assets/cloud-sheet.svg")); }
-body .sky > .sheet-near { top: 24vh; height: 34vh; --flow: 563s; --billow: 17s; --soft: .3px; --lit: 1.05; opacity: calc(var(--cf) * .45);
+body .sky > .sheet-near { top: 24vh; height: 34vh; --flow: 563s; --billow: 17s; --soft: 1.1px; --lit: 1.05; opacity: calc(var(--cf) * .34);
   background-image: var(--cloud-img, url("../assets/cloud-sheet.svg")); /* tầng gần: vân to, trôi nhanh hơn, rõ, sáng */ }
 /* ---------- Ban ngày trời xanh nhiều mây (Daytime Blue Sky & Layered Clouds): nhiều mây / nắng xen mây ----------
    Nền xanh lam đậm → xanh thiên thanh ở chân trời, lớp tối nhẹ 35% phía trên giữ chữ trắng sắc nét.
@@ -289,12 +289,12 @@ body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy
 body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) :is(.hero-card .location-heading, .hero-card .temperature, .hero-card .condition-line, .hero-card .current-bottom, .glass-card h3, .metric-value strong, .extra-value) { text-shadow: 0 1px 3px rgba(4, 28, 64, .35); }
 body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) .outfit-card.glass-card { background: rgba(14, 52, 98, .42); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); } /* khung Gợi ý giữ viền màu mức nhiệt */
 /* Ban đêm mây rõ hơn (nền tối làm mây trắng nhòe trông nhạt): khoảng gấp 1,7–2 lần ban ngày, vẫn mềm mờ. */
-body[data-phase="night"] .sky > .sheet-far { opacity: calc(var(--cf) * .62); }
-body[data-phase="night"] .sky > .sky-wisps { opacity: calc(var(--cf) * .42); }
-body[data-phase="night"] .sky > .sky-cloudband { opacity: calc(var(--cf) * .72); }
-body[data-phase="night"] .sky > .sheet-near { opacity: calc(var(--cf) * .62); }
-/* Trăng: đêm nào cũng có (chỉ ẩn khi mưa/dông), luôn sáng rõ và nằm trên mây (không bị mây che). */
-.sky > .sky-moon { z-index: 2; }
+body[data-phase="night"] .sky > .sheet-far { opacity: calc(var(--cf) * .45); }
+body[data-phase="night"] .sky > .sky-wisps { opacity: calc(var(--cf) * .26); }
+body[data-phase="night"] .sky > .sky-cloudband { opacity: calc(var(--cf) * .52); }
+body[data-phase="night"] .sky > .sheet-near { opacity: calc(var(--cf) * .44); }
+/* Trăng: đêm nào cũng có (chỉ ẩn khi mưa/dông), sáng rõ; mây mỏng trôi qua chỉ che mờ mờ. */
+.sky > .sky-moon { z-index: 0; } .sky > :is(.sheet-far, .sky-wisps, .sky-cloudband, .sheet-near) { z-index: 1; } /* mây mỏng trôi qua che mờ trăng */
 body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-moon { opacity: 1; filter: drop-shadow(0 0 14px rgba(255, 255, 255, .28)); }
 /* Đêm (không mưa) theo spec: nền xanh đen sẫm → tím xám u ám → tối mờ trên cùng, nhiễu hạt rất nhẹ; khung kính sẫm, viền mảnh. */
 body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) .sky { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(0deg, #0f111e 0%, #191b2c 50%, #222436 100%); }
