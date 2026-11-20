@@ -117,7 +117,6 @@ body[data-weather="storm"] .glass-card:not(.outfit-card), body[data-weather="sto
 body[data-weather="storm"] .tiles-group .extra-metric, body[data-weather="storm"] .tiles-group .sun-card {
   background: rgba(30, 35, 56, .62); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid rgba(255, 255, 255, .14); }
 .rain-splash { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
-.rain-edge { position: fixed; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; } /* nước bám mép viền khung, nằm trên khung */
 body[data-phase="night"][data-weather="sunny"] .sky-moon { opacity: 1; }
 body[data-phase="night"][data-weather="partly"] .sky-moon { opacity: .7; }
 @media (max-width: 760px) { .sky-moon { top: 118px; right: 7vw; width: 64px; height: 64px; } }
@@ -523,7 +522,7 @@ dd { font-size: 15px; font-weight: 650; }
 .forecast-day { position: relative; display: grid; grid-template-columns: minmax(78px, 1fr) 40px minmax(56px, auto) 38px minmax(70px, 3fr) 38px; grid-template-areas: "day icon rain low range high" "date icon rain low range high"; align-items: center; column-gap: 12px; padding: 8px 6px; border-top: 1px solid var(--line); border-radius: 0; }
 .forecast-day:first-child { border-top: 0; }
 .forecast-day[data-selected="true"] { border-radius: 12px; background: rgba(255, 255, 255, .12); }
-.forecast-day h4 { grid-area: day; font-size: 16px; font-weight: 600; }
+.forecast-day h4 { grid-area: day; font-size: 16px; font-weight: 600; white-space: nowrap; }
 .forecast-day h4::first-letter { text-transform: uppercase; }
 .forecast-date { grid-area: date; font-size: 12px; color: var(--ink-faint); }
 .forecast-icon { grid-area: icon; display: block; width: 36px; height: 36px; }
@@ -825,7 +824,7 @@ body[data-view="daily"] #outfit-card { display: none; } /* gợi ý theo thời 
 .air-tile #air-title { font-size: 12px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: rgba(255, 255, 255, .62); }
 .air-tile:has(> [hidden]) { display: none; }
 #indices-note { grid-column: 1 / -1; }
-@media (max-width: 599px) { .tiles-group .metric, .tiles-group .extra-metric { aspect-ratio: 1; } }
+@media (max-width: 599px) { .tiles-group .metric, .tiles-group .extra-metric { aspect-ratio: 1; } .tiles-group .extra-value { font-size: 25px; } }
 @media (min-width: 600px) { .tiles-group { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Máy tính: khối chính căn giữa trên cùng; theo giờ (rộng) cạnh 7 ngày; dưới là lưới ô 4 cột. */

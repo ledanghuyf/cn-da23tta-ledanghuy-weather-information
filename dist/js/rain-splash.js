@@ -3,7 +3,6 @@
 // • Canvas (.rain-splash, sau các khung kính): giọt mưa nhỏ, trong, mờ, rải đều (dãy tỉ lệ vàng, không chỗ dày chỗ thưa),
 //   3 lớp chiều sâu; giọt rơi trúng nóc khung (như vật cản, giống Thời tiết iPhone) văng 2–4 hạt nước tròn nảy vồng lên.
 //   Gió (khi không mưa): dải mây mỏng như khói trôi theo gió thật, có cơn gió giật; bụi li ti bay theo.
-//   Nước đáp gần mép nóc khung chảy ra mép, men theo đúng mép viền hai bên hông xuống rồi nhỏ giọt ở chân (lớp phủ .rain-edge).
 // Dừng hẳn requestAnimationFrame khi tắt hiệu ứng, ẩn trang hoặc không còn gì để vẽ.
 (() => {
   const SURFACES = ".glass-card, .metric, .daily-metric, .extra-metric, .sun-card";
@@ -16,12 +15,12 @@
     return b.rain === "drizzle" ? { dens: 0.65, pace: 0.5, drizzle: true } : b.rain === "heavy" ? { dens: 1.4, pace: 1.05 } : { dens: 1, pace: 1 };
   };
   // [giọt/giây trên 1000 px ngang, tốc độ px/s, độ đậm, chỉ số hình giọt]
-  const LAYERS = { far: [300, 420, 0.5, 0], mid: [230, 780, 0.75, 1], near: [170, 1150, 0.95, 2] };
+  const LAYERS = { far: [420, 420, 0.6, 0], mid: [330, 780, 0.85, 1], near: [240, 1150, 1, 2] };
 
   const make = cls => { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); document.body.append(c); return c; };
-  const canvas = make("rain-splash"), edge = make("rain-edge"); // edge: lớp phủ trên khung, chỉ vẽ nước bám mép viền
-  const ctx = canvas.getContext("2d"), ectx = edge.getContext("2d");
-  let dpr = 1, drops = [], splashes = [], runs = [], gusts = [], motes = [], els = [], rects = [], roof = 0;
+  const canvas = make("rain-splash");
+  const ctx = canvas.getContext("2d");
+  let dpr = 1, drops = [], splashes = [], gusts = [], motes = [], els = [], rects = [];
   let scanned = 0, last = 0, frame = 0, dirty = true, clock = 0, seq = Math.random();
 
   function sprite(w, h, blur, paint) {
@@ -39,7 +38,7 @@
     g.arc(cx, cy, r, 0, Math.PI, false);
     g.bezierCurveTo(0, cy - r * 0.6, cx - r * 0.55, h * 0.3, cx, 0);
     const body = g.createLinearGradient(0, 0, 0, h);
-    body.addColorStop(0, "rgba(200,220,245,.06)"); body.addColorStop(0.55, "rgba(205,225,250,.18)"); body.addColorStop(1, "rgba(232,243,255,.6)");
+    body.addColorStop(0, "rgba(200,220,245,.12)"); body.addColorStop(0.55, "rgba(210,228,252,.32)"); body.addColorStop(1, "rgba(236,245,255,.82)");
     g.fillStyle = body; g.fill();
     g.lineWidth = Math.max(0.2, w * 0.06); g.strokeStyle = "rgba(235,245,255,.5)"; g.stroke();
     g.fillStyle = "rgba(255,255,255,.9)";
@@ -55,15 +54,13 @@
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
-    for (const c of [canvas, edge]) { c.width = innerWidth * dpr; c.height = innerHeight * dpr; }
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
     dirty = true;
   };
   const cssNum = name => parseFloat(getComputedStyle(document.body).getPropertyValue(name)) || 0;
   function scan(now) {
     els = [...document.querySelectorAll(SURFACES)].filter(el => el.offsetParent);
     rects = els.map(el => el.getBoundingClientRect());
-    const bar = document.querySelector(".sidebar"); // nước bám mép không vẽ đè thanh trên cùng (dính khi cuộn)
-    roof = bar && getComputedStyle(bar).position === "sticky" ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
     scanned = now; dirty = false;
     for (const d of drops) if (d.layer !== "far") target(d);
   }
@@ -115,98 +112,12 @@
     ctx.globalAlpha = 1;
   }
 
-  // Nước đáp gần mép nóc khung: chảy ra mép, vòng qua góc bo, men theo cạnh hông chảy xuống, tới chân thì phồng lên thành
-  // hình giọt nước rồi rời ra. Hạt nước đọng lấp lánh trên nóc; hạt gần mép lăn ra mép rồi chảy xuống.
-  // Lưu theo khung (tọa độ tương đối) để cuộn trang vẫn đúng chỗ; nước chạy đúng trên mép viền (vùng lề trống, không đè chữ).
-  const R = 18; // bán kính bo góc của khung (app.css)
-  let rims = [];
-  function startRun(card, x) {
-    const r = rects[card]; if (!r || runs.length > 24) return;
-    const left = x - r.left < r.width / 2, edge = left ? x - r.left : r.right - x;
-    if (edge > 110) return false; // chỉ nước gần mép mới chảy xuống hông
-    runs.push({ el: els[card], left, s: 0, flat: Math.max(0, edge - R), r: 1.1 + Math.random() * 0.8, v: 25 + Math.random() * 25, rest: 0, hang: 0, hangT: 1, trail: [], age: 0, seed: Math.random() * 6.28 });
-    return true;
-  }
-  function addRim(card, x) {
-    const r = rects[card]; if (!r || rims.length > 30) return;
-    rims.push({ el: els[card], ox: Math.min(Math.max(x - r.left, R), r.width - R), r: 0.9 + Math.random() * 1.1, age: 0, life: 2 + Math.random() * 4, ph: Math.random() * 6.28 });
-  }
-  // Vị trí theo quãng đường s: đoạn phẳng trên nóc → cung góc bo → cạnh hông (bám sát mép ngoài, uốn nhẹ như màng nước)
-  const IN = 1.5; // nước chạy trên mép viền kính, cách mép trong 1,5 px
-  function runPos(w, r, s = w.s) {
-    const side = w.left ? -1 : 1, cx = w.left ? r.left + R : r.right - R, rr = R - IN, arc = Math.PI / 2 * rr;
-    if (s < w.flat) return [cx - side * (w.flat - s), r.top + IN];
-    if (s < w.flat + arc) { const t = (s - w.flat) / rr; return [cx + side * Math.sin(t) * rr, r.top + R - Math.cos(t) * rr]; }
-    return [w.left ? r.left + IN : r.right - IN, r.top + R + (s - w.flat - arc)];
-  }
-  function drawRuns(dt) {
-    ectx.setTransform(dpr, 0, 0, dpr, 0, 0); ectx.clearRect(0, 0, innerWidth, innerHeight);
-    const drawer = document.getElementById("location-drawer"), sum = drawer?.querySelector("summary");
-    const hidden = document.activeElement?.id === "location-input" || (drawer?.open && sum && getComputedStyle(sum).display !== "none");
-    ectx.save(); ectx.beginPath(); ectx.rect(0, roof, innerWidth, innerHeight - roof); ectx.clip();
-    if (hidden) ectx.globalCompositeOperation = "destination-out"; // vẫn tính chuyển động nhưng không hiện khi đang tìm kiếm
-    // hạt nước đọng trên nóc: lấp lánh; hết thời gian thì hạt gần mép lăn ra mép chảy xuống, hạt khác khô dần
-    rims = rims.filter(m => {
-      const i = els.indexOf(m.el), r = rects[i];
-      if (i < 0 || !r) return false;
-      m.age += dt;
-      if (m.age > m.life) { if (!startRun(i, r.left + m.ox)) { if (m.age > m.life + 0.8) return false; } else return false; }
-      const fadeOut = m.age > m.life ? 1 - (m.age - m.life) / 0.8 : 1, sz = m.r * 2;
-      ectx.globalAlpha = (0.55 + 0.35 * Math.sin(m.age * 3 + m.ph)) * Math.min(1, m.age * 4) * fadeOut;
-      ectx.drawImage(bead.img, r.left + m.ox - sz / 2, r.top + IN - sz * 0.45, sz, sz * 0.8); // hạt dẹt đọng trên mép nóc
-      return true;
-    });
-    runs = runs.filter(w => {
-      const i = els.indexOf(w.el), r = rects[i];
-      if (i < 0 || !r) return false;
-      w.age += dt;
-      const arc = Math.PI / 2 * (R - IN), onSide = w.s >= w.flat + arc * 0.5, end = w.flat + arc + Math.max(0, r.height - R - 3);
-      if (w.hang > 0) { // treo ở chân cạnh hông: phồng và kéo dài dần thành hình giọt nước rồi rời ra
-        w.hang -= dt; w.r = Math.min(w.r + dt * 1.3, 2.8);
-        if (w.hang <= 0) {
-          const [x, y] = runPos(w, r);
-          drops.push({ layer: "mid", sp: DROPS[2][0], k: w.r / 1.8, x, y: y + w.r * 2.2, vy: 220, vx: 0, alpha: 0.85, pick: 1, hitY: innerHeight + 30, hit: false });
-          addRim(i, w.left ? r.left + R : r.right - R); // để lại hạt nhỏ ở góc
-          return false;
-        }
-      } else if (w.rest > 0) { w.rest -= dt; }
-      else {
-        if (onSide) { w.v = Math.min(w.v + 240 * dt, 150 * (0.6 + w.r / 3)); if (Math.random() < dt * 1.2) { w.rest = 0.12 + Math.random() * 0.5; w.v *= 0.3; } } // nhanh dần, thỉnh thoảng bám lại
-        w.s += w.v * dt;
-        if (w.s >= end) { w.s = end; w.hang = w.hangT = 0.5 + Math.random() * 0.8; }
-        w.trail.push([w.s, w.age]);
-      }
-      w.trail = w.trail.filter(p => w.age - p[1] < 2.4);
-      if (w.trail.length > 1) { // màng nước mỏng, một nét liền: lớp nước trong + đường sáng mảnh phản chiếu, mờ dần về phía đuôi
-        const pts = w.trail.map(p => runPos(w, r, p[0])), [hx, hy] = pts[pts.length - 1], [tx, ty] = pts[0], dry = Math.min(1, (w.age - w.trail[0][1]) / 2.4);
-        ectx.lineCap = "round"; ectx.lineJoin = "round";
-        for (const [width, rgb, k, dx] of [[w.r * 1.3, "205,225,248", 0.22, 0], [0.6, "250,252,255", 0.55, w.left ? 0.5 : -0.5]]) {
-          const g = ectx.createLinearGradient(tx, ty, hx, hy);
-          g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(Math.min(0.9, 0.2 + dry * 0.6), `rgba(${rgb},${k * 0.7})`); g.addColorStop(1, `rgba(${rgb},${k})`);
-          ectx.globalAlpha = 1; ectx.strokeStyle = g; ectx.lineWidth = width;
-          ectx.beginPath(); pts.forEach(([x, y], j) => j ? ectx.lineTo(x + dx, y) : ectx.moveTo(x + dx, y)); ectx.stroke();
-        }
-      }
-      const [x, y] = runPos(w, r);
-      ectx.globalAlpha = 0.9;
-      if (w.hang > 0 || (onSide && w.v > 25)) { // hình giọt nước: chảy nhanh thì thuôn, treo thì phồng và dài ra dần
-        const grow = w.hang > 0 ? 1 - w.hang / w.hangT : 0, ww = w.r * 2, hh = ww * (w.hang > 0 ? 1.15 + grow * 0.9 : 1.2 + w.v / 220), sp = DROPS[2][0];
-        ectx.drawImage(sp.img, x - ww / 2 - sp.pad, y - hh * 0.35 - sp.pad, ww + sp.pad * 2, hh + sp.pad * 2);
-      } else {
-        const sz = w.r * 2;
-        ectx.drawImage(bead.img, x - sz / 2, y - sz / 2, sz, sz);
-      }
-      return true;
-    });
-    ectx.globalAlpha = 1; ectx.globalCompositeOperation = "source-over"; ectx.restore();
-  }
-
   function drawRain(kind, dt) {
     const tilt = cssNum("--rain-tilt"), W = innerWidth + 160;
     for (const layer of ["far", "mid", "near"]) {
       let n = LAYERS[layer][0] * kind.dens * innerWidth / 1000 * dt;
-      while (n > 0 && drops.length < 900) {
-        if (n >= 1 || Math.random() < n) { seq = (seq + 0.6180339887) % 1; spawnDrop(layer, kind, tilt, seq * W - 80 + (Math.random() - 0.5) * 18); } // rải đều theo dãy tỉ lệ vàng
+      while (n > 0 && drops.length < 1200) {
+        if (n >= 1 || Math.random() < n) { seq = (seq + 0.6180339887) % 1; spawnDrop(layer, kind, tilt, seq * W - 80 + (Math.random() - 0.5) * 8); } // rải đều theo dãy tỉ lệ vàng
         n -= 1;
       }
     }
@@ -215,8 +126,6 @@
       if (d.y >= d.hitY) {
         const hx = d.x - d.vx * (d.y - d.hitY) / d.vy;
         if (d.hit && splashes.length < 120) burst(hx, d.hitY, (d.layer === "near" ? 1 : 0.6) * (kind.drizzle ? 0.6 : 1));
-        if (d.hit && d.layer === "near" && Math.random() < (kind.drizzle ? 0.4 : 0.7)) startRun(d.card, hx); // nước đáp gần mép chảy xuống hông khung
-        if (d.hit && d.layer === "near" && Math.random() < 0.12) addRim(d.card, hx); // thỉnh thoảng đọng lại trên nóc
         return false;
       }
       if (d.y > innerHeight + 30) return false;
@@ -228,7 +137,6 @@
     });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawSplashes(dt);
-    drawRuns(dt);
   }
 
   // Gió: không vẽ đường; thấy gió qua những dải mây mỏng như khói trôi ngang (mỗi dải nhiều cụm khói mềm tự uốn nhẹ)
@@ -245,7 +153,6 @@
       puffs: Array.from({ length: n }, (_, i) => ({ u: i / (n - 1) + (Math.random() - 0.5) * 0.08, dy: (Math.random() - 0.5) * 22, s: 0.7 + Math.random() * 0.8, ph: Math.random() * 6.28 })) };
   }
   function drawWind(dt) {
-    runs = []; ectx.setTransform(1, 0, 0, 1, 0, 0); ectx.clearRect(0, 0, edge.width, edge.height);
     const wind = cssNum("--wind");
     if (!wind) { gusts = []; motes = []; return false; }
     const kmh = Math.max(0, (wind - 0.6) * 25), dir = cssNum("--breeze-flip") || 1, night = document.body.dataset.phase === "night";
@@ -285,15 +192,15 @@
   function tick(now) {
     frame = 0;
     const kind = rainKind();
-    const clearAll = () => { for (const [c, g] of [[canvas, ctx], [edge, ectx]]) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); } };
-    if (!motionOn() || document.hidden) { clearAll(); drops = []; splashes = []; runs = []; rims = []; gusts = []; motes = []; last = 0; return; }
+    const clearAll = () => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); };
+    if (!motionOn() || document.hidden) { clearAll(); drops = []; splashes = []; gusts = []; motes = []; last = 0; return; }
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
     if (dirty || now - scanned > 400) scan(now);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     let busy;
     if (kind) { gusts = []; motes = []; drawRain(kind, dt); busy = true; }
-    else { drops = []; splashes = []; rims = []; busy = drawWind(dt); }
+    else { drops = []; splashes = []; busy = drawWind(dt); }
     if (!busy) { clearAll(); last = 0; return; } // không có gì để vẽ: dừng hẳn vòng lặp
     frame = requestAnimationFrame(tick);
   }
