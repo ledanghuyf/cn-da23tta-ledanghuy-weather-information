@@ -99,5 +99,30 @@ globalThis.MayVietnam = (() => {
     const admin1 = [...new Set(["town", "county", "city", "state"].map(k => a[k]).filter(v => v && v !== name))].join(", ");
     return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
   }
-  return { contains, province, nearest, expand, fromOSM };
+  // Tìm khi gõ (Photon): tách chữ chỉ cấp hành chính ở đầu ("xã", "phường"…) vì chúng làm Photon xếp lệch kết quả,
+  // rồi tự sắp lại: tên chứa đủ các chữ đã gõ trước, khớp cấp đã gõ trước, thôn/ấp/đảo nhỏ xuống sau; còn lại giữ thứ tự của Photon
+  // (đã ưu tiên nơi gần vị trí người dùng).
+  const fold = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/\s+/g, " ").trim();
+  const LEVEL = /^(xa|phuong|thi tran|thi xa|dac khu|tinh|thanh pho|quan|huyen)( |$)/;
+  function splitQuery(query) {
+    const full = expand(query), level = fold(full).match(LEVEL)?.[1] || "";
+    const core = level ? full.split(" ").slice(level.split(" ").length).join(" ") : full;
+    return { level, core: core || full };
+  }
+  const SMALL = new Set(["village", "hamlet", "isolated_dwelling", "neighbourhood", "islet", "locality"]);
+  function fromPhoton(f) {
+    const p = f?.properties || {}, [longitude, latitude] = f?.geometry?.coordinates || [], name = String(p.name || "").trim();
+    if (p.countrycode !== "VN" || !name || p.osm_value === "square" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+    const admin1 = [...new Set([p.district, p.city, p.county, p.state].map(v => String(v || "").trim()).filter(v => v && v !== name))].join(", ");
+    return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude, kind: p.osm_value };
+  }
+  function rankPlaces(query, features) {
+    const { level, core } = splitQuery(query), words = fold(core).split(" ").filter(Boolean), seen = new Set();
+    return (features || []).map(fromPhoton).filter(p => p && !seen.has(`${p.name}|${p.admin1}`) && seen.add(`${p.name}|${p.admin1}`))
+      .map((p, i) => { const n = fold(p.name), nw = n.replace(LEVEL, "").split(" "); // "p" không khớp nhầm chữ "Phường"
+        return { p, i, all: words.every(w => nw.some(x => x.startsWith(w))) ? 0 : 1, lvl: level && n.startsWith(level) ? 0 : 1, rank: SMALL.has(p.kind) ? 1 : 0 }; })
+      .sort((a, b) => a.all - b.all || a.lvl - b.lvl || a.rank - b.rank || a.i - b.i)
+      .map(({ p }) => { const { kind, ...place } = p; return place; });
+  }
+  return { contains, province, nearest, expand, fromOSM, splitQuery, rankPlaces };
 })();

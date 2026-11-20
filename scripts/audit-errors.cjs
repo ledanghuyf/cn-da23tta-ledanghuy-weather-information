@@ -26,14 +26,15 @@ const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); c
     if (typeof f === 'number') return route.fulfill({ status: f, contentType: 'application/json', body: '{"error":true}' });
   };
   await page.route(/geocoding-api\.open-meteo\.com/, apply('geo'));
-  await page.route(/nominatim\.openstreetmap\.org/, apply('geo')); // tìm kiếm dùng Nominatim rồi mới tới Open-Meteo: lỗi áp cho cả hai
+  await page.route(/nominatim\.openstreetmap\.org/, apply('geo'));
+  await page.route(/photon\.komoot\.io/, apply('geo')); // tìm kiếm dùng Photon rồi mới tới Open-Meteo: lỗi áp cho cả hai
   await page.route(/api\.open-meteo\.com\/v1\/forecast/, apply('wx'));
   await page.route(/air-quality-api\.open-meteo\.com/, apply('air'));
   const idle = () => page.waitForFunction(() => document.querySelector('#weather-content').getAttribute('aria-busy') === 'false', null, { timeout: 40000 });
   const text = sel => page.locator(sel).innerText().catch(() => '');
   const visible = sel => page.locator(sel).isVisible();
   const enabled = sel => page.locator(sel).isEnabled();
-  const search = async q => { await page.fill('#location-input', q); await page.click('#search-button'); await page.waitForFunction(() => !/Đang tìm/.test(document.querySelector('#search-status').textContent), null, { timeout: 40000 }); };
+  const search = async q => { await page.fill('#location-input', q); await page.press('#location-input', 'Enter'); await page.waitForFunction(() => !/Đang tìm/.test(document.querySelector('#search-status').textContent), null, { timeout: 40000 }); };
 
   // --- Tải lần đầu khi mất mạng ---
   fault.wx = 'offline'; fault.air = 'offline';
@@ -51,14 +52,14 @@ const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); c
   // --- Tìm kiếm ---
   await search('xyzqwkhongcothat');
   check('Tìm không thấy: báo rõ', /Không tìm thấy địa điểm/.test(await text('#search-status')), await text('#search-status'));
-  check('Tìm không thấy: nút Tìm bấm lại được', await enabled('#search-button'));
+  check('Tìm không thấy: ô tìm kiếm gõ tiếp được', await enabled('#location-input'));
   for (const [f, re, label] of [['offline', /Không kết nối được|Internet/, 'mất mạng'], [500, /chưa phản hồi thành công/, 'lỗi 500'], [429, /giới hạn/, 'lỗi 429'], ['badjson', /định dạng|cấu trúc/, 'JSON hỏng'], ['html', /định dạng|cấu trúc/, 'trả về trang HTML']]) {
     fault.geo = f; await search('Huế');
     const st = await text('#search-status');
     check(`Tìm khi ${label}: thông báo rõ ràng`, re.test(st), st);
     check(`Tìm khi ${label}: báo đúng dịch vụ tìm địa điểm (không nói "thời tiết")`, !/thời tiết/.test(st), st);
     check(`Tìm khi ${label}: giữ nguyên nơi đang xem`, await text('#place-name') === placeBefore && await text('#temperature') === tempBefore);
-    check(`Tìm khi ${label}: nút Tìm bấm lại được`, await enabled('#search-button'));
+    check(`Tìm khi ${label}: ô tìm kiếm gõ tiếp được`, await enabled('#location-input'));
   }
   fault.geo = 'slow'; const t0 = Date.now(); await search('Huế');
   check('Tìm khi dịch vụ chậm >15 giây: báo quá thời gian', /quá nhiều thời gian/.test(await text('#search-status')), await text('#search-status'));

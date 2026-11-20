@@ -2,7 +2,8 @@
 
 // 1. Cấu hình: không lưu khóa API hay dữ liệu thời tiết giả trong mã nguồn.
 const API = {
-  nominatim: "https://nominatim.openstreetmap.org", // OSM: có đến cấp xã/phường; dữ liệu © OpenStreetMap (ODbL)
+  nominatim: "https://nominatim.openstreetmap.org", // OSM: tên nơi theo tọa độ (tra ngược); dữ liệu © OpenStreetMap (ODbL)
+  photon: "https://photon.komoot.io/api/", // OSM: tìm theo tên khi đang gõ, đến cấp xã/phường (Nominatim công cộng cấm tìm-khi-gõ)
   geocoding: "https://geocoding-api.open-meteo.com/v1/search",
   forecast: "https://api.open-meteo.com/v1/forecast",
 };
@@ -185,10 +186,10 @@ async function searchLocations(rawQuery) {
   // Quá ngắn (trống/1 ký tự) thì không tìm, không báo lỗi: ô trống đã có gợi ý "Gần bạn" (location.js).
   if (query.length < 2 || query.length > 120) {
     setStatus("search-status", "");
-    $("search-button").disabled = false;
+    $("search-form").removeAttribute("aria-busy");
     return [];
   }
-  $("search-button").disabled = true;
+  $("search-form").setAttribute("aria-busy", "true");
   setStatus("search-status", "Đang tìm địa điểm…");
   try {
     state.results = await findPlaces(query, controller.signal);
@@ -205,20 +206,20 @@ async function searchLocations(rawQuery) {
     if (!controller.signal.aborted) setStatus("search-status", `Chưa tìm được địa điểm. ${error.message}`, "error");
     return [];
   } finally {
-    if (state.searchController === controller) $("search-button").disabled = false;
+    if (state.searchController === controller) $("search-form").removeAttribute("aria-busy");
   }
 }
 
-// Nominatim (OSM) tìm được đến xã/phường, có dấu hoặc không dấu. Lỗi, bị chặn hay không có kết quả → Open-Meteo như trước.
+// Photon (OSM) tìm được đến xã/phường, có dấu hoặc không dấu, cả khi mới gõ một phần. Lỗi hay không có kết quả → Open-Meteo.
 async function findPlaces(query, signal) {
   const started = Date.now();
   try {
-    const places = await searchNominatim(query, signal);
+    const places = await searchPhoton(query, signal);
     if (places.length) return places;
   } catch (error) {
     if (signal.aborted) throw error;
   }
-  // Tổng thời gian chờ vẫn khoảng 15 giây kể cả khi Nominatim chậm rồi mới chuyển nguồn.
+  // Tổng thời gian chờ vẫn khoảng 15 giây kể cả khi Photon chậm rồi mới chuyển nguồn.
   return searchOpenMeteo(query, signal, Math.max(5000, 15000 - (Date.now() - started)));
 }
 
@@ -239,9 +240,16 @@ function nominatimJSON(path, params, signal) {
   return run;
 }
 
-async function searchNominatim(query, signal) {
-  const data = await nominatimJSON("search", { countrycodes: "vn", limit: "8", q: MayVietnam.expand(query) }, signal);
-  return data.map(item => MayVietnam.fromOSM(item)).filter(Boolean);
+// Chỉ lấy địa danh (nơi, đơn vị hành chính) trong khung Việt Nam, tên tiếng Việt gốc (lang=default, không theo ngôn ngữ trình duyệt);
+// sắp lại và bỏ trùng bằng MayVietnam.rankPlaces. Tên hiển thị đúng như tên trong kết quả.
+async function searchPhoton(query, signal) {
+  const url = new URL(API.photon);
+  url.search = new URLSearchParams([["q", MayVietnam.splitQuery(query).core], ["lang", "default"], ["limit", "15"], ["bbox", "102.1,8.1,109.6,23.5"], ["osm_tag", "place"], ["osm_tag", "boundary:administrative"]]);
+  // Ưu tiên nơi gần người dùng khi nhiều nơi trùng tên (vd. "long châu" ở Vĩnh Long trước Hải Phòng)
+  if (state.here) { url.searchParams.set("lat", state.here.latitude.toFixed(3)); url.searchParams.set("lon", state.here.longitude.toFixed(3)); }
+  const data = await fetchJSON(url, signal, { timeout: 8000 });
+  if (!Array.isArray(data.features)) throw new Error("Danh sách địa điểm trả về không hợp lệ. Vui lòng thử lại.");
+  return MayVietnam.rankPlaces(query, data.features).slice(0, 8);
 }
 
 // Tên xã/phường cho tọa độ định vị (giữ tọa độ GPS gốc). Không tra được → "Gần <tỉnh lỵ>"; không bao giờ hiện tọa độ thô.
@@ -554,10 +562,16 @@ function setForecastView(view) {
   $("chart-button").setAttribute("aria-pressed", String(isChart));
 }
 
-// 7. Sự kiện: Enter/nút tìm, chọn kết quả, cập nhật địa điểm hiện tại.
+// 7. Sự kiện: gõ là tìm (Enter tìm ngay), chọn kết quả, cập nhật địa điểm hiện tại.
+let typing = 0;
 $("search-form").addEventListener("submit", (event) => {
   event.preventDefault();
+  clearTimeout(typing);
   void searchLocations($("location-input").value);
+});
+$("location-input").addEventListener("input", () => {
+  clearTimeout(typing);
+  typing = setTimeout(() => void searchLocations($("location-input").value), 350);
 });
 $("refresh-button").addEventListener("click", () => loadWeather(state.location));
 $("cards-button").addEventListener("click", () => setForecastView("cards"));
