@@ -8,14 +8,14 @@ const context=vm.createContext({Intl,Date});
 for(const file of ['weather-config.js','weather-theme.js','recommendations.js','dashboard.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist/js',file),'utf8'),context);
 const {MayAdvice:advice,MayTheme:theme}=context;
 test('Bảng giờ: 24 giờ tới, qua ngày theo địa phương, chọn ngày cuối đúng 24 mốc',()=>{
-  const d=fixture();let rows=context.MayDashboardData.hours(d);assert.equal(rows.length,24);assert.equal(rows[0].time,'2026-10-09T15:00');assert.equal(rows[23].time,'2026-10-10T14:00');
+  const d=fixture();let rows=context.MayDashboardData.hours(d);assert.equal(rows.length,24);assert.equal(rows[0].time,'2026-10-09T14:00');assert.equal(rows[23].time,'2026-10-10T13:00'); // 14:15: ô đầu là giờ đang diễn ra (Bây giờ)
   rows=context.MayDashboardData.hours(d,'2026-10-15');assert.equal(rows.length,24);assert.ok(rows.every(row=>row.time.startsWith('2026-10-15')));
   assert.equal(context.MayDashboardData.hours(d,'2026-02-30').length,0);
 });
 test('Bảng giờ không biến null/sai đơn vị/mảng lệch thành số liệu',()=>{
   const d=fixture();d.hourly.temperature_2m=Array(168).fill(30);d.hourly_units.temperature_2m='°C';
   assert.equal(context.MayDashboardData.hours(d)[0].temperature_2m,30);
-  d.hourly.temperature_2m[15]=null;assert.equal(context.MayDashboardData.hours(d)[0].temperature_2m,null);
+  d.hourly.temperature_2m[14]=null;assert.equal(context.MayDashboardData.hours(d)[0].temperature_2m,null);
   d.hourly_units.temperature_2m='°F';assert.equal(context.MayDashboardData.hours(d)[1].temperature_2m,null);
   d.hourly.wind_speed_10m.pop();assert.equal(context.MayDashboardData.hours(d)[0].wind_speed_10m,null);
 });

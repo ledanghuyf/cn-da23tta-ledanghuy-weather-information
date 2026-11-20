@@ -33,7 +33,7 @@ globalThis.MayDashboardData = (() => {
       if (!Number.isFinite(stamp) || seen.has(stamp)) return [];
       seen.add(stamp);
       // Chọn ngày cho xem cả ngày (kể cả giờ đã qua); mặc định chỉ 24 giờ tới.
-      if (selectedDate ? time.slice(0, 10) !== selectedDate : stamp < now || stamp >= now + 86400000) return [];
+      if (selectedDate ? time.slice(0, 10) !== selectedDate : stamp + 3600000 <= now || stamp >= now + 86400000) return []; // gồm cả giờ đang diễn ra
       const read = key => value(data, "hourly", key, index);
       const extra = (key, unit, allowed) => {
         const arr = data.hourly[key], n = arr?.[index];
@@ -144,7 +144,8 @@ globalThis.MayDashboardData = (() => {
       // Mức mưa để tô màu: ≥ 50% xanh đậm, ≥ 20% xanh, thấp hơn thì mờ (như ứng dụng điện thoại).
       if (row.precipitation_probability >= 50) card.dataset.rain = "high"; else if (row.precipitation_probability >= 20) card.dataset.rain = "some";
       card.setAttribute("aria-label", `Xem dự báo ${stampLabel(row.time)}`); card.setAttribute("aria-pressed", "false");
-      card.append(node("span", "hour-time", row.time.slice(11)), node("span", "hour-date", `${row.time.slice(8, 10)}/${row.time.slice(5, 7)}`));
+      const current = !selectedDate && row.stamp <= MayAdvice.localStamp(source.current.time);
+      card.append(node("span", "hour-time", current ? "Bây giờ" : row.time.slice(11)), node("span", "hour-date", `${row.time.slice(8, 10)}/${row.time.slice(5, 7)}`));
       if (row.code !== null && row.day !== null) card.append(weatherGraphic(row.code, row.day, row.sun)); else card.append(node("span", "hour-symbol-missing", "—"));
       card.append(node("strong", "hour-main-value", row[mode] === null ? "—" : `${formatNumber(row[mode])}${spec[1] === "°C" ? "°" : spec[1] === "%" ? "%" : ""}`));
       // Dòng dưới số chính: chế độ nhiệt độ → giọt nước + % khả năng mưa; các chế độ khác → chỉ đơn vị ngắn.
@@ -202,7 +203,7 @@ globalThis.MayDashboardData = (() => {
     if (key === "uv_index") return pick([[3, "Không cần che nắng"], [6, "Nên đội mũ, bôi kem chống nắng"], [8, "Hạn chế ra nắng 10–15 giờ"], [Infinity, "Tránh ra nắng giữa trưa"]]);
     if (key === "visibility") return pick([[1000, "Sương mù, tầm nhìn rất kém"], [5000, "Tầm nhìn kém, đi đường cẩn thận"], [10000, "Tầm nhìn khá"], [Infinity, "Tầm nhìn tốt"]]);
     if (key === "cloud_cover") return pick([[11, "Trời quang"], [51, "Ít mây"], [88, "Nhiều mây"], [Infinity, "Trời u ám"]]);
-    if (key === "surface_pressure") return "Áp suất không khí tại mặt đất";
+    if (key === "surface_pressure") return n < 960 ? `Thấp vì nơi này ở độ cao ~${Math.round((source.elevation ?? 0) / 10) * 10} m` : "Áp suất không khí tại mặt đất";
     if (key === "wind_direction_10m") return `Gió thổi từ hướng ${direction(n)}`;
     if (key === "wind_gusts_10m") return pick([[20, "Giật nhẹ"], [40, "Giật vừa"], [62, "Giật mạnh, cẩn thận khi đi xe máy"], [Infinity, "Giật rất mạnh, hạn chế ra ngoài"]]);
     return "";
@@ -224,7 +225,9 @@ globalThis.MayDashboardData = (() => {
     note.dataset.base ??= note.textContent;
     const gap = dataTools.feelsGap(dataTools.value(source, "current", "temperature_2m"), dataTools.value(source, "current", "apparent_temperature"));
     feels.toggleAttribute("data-alert", gap !== 0);
-    note.textContent = gap ? `${gap > 0 ? "Nóng" : "Lạnh"} hơn thực tế ${Math.abs(gap)}°` : note.dataset.base;
+    const humid = dataTools.value(source, "current", "relative_humidity_2m"), windy = dataTools.value(source, "current", "wind_speed_10m");
+    const why = gap > 0 ? (humid >= 70 ? " do độ ẩm cao" : "") : (windy >= 15 ? " do gió" : "");
+    note.textContent = gap ? `${gap > 0 ? "Nóng" : "Lạnh"} hơn thực tế ${Math.abs(gap)}°${why}` : note.dataset.base;
   }
   function render(data, date = "") {
     source = data; selectedDate = date; selectedHour = "";

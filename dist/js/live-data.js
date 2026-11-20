@@ -68,7 +68,7 @@ if (typeof document !== "undefined") (() => {
       for (const key of keys) text(`air-${key}`,tools.airValue(data,key)===null ? "Chưa có" : formatNumber(tools.airValue(data,key)));
       const [label,band] = tools.airBand(tools.airValue(data,"us_aqi"));
       text("air-band",label); $("air-score").dataset.band=band;
-      text("air-status",`${location.name} · ${data.current.time.slice(8,10)}/${data.current.time.slice(5,7)}/${data.current.time.slice(0,4)} · ${data.current.time.slice(11,16)} giờ địa phương. ${tools.freshness(data).text}`);
+      text("air-status",`${location.name} · ${data.current.time.slice(8,10)}/${data.current.time.slice(5,7)}/${data.current.time.slice(0,4)} · ${data.current.time.slice(11,16)} giờ địa phương. Chất lượng không khí có số liệu theo từng giờ.`);
       $("air-values").hidden = false;
       airRecord = {source:"Open-Meteo / CAMS",requestedUrl:String(url),fetchedAt:new Date().toISOString(),location:{...location},response:data};
     } catch(error) {
