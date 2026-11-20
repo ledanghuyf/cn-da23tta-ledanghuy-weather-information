@@ -222,6 +222,71 @@ body .sky > .sky-cloudband { top: 20vh; --flow: 400s; --billow: 17s; opacity: ca
   background-image: radial-gradient(ellipse 32% 44% at 26% 50%, rgba(255, 255, 255, 0.9), transparent 70%), radial-gradient(ellipse 28% 40% at 64% 55%, rgba(255, 255, 255, 0.85), transparent 70%), radial-gradient(ellipse 26% 40% at 98% 48%, rgba(255, 255, 255, 0.8), transparent 70%); }
 body .sky > .sheet-near { top: 32vh; height: 26vh; --flow: 330s; --billow: 15s; opacity: calc(var(--cf) * .15);
   background-image: radial-gradient(ellipse 30% 46% at 12% 50%, rgba(255, 255, 255, 0.9), transparent 70%), radial-gradient(ellipse 34% 46% at 50% 45%, rgba(255, 255, 255, 0.85), transparent 70%), radial-gradient(ellipse 28% 42% at 86% 55%, rgba(255, 255, 255, 0.85), transparent 70%); }
+/* ---------- Ban ngày trời xanh nhiều mây (Daytime Blue Sky & Layered Clouds): nhiều mây / nắng xen mây ----------
+   Nền xanh lam đậm → xanh thiên thanh ở chân trời, lớp tối nhẹ 35% phía trên giữ chữ trắng sắc nét.
+   Tầng trên: mây ti kéo sợi (SVG feTurbulence 0.007/0.04, giãn ngang), trắng bán trong suốt, trôi cực chậm ở nửa trên.
+   Tầng dưới: biển mây tích 3 lớp (cụm radial-gradient: đỉnh trắng, đáy bóng xanh #a8c5e5), nhòe 14–24px, trôi lệch tốc độ (translate3d). */
+body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) .sky { background: linear-gradient(180deg, rgba(8, 38, 82, .38) 0%, transparent 100%) 0 0 / 100% 35% no-repeat, linear-gradient(180deg, #0b4d9b 0%, #1c74d1 34%, #62aff5 70%, #b8defc 100%); }
+@keyframes cloud-flow3d { from { transform: translate3d(-50%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) .sky > :is(.sky-wisps, .sheet-far, .sky-cloudband, .sheet-near) { left: 0; width: 230vw; background-repeat: repeat-x; background-size: 50% 100%;
+  animation: cloud-flow3d calc(var(--flow, 400s) / var(--wind, 1)) linear infinite; animation-direction: var(--drift-dir, normal); will-change: transform; }
+body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) .sky > .sky-wisps { top: 0; height: 50vh; --flow: 900s; opacity: .45; background-image: url("../assets/cloud-cirrus.svg"); filter: blur(1.5px);
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) .sky > .sheet-far { top: auto; bottom: 20vh; height: 26vh; --flow: 560s; opacity: .55; filter: blur(24px); -webkit-mask-image: none; mask-image: none;
+  background-image: radial-gradient(ellipse 4.2% 30% at 3.4% 46%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 5% 36% at 6.4% 38%, #fff, rgba(255, 255, 255, .9) 45%, transparent 72%),
+    radial-gradient(ellipse 4.4% 30% at 9.4% 48%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 4.2% 30% at 27.4% 46%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 5% 36% at 30.4% 38%, #fff, rgba(255, 255, 255, .9) 45%, transparent 72%),
+    radial-gradient(ellipse 4.4% 30% at 33.4% 48%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 4.2% 30% at 51.4% 46%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 5% 36% at 54.4% 38%, #fff, rgba(255, 255, 255, .9) 45%, transparent 72%),
+    radial-gradient(ellipse 4.4% 30% at 57.4% 48%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 4.2% 30% at 75.4% 46%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 5% 36% at 78.4% 38%, #fff, rgba(255, 255, 255, .9) 45%, transparent 72%),
+    radial-gradient(ellipse 4.4% 30% at 81.4% 48%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 10% 26% at 6.3% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%),
+    radial-gradient(ellipse 10% 26% at 30.3% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%),
+    radial-gradient(ellipse 10% 26% at 54.3% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%),
+    radial-gradient(ellipse 10% 26% at 78.3% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%); }
+body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) .sky > .sky-cloudband { top: auto; bottom: 7vh; height: 30vh; --flow: 430s; opacity: .7; filter: blur(18px); -webkit-mask-image: none; mask-image: none;
+  background-image: radial-gradient(ellipse 4.83% 34.5% at 13.01% 46%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 5.75% 41.4% at 16.46% 38%, #fff, rgba(255, 255, 255, .9) 45%, transparent 72%),
+    radial-gradient(ellipse 5.06% 34.5% at 19.91% 48%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 4.83% 34.5% at 41.01% 46%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 5.75% 41.4% at 44.46% 38%, #fff, rgba(255, 255, 255, .9) 45%, transparent 72%),
+    radial-gradient(ellipse 5.06% 34.5% at 47.91% 48%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 4.83% 34.5% at 67.01% 46%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 5.75% 41.4% at 70.46% 38%, #fff, rgba(255, 255, 255, .9) 45%, transparent 72%),
+    radial-gradient(ellipse 5.06% 34.5% at 73.91% 48%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 4.83% 34.5% at 91.01% 46%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 5.75% 41.4% at 94.46% 38%, #fff, rgba(255, 255, 255, .9) 45%, transparent 72%),
+    radial-gradient(ellipse 5.06% 34.5% at 97.91% 48%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 11.5% 29.9% at 16.345% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%),
+    radial-gradient(ellipse 11.5% 29.9% at 44.345% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%),
+    radial-gradient(ellipse 11.5% 29.9% at 70.345% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%),
+    radial-gradient(ellipse 11.5% 29.9% at 94.345% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%); }
+body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) .sky > .sheet-near { top: auto; bottom: -6vh; height: 32vh; --flow: 320s; opacity: .85; filter: blur(14px); -webkit-mask-image: none; mask-image: none;
+  background-image: radial-gradient(ellipse 5.460000000000001% 39% at -1.3800000000000003% 46%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 6.5% 46.800000000000004% at 2.52% 38%, #fff, rgba(255, 255, 255, .9) 45%, transparent 72%),
+    radial-gradient(ellipse 5.720000000000001% 39% at 6.42% 48%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 5.460000000000001% 39% at 24.62% 46%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 6.5% 46.800000000000004% at 28.52% 38%, #fff, rgba(255, 255, 255, .9) 45%, transparent 72%),
+    radial-gradient(ellipse 5.720000000000001% 39% at 32.42% 48%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 5.460000000000001% 39% at 48.62% 46%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 6.5% 46.800000000000004% at 52.52% 38%, #fff, rgba(255, 255, 255, .9) 45%, transparent 72%),
+    radial-gradient(ellipse 5.720000000000001% 39% at 56.42% 48%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 5.460000000000001% 39% at 76.62% 46%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 6.5% 46.800000000000004% at 80.52% 38%, #fff, rgba(255, 255, 255, .9) 45%, transparent 72%),
+    radial-gradient(ellipse 5.720000000000001% 39% at 84.42% 48%, #fff, rgba(255, 255, 255, .85) 45%, transparent 72%),
+    radial-gradient(ellipse 13% 33.800000000000004% at 2.39% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%),
+    radial-gradient(ellipse 13% 33.800000000000004% at 28.39% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%),
+    radial-gradient(ellipse 13% 33.800000000000004% at 52.39% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%),
+    radial-gradient(ellipse 13% 33.800000000000004% at 80.39% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%); }
+body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) :is(.glass-card:not(.outfit-card), .metric, .daily-metric, .tiles-group .extra-metric, .tiles-group .sun-card) {
+  background: rgba(14, 52, 98, .36); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, .25); }
+body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) :is(.hero-card .location-heading, .hero-card .temperature, .hero-card .condition-line, .hero-card .current-bottom, .glass-card h3, .metric-value strong, .extra-value) { text-shadow: 0 1px 3px rgba(4, 28, 64, .35); }
+body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) .outfit-card.glass-card { background: rgba(14, 52, 98, .42); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); } /* khung Gợi ý giữ viền màu mức nhiệt */
 /* Trăng: đêm nào cũng có (chỉ ẩn khi mưa/dông), luôn sáng rõ và nằm trên mây (không bị mây che). */
 .sky > .sky-moon { z-index: 2; }
 body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-moon { opacity: 1; filter: drop-shadow(0 0 14px rgba(255, 255, 255, .28)); }
