@@ -112,9 +112,9 @@
     const nj = 4 + Math.round(Math.random() * 2), jets = Array.from({ length: nj }, (_, i) => (0.18 + 0.64 * (i + Math.random() * 0.6) / nj) * Math.PI);
     splashes.push({ x, y, t: 0, size, jets, left: r ? r.left : -1e4, right: r ? r.right : 1e4,
       beads: Array.from({ length: n }, () => {
-        const elev = (22 + Math.random() * 55) * Math.PI / 180, side = Math.random() < 0.5 ? -1 : 1;
-        const v = (70 + Math.random() * 110) * (0.6 + size * 0.45), big = Math.random() < 0.25;
-        return { x, y: y - 1, vx: side * Math.cos(elev) * v + east * 18, vy: -Math.sin(elev) * v, r: (big ? 1.5 + Math.random() * 0.7 : 0.7 + Math.random() * 0.7) * (0.75 + size * 0.3), age: 0, bounced: false };
+        const elev = (48 + Math.random() * 34) * Math.PI / 180, side = Math.random() < 0.5 ? -1 : 1;
+        const v = (95 + Math.random() * 110) * (0.6 + size * 0.45), big = Math.random() < 0.2;
+        return { x, y: y - 1, vx: side * Math.cos(elev) * v + east * 18, vy: -Math.sin(elev) * v, r: (big ? 0.95 + Math.random() * 0.35 : 0.45 + Math.random() * 0.4) * (0.75 + size * 0.3), age: 0, bounced: false };
       }) });
   }
   function drawSplashes(dt) {
@@ -124,7 +124,7 @@
       // vương miện: tia mọc nhanh rồi co lại, mờ dần
       if (p.t < 0.13) {
         const grow = p.t < 0.045 ? p.t / 0.045 : 1 - (p.t - 0.045) / 0.085, L = (3.5 + 4 * p.size) * grow;
-        ctx.globalAlpha = 0.3 * Math.min(1, grow * 1.5); ctx.strokeStyle = "rgba(225,238,255,1)"; ctx.lineWidth = 0.45 + p.size * 0.3;
+        ctx.globalAlpha = 0.3 * Math.min(1, grow * 1.5); ctx.strokeStyle = "rgba(225,238,255,1)"; ctx.lineWidth = 0.3 + p.size * 0.2;
         ctx.beginPath();
         for (const a of p.jets) { const c = Math.cos(a), sn = Math.sin(a); ctx.moveTo(p.x + c * 1.5, p.y - sn * 0.6); ctx.lineTo(p.x + c * L * 0.9, p.y - sn * L); }
         ctx.stroke();
@@ -135,7 +135,7 @@
         b.age += dt; b.vy += G * dt; b.vx *= 1 - 0.6 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
         const onCard = b.x > p.left && b.x < p.right;
         if (onCard && b.vy > 0 && b.y >= p.y) { // chạm lại mặt khung
-          if (!b.bounced && b.r > 1.3) { b.bounced = true; b.y = p.y; b.vy *= -0.28; b.vx *= 0.5; b.r *= 0.7; }
+          if (!b.bounced && b.r > 0.95) { b.bounced = true; b.y = p.y; b.vy *= -0.28; b.vx *= 0.5; b.r *= 0.7; }
           else { b.gone = true; continue; }
         }
         if (b.y > innerHeight + 10 || b.age > 1.6) { b.gone = true; continue; }
