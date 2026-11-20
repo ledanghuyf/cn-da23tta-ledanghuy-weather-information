@@ -148,7 +148,7 @@ globalThis.MayTheme = (() => {
   const sky = typeof document !== "undefined" && document.querySelector(".sky");
   if (!sky) return;
   // [độ dốc, ngưỡng]: càng ít mây ngưỡng càng cao → nhiều khe trời
-  const COVER = { none: [4.4, 2.75], few: [4.2, 2.5], scattered: [3.8, 2.1], overcast: [3.4, 1.65] }; // mây thưa, nhiều khe trời
+  const COVER = { none: [4.6, 3.05], few: [4.4, 2.85], scattered: [4, 2.45], overcast: [3.6, 2.05] }; // mây mỏng thưa, nhiều khe trời
   const LAYERS = [[".sheet-far", ".0024 .011", 24], [".sky-cloudband", ".0017 .0085", 30], [".sheet-near", ".0012 .0068", 34]]; // [tầng, tần số vân theo px, cao (vh)]: tầng xa vân nhỏ, gần vân to
   const cloud = (seed, freq, [k, b], w, h) => "url(\"data:image/svg+xml," + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><filter id="c" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
