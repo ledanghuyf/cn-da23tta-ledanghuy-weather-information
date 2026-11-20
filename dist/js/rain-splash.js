@@ -11,12 +11,12 @@
   const motionOn = () => { const m = document.documentElement.dataset.motion; return m ? m === "on" : !still.matches; };
   const rainKind = () => {
     const b = document.body.dataset;
-    if (b.weather === "storm") return { dens: 1.7, pace: 1.1 };
-    if (b.weather !== "rain") return null;
-    return b.rain === "drizzle" ? { dens: 0.65, pace: 0.5, drizzle: true } : b.rain === "heavy" ? { dens: 1.4, pace: 1.05 } : { dens: 1, pace: 1 };
+    if (b.weather !== "rain" && b.weather !== "storm") return null;
+    const dens = cssNum("--rain-dens") || (b.weather === "storm" ? 1.7 : b.rain === "drizzle" ? 0.5 : b.rain === "heavy" ? 1.4 : 1); // theo cường độ mưa thật
+    return b.rain === "drizzle" ? { dens, pace: 0.75, drizzle: true } : { dens, pace: b.weather === "storm" || b.rain === "heavy" ? 1.1 : 1 };
   };
   // [giọt/giây trên 1000 px ngang, tốc độ px/s, độ đậm, chỉ số hình giọt]
-  const LAYERS = { far: [240, 420, 0.45, 0], mid: [240, 780, 0.62, 1], near: [185, 1150, 0.72, 2] };
+  const LAYERS = { far: [240, 560, 0.45, 0], mid: [240, 1000, 0.62, 1], near: [185, 1450, 0.72, 2] };
 
   const make = cls => { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); document.body.append(c); return c; };
   const canvas = make("rain-splash");
