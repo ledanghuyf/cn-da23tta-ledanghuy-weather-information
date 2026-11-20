@@ -151,7 +151,7 @@ globalThis.MayTheme = (() => {
   const sky = typeof document !== "undefined" && document.querySelector(".sky");
   if (!sky) return;
   // [độ dốc, ngưỡng]: càng ít mây ngưỡng càng cao → nhiều khe trời
-  const COVER = { none: [2.4, 1.6], few: [2.4, 1.55], scattered: [2.4, 1.45], overcast: [2.4, 1.33] }; // ngưỡng mềm: mép mây tan dần, nhiều khe trời
+  const COVER = { none: [2.4, 1.48], few: [2.4, 1.42], scattered: [2.4, 1.32], overcast: [2.4, 1.2] }; // ngưỡng mềm: mép mây tan dần, nhiều khe trời
   const LAYERS = [[".sheet-far", ".0024 .011", 24], [".sky-cloudband", ".0017 .0085", 30], [".sheet-near", ".0012 .0068", 34]]; // [tầng, tần số vân theo px, cao (vh)]: tầng xa vân nhỏ, gần vân to
   const cloud = (seed, freq, [k, b], w, h) => "url(\"data:image/svg+xml," + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><filter id="c" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
@@ -166,7 +166,8 @@ globalThis.MayTheme = (() => {
     // ô vân = 2 màn hình ngang × chiều cao tầng, đúng số px thật nên mây không bị kéo giãn trên màn hình rộng
     for (const [sel, freq, vh] of LAYERS) {
       const el = sky.querySelector(sel); if (!el) continue;
-      el.style.setProperty("--cloud-img", cloud(1 + Math.floor(Math.random() * 9999), freq, COVER[cover] || COVER.scattered, Math.round(innerWidth * 2), Math.round(innerHeight * vh / 100)));
+      const k = Math.min(1.9, Math.max(1, 1100 / innerWidth) ** .6), f = freq.split(" ").map(v => (v * k).toFixed(4)).join(" "); // màn hẹp: vân nhỏ lại để vẫn thấy nhiều mây
+      el.style.setProperty("--cloud-img", cloud(1 + Math.floor(Math.random() * 9999), f, COVER[cover] || COVER.scattered, Math.round(innerWidth * 2), Math.round(innerHeight * vh / 100)));
       el.style.animationDelay = `-${Math.round(Math.random() * 900)}s, -${Math.round(Math.random() * 30)}s`; // bắt đầu ở chỗ ngẫu nhiên
     }
   };
