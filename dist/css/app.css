@@ -117,6 +117,7 @@ body[data-weather="storm"] .glass-card:not(.outfit-card), body[data-weather="sto
 body[data-weather="storm"] .tiles-group .extra-metric, body[data-weather="storm"] .tiles-group .sun-card {
   background: rgba(30, 35, 56, .62); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid rgba(255, 255, 255, .14); }
 .rain-splash { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+.rain-glass { position: fixed; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; } /* nước đọng trên mặt khung kính (trên nội dung, rất mờ) */
 body[data-phase="night"][data-weather="sunny"] .sky-moon { opacity: 1; }
 body[data-phase="night"][data-weather="partly"] .sky-moon { opacity: .7; }
 @media (max-width: 760px) { .sky-moon { top: 118px; right: 7vw; width: 64px; height: 64px; } }
