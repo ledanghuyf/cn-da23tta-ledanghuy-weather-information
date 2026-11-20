@@ -107,8 +107,8 @@ body[data-phase="night"][data-weather="rain"] .sky, body[data-phase="night"][dat
 .sky-rainclouds::after { opacity: .7; animation: cloud-roll 34s ease-in-out -12s infinite alternate-reverse;
   background: radial-gradient(ellipse 34% 38% at 8% 70%, rgba(40, 48, 62, .9), transparent 70%), radial-gradient(ellipse 30% 42% at 96% 72%, rgba(44, 52, 66, .9), transparent 70%); }
 @keyframes cloud-roll { from { transform: translate(-2vw, 0) scale(1); } to { transform: translate(2vw, 1.5vh) scale(1.06); } }
-body[data-weather="rain"] .sky-rainclouds, body[data-weather="storm"] .sky-rainclouds { opacity: .32; }
-body[data-phase="night"][data-weather="rain"] .sky-rainclouds, body[data-phase="night"][data-weather="storm"] .sky-rainclouds { opacity: .4; }
+body[data-weather="rain"] .sky-rainclouds, body[data-weather="storm"] .sky-rainclouds { opacity: .24; }
+body[data-phase="night"][data-weather="rain"] .sky-rainclouds, body[data-phase="night"][data-weather="storm"] .sky-rainclouds { opacity: .3; }
 body[data-rain="drizzle"] .sky-rainclouds { opacity: .25; }
 /* Khung kính khi mưa: tím than/xanh đen, viền trên sáng nhẹ như phản chiếu dưới trời mưa (khung Gợi ý giữ ánh màu theo mức nhiệt) */
 body[data-weather="rain"] .glass-card:not(.outfit-card), body[data-weather="rain"] .metric, body[data-weather="rain"] .daily-metric,
@@ -161,7 +161,9 @@ body[data-clouds="overcast"] { --cloud-light: .88; }
 body[data-clouds="overcast"] .sheet-far { opacity: .95; } body[data-clouds="overcast"] .sheet-near { opacity: .7; }
 body[data-clouds="overcast"] .cloud-b { opacity: .45; } body[data-clouds="overcast"] .cloud-c { opacity: .4; }
 /* Mưa, dông: mây chì sẫm; mưa phùn thêm dải sương trôi sát mặt đất. */
-body[data-weather="rain"] { --cloud-light: .66; } body[data-weather="storm"] { --cloud-light: .48; }
+body[data-weather="rain"] { --cloud-light: .7; } body[data-weather="storm"] { --cloud-light: .48; }
+/* Mưa thường: mây êm, trôi chậm, bớt đám sẫm phía trước cho dễ nhìn (mưa phùn, dông có quy tắc riêng phía dưới). */
+body[data-weather="rain"] .sheet-near { opacity: .45; } body[data-weather="rain"] .cloud-b { opacity: .26; } body[data-weather="rain"] .cloud-c { opacity: .18; --speed: 110s; }
 /* Mưa phùn nhẹ: ít mây — một tầng mây mỏng ở xa, vài đám mây nhạt, sương rất nhẹ; điểm nhấn là mưa lất phất. */
 body[data-rain="drizzle"] { --cloud-light: .92; }
 body[data-rain="drizzle"] .sheet-far { opacity: .4; }

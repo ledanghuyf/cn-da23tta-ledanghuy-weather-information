@@ -16,7 +16,7 @@
     return b.rain === "drizzle" ? { dens: 0.65, pace: 0.5, drizzle: true } : b.rain === "heavy" ? { dens: 1.4, pace: 1.05 } : { dens: 1, pace: 1 };
   };
   // [giọt/giây trên 1000 px ngang, tốc độ px/s, độ đậm, chỉ số hình giọt]
-  const LAYERS = { far: [300, 420, 0.65, 0], mid: [300, 780, 0.9, 1], near: [230, 1150, 1, 2] };
+  const LAYERS = { far: [240, 420, 0.55, 0], mid: [240, 780, 0.8, 1], near: [185, 1150, 0.92, 2] };
 
   const make = cls => { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); document.body.append(c); return c; };
   const canvas = make("rain-splash");
