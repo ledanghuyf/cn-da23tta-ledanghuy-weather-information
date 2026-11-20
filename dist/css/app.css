@@ -189,9 +189,10 @@ body[data-weather="storm"] .sky-fog { opacity: .5; --speed: 45s; filter: blur(8p
 body[data-weather="storm"] .sky-sheet, body[data-weather="storm"] .sky-cloud { filter: brightness(.45) contrast(1.35); }
 body[data-weather="storm"] .sheet-far { animation: sway calc(var(--speed) / var(--wind, 1)) ease-in-out infinite alternate, storm-glow 9s linear infinite; }
 body[data-weather="storm"] .sheet-near { animation: sway calc(var(--speed) / var(--wind, 1)) ease-in-out infinite alternate-reverse, storm-glow-near 9s linear infinite; }
-/* Mây chỉ là những dải mờ dài trôi ngang theo gió, không có đám mây bự: ẩn mây tích, mây mưa và tấm mây dày phía trước;
+/* Mây: các đám mây bồng bềnh trôi chậm + dải mờ dài; ẩn đám mây khổng lồ và khối mây mưa sẫm;
    tấm mây xa ép dẹt + nhòe thành dải dài, mây ti mảnh hiện ở mọi trạng thái có mây (trời quang chỉ thoáng vài vệt). */
-.sky > .sky-cloud, .sky > .sky-rainclouds { display: none; }
+.sky > .cloud-c, .sky > .sky-rainclouds { display: none; } /* bỏ đám mây khổng lồ sát chữ và khối mây mưa sẫm; giữ các đám mây bồng bềnh */
+.sky > .cloud-a { --speed: 240s; } .sky > .cloud-d { --speed: 200s; } .sky > .cloud-b { --speed: 160s; } /* trôi nhẹ, chậm */
 /* Tầng gần: dải mềm nhòe mạnh, trôi nhanh hơn và ngược tầng xa (thấy chiều sâu như Thời tiết iPhone). */
 .sky > .sheet-near { top: 26%; height: 30%; --speed: 120s; filter: blur(14px) brightness(var(--cloud-light, 1)); }
 body[data-clouds="scattered"] .sheet-near { opacity: .1; }
