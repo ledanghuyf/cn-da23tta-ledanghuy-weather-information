@@ -287,6 +287,11 @@ body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy
   background: rgba(14, 52, 98, .36); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, .25); }
 body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) :is(.hero-card .location-heading, .hero-card .temperature, .hero-card .condition-line, .hero-card .current-bottom, .glass-card h3, .metric-value strong, .extra-value) { text-shadow: 0 1px 3px rgba(4, 28, 64, .35); }
 body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) .outfit-card.glass-card { background: rgba(14, 52, 98, .42); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); } /* khung Gợi ý giữ viền màu mức nhiệt */
+/* Ban đêm mây rõ hơn (nền tối làm mây trắng nhòe trông nhạt): khoảng gấp 1,7–2 lần ban ngày, vẫn mềm mờ. */
+body[data-phase="night"] .sky > .sheet-far { opacity: calc(var(--cf) * .62); }
+body[data-phase="night"] .sky > .sky-wisps { opacity: calc(var(--cf) * .52); }
+body[data-phase="night"] .sky > .sky-cloudband { opacity: calc(var(--cf) * .44); }
+body[data-phase="night"] .sky > .sheet-near { opacity: calc(var(--cf) * .3); }
 /* Trăng: đêm nào cũng có (chỉ ẩn khi mưa/dông), luôn sáng rõ và nằm trên mây (không bị mây che). */
 .sky > .sky-moon { z-index: 2; }
 body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-moon { opacity: 1; filter: drop-shadow(0 0 14px rgba(255, 255, 255, .28)); }
