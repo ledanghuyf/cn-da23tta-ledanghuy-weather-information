@@ -210,8 +210,8 @@ body[data-phase="night"][data-weather="sunny"] .cloud-d { opacity: .08; }
     radial-gradient(1.3px 28px at 30% 88%, rgba(230, 240, 255, .6), transparent);
   background-size: 230px 260px; animation: rain-near .48s linear infinite;
 }
-body[data-weather="rain"] .sky-rain { opacity: .22; } /* mưa chính vẽ trên canvas (rain-splash.js) */
-body[data-weather="storm"] .sky-rain { opacity: .3; }
+body[data-weather="rain"] .sky-rain { opacity: .1; } /* mưa chính vẽ trên canvas (rain-splash.js) */
+body[data-weather="storm"] .sky-rain { opacity: .14; }
 body[data-weather="storm"] .sky-rain::before { animation-duration: .6s; }
 body[data-weather="storm"] .sky-rain::after { animation-duration: .36s; }
 /* Mưa phùn: chỉ hạt li ti, ngắn, rơi chậm gần như thẳng + màn sương mờ phía dưới — khác hẳn mưa thường/giông. */
