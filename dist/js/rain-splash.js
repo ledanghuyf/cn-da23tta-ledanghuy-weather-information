@@ -200,7 +200,7 @@
     const wind = cssNum("--wind");
     if (!wind) { gusts = []; motes = []; return false; }
     const kmh = Math.max(0, (wind - 0.6) * 25), dir = cssNum("--breeze-flip") || 1, night = document.body.dataset.phase === "night";
-    const ratio = Math.min(3, Math.max(1.2, cssNum("--gust") || 1.6)), H = innerHeight * 0.62;
+    const ratio = Math.min(3, Math.max(1.2, cssNum("--gust") || 1.6)), H = innerHeight * 0.36; // khói gió chỉ ở phần trên như mây
     clock += dt;
     // cơn gió giật mỗi ~9 giây, dâng lên rồi lặng dần trong ~2,5 giây
     const ph = (clock % 9) / 2.5, gust = ph < 1 ? 1 + (ratio - 1) * Math.sin(ph * Math.PI) : 1;
