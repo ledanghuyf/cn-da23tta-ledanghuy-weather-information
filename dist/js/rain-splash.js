@@ -204,7 +204,7 @@
     clock += dt;
     // cơn gió giật mỗi ~9 giây, dâng lên rồi lặng dần trong ~2,5 giây
     const ph = (clock % 9) / 2.5, gust = ph < 1 ? 1 + (ratio - 1) * Math.sin(ph * Math.PI) : 1;
-    const speed = (22 + kmh * 2) * gust, want = Math.min(7, 3 + kmh * 0.2);
+    const speed = (14 + kmh * 1.3) * gust, want = Math.min(7, 3 + kmh * 0.2);
     if (!gusts.length) for (let i = 0; i < want; i++) gusts.push(newWisp(dir, H, true));
     while (gusts.length < want) gusts.push(newWisp(dir, H, false));
     const peak = night ? 0.1 : 0.2;
