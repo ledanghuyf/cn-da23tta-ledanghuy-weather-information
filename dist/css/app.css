@@ -22,7 +22,7 @@ body[data-weather="cloudy"] { --sky-top: #3d4b59; --sky-bottom: #5f6d7a; --glow:
 body[data-weather="rain"]   { --sky-top: #0e3350; --sky-bottom: #245a7e; --glow: rgba(120, 190, 240, .12); } /* xanh biển sẫm */
 body[data-rain="drizzle"]:not([data-phase="night"]) { --sky-top: #2d5a7e; --sky-bottom: #4a7596; --glow: rgba(220, 235, 250, .1); } /* mưa phùn: xanh xám dịu; đủ đậm để chữ trắng nhỏ đạt ~4,9:1 */
 body[data-weather="storm"]  { --sky-top: #0c111c; --sky-bottom: #283247; --glow: rgba(150, 140, 235, .14); } /* xanh thép tối, phảng phất ánh tím điện */
-body[data-phase="night"]    { --sky-top: #08122b; --sky-bottom: #1f3463; --glow: rgba(255, 236, 180, .16); }
+body[data-phase="night"]    { --sky-top: #0b1021; --sky-bottom: #1c1938; --glow: rgba(255, 236, 180, .16); }
 body[data-phase="night"][data-weather="rain"],
 body[data-phase="night"][data-weather="storm"] { --sky-top: #05080f; --sky-bottom: #171e2d; }
 
@@ -74,14 +74,36 @@ body[data-phase="night"][data-weather="partly"] .sky-stars::before { opacity: .5
 body[data-weather="sunny"][data-phase="day"] .sky-sun { opacity: 1; }
 body[data-weather="partly"][data-phase="day"] .sky-sun { opacity: .8; }
 @media (max-width: 760px) { .sky-sun { top: 128px; right: 9vw; width: 50px; height: 50px; } } /* ló mờ sau ô chọn ngày như bầu trời thật, không đứng cạnh số nhiệt độ */
-.sky-breeze { inset: 8% auto 30% -100vw; width: 300vw; opacity: 0; transition: opacity .8s;
-  background: radial-gradient(ellipse 7vw 2px at 12% 18%, rgba(255, 255, 255, .26), transparent), radial-gradient(ellipse 10vw 2.5px at 46% 42%, rgba(255, 255, 255, .2), transparent),
-    radial-gradient(ellipse 6vw 2px at 70% 12%, rgba(255, 255, 255, .24), transparent), radial-gradient(ellipse 8vw 2px at 28% 70%, rgba(255, 255, 255, .18), transparent),
-    radial-gradient(ellipse 7vw 2px at 88% 58%, rgba(255, 255, 255, .2), transparent); filter: blur(1.5px);
-  background-size: 100vw 100%; animation: breeze calc(18s / var(--wind, 1)) linear infinite; animation-direction: var(--drift-dir, normal); }
-@keyframes breeze { to { transform: translateX(100vw); } }
+.sky-breeze { inset: 6% 0 34% 0; opacity: 0; transition: opacity .8s; transform: scaleX(var(--breeze-flip, 1)); }
+.sky-breeze svg { display: block; width: 100%; height: 100%; overflow: visible; filter: blur(.6px); }
+.gust { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 130 1130; stroke-dashoffset: 1130; opacity: 0;
+  animation: gust calc(9s / var(--wind, 1)) cubic-bezier(.45, .05, .55, .95) infinite; }
+.gust.trail { stroke-width: .9; stroke-dasharray: 60 1130; animation-delay: calc(.35s / var(--wind, 1)); } /* sợi mảnh bám theo cho cảm giác làn khí */
+.gust.g1 { animation-delay: -3.2s; } .gust.g2 { animation-delay: -6.1s; stroke-width: 1.2; } .gust.g3 { animation-delay: -1.4s; }
+@keyframes gust { 0% { stroke-dashoffset: 1130; opacity: 0; } 15% { opacity: 1; } 55% { opacity: .8; } 75%, 100% { stroke-dashoffset: -130; opacity: 0; } }
 body[data-weather="sunny"] .sky-breeze { opacity: .55; } body[data-weather="partly"] .sky-breeze { opacity: .35; }
 body[data-phase="night"] .sky-breeze { opacity: .2; }
+/* Mây đêm mỏng, tơi, bán trong suốt: 3 lớp nhòe 30–45px trôi ngang cực chậm, phủ nhẹ qua mặt trăng (nằm sau trăng trong DOM → đè lên trăng). */
+.sky-haze { inset: -12% -30% 42% -30%; opacity: 0; transition: opacity 1s; filter: blur(34px); animation: haze-drift 280s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse 22% 16% at 30% 38%, rgba(196, 188, 255, .2), transparent 70%), radial-gradient(ellipse 18% 12% at 84% 34%, rgba(214, 206, 255, .18), transparent 70%); }
+.sky-haze::before, .sky-haze::after { content: ""; position: absolute; inset: 0; }
+.sky-haze::before { filter: blur(8px); opacity: .9; animation: haze-drift 360s ease-in-out -120s infinite alternate-reverse;
+  background: radial-gradient(ellipse 26% 10% at 62% 26%, rgba(205, 198, 255, .16), transparent 72%), radial-gradient(ellipse 16% 9% at 88% 30%, rgba(230, 225, 255, .14), transparent 70%); }
+.sky-haze::after { opacity: .8; animation: haze-drift 440s ease-in-out -200s infinite alternate;
+  background: radial-gradient(ellipse 30% 13% at 18% 22%, rgba(186, 178, 240, .14), transparent 72%), radial-gradient(ellipse 20% 11% at 76% 46%, rgba(200, 192, 250, .12), transparent 70%); }
+@keyframes haze-drift { from { transform: translateX(-10vw); } to { transform: translateX(10vw); } }
+body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-haze { opacity: 1; }
+body[data-phase="night"] .sky-moon { filter: drop-shadow(0 0 22px rgba(232, 226, 255, .35)) drop-shadow(0 0 4px rgba(255, 250, 240, .4)); } /* trăng dịu, ánh tím nhạt */
+/* Sao sáng lấp lánh từng ngôi, chậm rãi, lệch nhịp nhau (vị trí/nhịp đặt sẵn trong index.html) */
+.sky-twinkle { inset: 0; opacity: 0; transition: opacity 1s; }
+.sky-twinkle b { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 50%; background: #fff;
+  box-shadow: 0 0 6px 1px rgba(214, 224, 255, .85); opacity: .15; animation: star-twinkle var(--t) ease-in-out var(--d) infinite; }
+@keyframes star-twinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.3); } }
+body[data-phase="night"][data-weather="sunny"] .sky-twinkle { opacity: 1; } body[data-phase="night"][data-weather="partly"] .sky-twinkle { opacity: .6; }
+/* Khung thông tin ban đêm: kính mờ tím đậm bán trong suốt, chữ trắng rõ (khung Gợi ý giữ ánh màu theo mức nhiệt) */
+body[data-phase="night"] .glass-card:not(.outfit-card), body[data-phase="night"] .metric, body[data-phase="night"] .daily-metric,
+body[data-phase="night"] .tiles-group .extra-metric, body[data-phase="night"] .tiles-group .sun-card {
+  background: rgba(43, 36, 77, .55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 .rain-splash { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 body[data-phase="night"][data-weather="sunny"] .sky-moon { opacity: 1; }
 body[data-phase="night"][data-weather="partly"] .sky-moon { opacity: .7; }

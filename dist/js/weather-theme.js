@@ -49,13 +49,14 @@ globalThis.MayTheme = (() => {
   // Gió thật: mưa nghiêng theo thành phần gió đông–tây, mây trôi nhanh chậm theo tốc độ gió (Open-Meteo: hướng gió thổi từ).
   function wind(current) {
     const speed = current?.wind_speed_10m, from = current?.wind_direction_10m, style = document.body.style;
-    if (!Number.isFinite(speed) || !Number.isFinite(from) || speed < 0) { for (const p of ["--rain-tilt", "--wind", "--wind-east", "--drift-dir"]) style.removeProperty(p); return; }
+    if (!Number.isFinite(speed) || !Number.isFinite(from) || speed < 0) { for (const p of ["--rain-tilt", "--wind", "--wind-east", "--drift-dir", "--breeze-flip"]) style.removeProperty(p); return; }
     const east = -Math.sin(from * Math.PI / 180) * speed; // km/h, dương = gió thổi về phía đông (sang phải)
     const tilt = Math.max(-15, Math.min(15, -east * 0.35)); // mưa rơi thẳng, gió mạnh mới xiên, tối đa 15°
     style.setProperty("--rain-tilt", `${tilt.toFixed(1)}deg`);
     style.setProperty("--wind", Math.max(0.6, Math.min(2.5, 0.6 + speed / 25)).toFixed(2));
     style.setProperty("--wind-east", (east / 40).toFixed(2));
-    style.setProperty("--drift-dir", east < 0 ? "reverse" : "normal"); // mây, gió thoảng trôi theo hướng gió thổi
+    style.setProperty("--drift-dir", east < 0 ? "reverse" : "normal"); // mây trôi theo hướng gió thổi
+    style.setProperty("--breeze-flip", east < 0 ? "-1" : "1"); // làn gió lướt theo hướng gió thổi
   }
   function moon() {
     const el = document.querySelector(".sky-moon");
