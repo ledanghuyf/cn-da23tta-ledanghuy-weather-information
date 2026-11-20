@@ -207,6 +207,10 @@ body[data-clouds="overcast"] .sky-cloudband { opacity: .75; }
 body[data-weather="rain"] .sky-cloudband { opacity: .55; }
 body[data-rain="drizzle"] .sky-cloudband { opacity: .45; }
 body[data-weather="storm"] .sky-cloudband { opacity: .7; }
+/* Mây chỉ ở phần trên bầu trời: kéo tầng gần và mây ti lên trên, bỏ sương sát đất khi mưa phùn/dông. */
+.sky > .sheet-near, body[data-weather="storm"] .sheet-near { top: 8%; height: 26%; }
+.sky > .sky-wisps { height: 30%; }
+body:is([data-rain="drizzle"], [data-weather="storm"]) .sky-fog { opacity: 0; }
 .sky-cloudband { translate: calc(var(--mx, 0) * -24px) calc(var(--my, 0) * -14px + var(--sy, 0) * -50px); } /* chiều sâu khi cuộn */
 /* Tầng gần: dải mềm nhòe mạnh, trôi nhanh hơn và ngược tầng xa (thấy chiều sâu như Thời tiết iPhone). */
 .sky > .sheet-near { top: 26%; height: 30%; --speed: 120s; filter: blur(14px) brightness(var(--cloud-light, 1)); }

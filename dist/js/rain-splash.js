@@ -63,7 +63,7 @@
     rg.addColorStop(0, "rgba(255,255,255,.95)"); rg.addColorStop(0.4, "rgba(222,238,255,.42)"); rg.addColorStop(0.85, "rgba(150,180,215,.28)"); rg.addColorStop(1, "rgba(220,236,255,.05)");
     g.fillStyle = rg; g.beginPath(); g.arc(1.5, 1.5, 1.5, 0, Math.PI * 2); g.fill();
   });
-  const DROPS = [[drop(2, 0.9), drop(1.7, 0.9)], [drop(2.9, 0.55), drop(2.5, 0.55)], [drop(3.9, 0.3), drop(3.4, 0.3)]];
+  const DROPS = [[drop(1.5, 0.8), drop(1.3, 0.8)], [drop(2.1, 0.5), drop(1.8, 0.5)], [drop(2.7, 0.3), drop(2.4, 0.3)]]; // hạt vừa đủ thấy
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
