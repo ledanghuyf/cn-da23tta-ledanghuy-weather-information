@@ -338,7 +338,7 @@ async function main(){
   const live = await browser.newContext({viewport:{width:1440,height:1050},geolocation:HERE,permissions:['geolocation']});
   const livePage = await live.newPage();
   const liveResponses = [];
-  livePage.on('response',async r=>{if(/open-meteo.com\/v1\//.test(r.url())){try{liveResponses.push({url:r.url(),status:r.status(),data:await r.json()});}catch{}}});
+  livePage.on('response',async r=>{if(/open-meteo.com\/v1\//.test(r.url())){try{liveResponses.push({url:r.url(),status:r.status(),data:require('./merge-models.cjs')(await r.json())});}catch{}}});
   await test('19 API thật tải Vĩnh Long từ trình duyệt',async()=>{
     await livePage.goto(base);await livePage.waitForFunction(()=>document.getElementById('weather-content').getAttribute('aria-busy')==='false',{},{timeout:25000});
     assert.equal(await livePage.locator('#weather-view').isVisible(),true,await livePage.locator('#weather-status').innerText());

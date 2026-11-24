@@ -7,9 +7,6 @@ globalThis.MayTheme = (() => {
   // Mã WMO của Open-Meteo xếp "u ám" (mã 3) theo tổng lượng mây, kể cả mây ti mỏng mà nắng vẫn xuyên qua.
   // Rà soát 60 tỉnh thành 13–16/11/2026: 80% giờ ban ngày mang mã 3 vẫn có ≥ 45 phút nắng.
   // Vì vậy ban ngày, khi không mưa/sương/dông, dùng thời gian nắng để chọn trạng thái như Thời tiết iPhone.
-  // Mây che gần kín thì không gọi là nắng dù mô hình báo đủ phút nắng (Song Lộc 24/11 15:15: mây 99%, "nắng" 900/900 s,
-  // trong khi sân bay Cần Thơ quan trắc dông mưa): mây ≥ 90% → tối đa "nhiều mây", ≥ 70% → tối đa "nắng xen mây".
-  const daySun = (sun, cloud) => !Number.isFinite(sun) || !Number.isFinite(cloud) ? sun : cloud >= 90 ? Math.min(sun, 0.19) : cloud >= 70 ? Math.min(sun, 0.49) : sun;
   function sky(code, isDay, sun) {
     if (isDay !== 1 || ![0, 1, 2, 3].includes(code)) return null;
     if (config.sunnyDayCodes.includes(code)) return "sunny";
@@ -26,7 +23,7 @@ globalThis.MayTheme = (() => {
   function select(current) {
     if (!current || ![0, 1].includes(current.is_day)) return { weather: "default", phase: "unknown", rain: "", clouds: "", scene: "default" };
     const code = nightCode(current.weather_code, current.is_day, current.cloud_cover);
-    const state = sky(code, current.is_day, daySun(ratio(current.sunshine_duration, current.interval), current.cloud_cover));
+    const state = sky(code, current.is_day, ratio(current.sunshine_duration, current.interval));
     const weather = config.stormCodes.includes(code) ? "storm"
       : config.rainCodes.includes(code) ? "rain"
       : state ? state
@@ -92,7 +89,7 @@ globalThis.MayTheme = (() => {
     panel.dataset.weather = theme.weather;
     return theme;
   }
-  return { select, apply, sky, ratio, daySun, nightCode, moonPhase, moonPath };
+  return { select, apply, sky, ratio, nightCode, moonPhase, moonPath };
 })();
 
 // Trời sao: ~1 sao / 2.600 px² rải ngẫu nhiên (nhiều sao nhỏ mờ, ít sao lớn sáng, vài sao ánh xanh/vàng), thưa dần về chân trời.

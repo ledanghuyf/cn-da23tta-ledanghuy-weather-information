@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http:
   page.on('response',async r=>{if(/https:\/\/(api|air-quality-api)\.open-meteo.com\//.test(r.url())&&r.ok())try{responses.push({url:r.url(),receivedAt:new Date().toISOString(),data:await r.json()})}catch{}});
   const weatherResponse=page.waitForResponse(r=>r.url().includes('api.open-meteo.com/v1/forecast')&&r.ok(),{timeout:30000});
   await page.goto(`http://127.0.0.1:${server.address().port}`);
-  const weather={data:await (await weatherResponse).json()};
+  const weather={data:require('../tests/merge-models.cjs')(await (await weatherResponse).json())};
   await page.waitForFunction(()=>/^-?\d/.test(document.querySelector('#temperature').textContent.trim())&&document.querySelector('#weather-content').getAttribute('aria-busy')==='false',{},{timeout:30000});
   assert.equal(await page.locator('#temperature').innerText(),String(Math.round(weather.data.current.temperature_2m)));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

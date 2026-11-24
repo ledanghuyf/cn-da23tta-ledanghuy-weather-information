@@ -39,9 +39,6 @@ test('Ngày/đêm tách khỏi mưa/mây/giông; mã không biết có giao di�
   // Ban ngày mã 3 dùng thời gian nắng: ≥50% nắng, 20–50% nắng xen mây, <20% (hoặc không có dữ liệu) nhiều mây; ban đêm và mưa không đổi.
   for(const [code,day,sec,weather] of [[3,1,800,'sunny'],[3,1,450,'sunny'],[3,1,300,'partly'],[3,1,100,'cloudy'],[3,1,undefined,'cloudy'],[3,1,1200,'cloudy'],[3,0,800,'cloudy'],[61,1,800,'rain'],[95,1,800,'storm']])
     assert.equal(theme.select({weather_code:code,is_day:day,sunshine_duration:sec,interval:900}).weather,weather,`mã ${code} ngày ${day} nắng ${sec}`);
-  // Mây che gần kín thì không gọi là nắng dù mô hình báo đủ phút nắng (Song Lộc 24/11/2026 15:15: mây 99%, nắng 900/900 s).
-  for(const [cloud,weather] of [[99,'cloudy'],[90,'cloudy'],[80,'partly'],[60,'sunny'],[undefined,'sunny']])
-    assert.equal(theme.select({weather_code:3,is_day:1,sunshine_duration:900,interval:900,cloud_cover:cloud}).weather,weather,`mây ${cloud}%`);
   // Cường độ mưa: mưa phùn khác hẳn mưa to/giông
   for(const [code,rain] of [[51,'drizzle'],[55,'drizzle'],[61,''],[63,''],[65,'heavy'],[82,'heavy'],[95,''],[0,'']])assert.equal(theme.select({weather_code:code,is_day:1}).rain,rain,`mã ${code}`);
   assert.equal(theme.select(null).scene,'default');assert.equal(theme.select({weather_code:999,is_day:1}).weather,'default');

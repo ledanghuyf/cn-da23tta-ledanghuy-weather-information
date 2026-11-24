@@ -313,6 +313,33 @@ function isSameLocation(a, b) {
   return Boolean(a && b) && a.latitude === b.latitude && a.longitude === b.longitude;
 }
 
+// Mô hình dự báo: ICON (Đức) là chính — đối chiếu quan trắc METAR thật ở Cần Thơ, Tân Sơn Nhất, Phú Quốc (15–24/11/2026,
+// 306 giờ ban ngày) gọi đúng trạng thái trời 83% (mặc định best_match: 71%), báo mưa nhầm 26 lần (best_match: 83), sai nhiệt độ
+// trung bình 1,16° (1,09°). ICON không có UV và tầm nhìn → lấy từ best_match.
+const MODELS = ["icon_seamless", "best_match"];
+// Gộp phản hồi nhiều mô hình (khóa có hậu tố _icon_seamless/_best_match) về khóa thường: ưu tiên ICON, thiếu thì lấy mô hình sau.
+function mergeModels(data) {
+  for (const group of ["hourly", "daily"]) {
+    const values = data?.[group], units = data?.[group + "_units"];
+    if (!values) continue;
+    for (const key of Object.keys(values)) {
+      if (!key.endsWith("_" + MODELS[0])) continue;
+      const base = key.slice(0, -MODELS[0].length - 1), main = values[key], spare = values[base + "_" + MODELS[1]];
+      values[base] = Array.isArray(main) ? main.map((v, i) => v ?? spare?.[i] ?? null) : main;
+      if (units) units[base] = units[key] && units[key] !== "undefined" ? units[key] : units[base + "_" + MODELS[1]];
+    }
+  }
+  // Khối "current" chỉ trả mô hình đầu: UV, tầm nhìn còn trống thì lấy giờ đang diễn ra của bảng theo giờ đã gộp.
+  const current = data?.current, hourly = data?.hourly;
+  if (current && Array.isArray(hourly?.time)) {
+    const i = hourly.time.findLastIndex(t => t <= current.time);
+    for (const key of ["uv_index", "visibility"]) if (current[key] == null && i >= 0 && hourly[key]?.[i] != null) {
+      current[key] = hourly[key][i]; data.current_units[key] = data.hourly_units[key];
+    }
+  }
+  return data;
+}
+
 // Truy vấn dự báo dùng chung cho màn hình chính, định vị và địa điểm đã lưu.
 function forecastURL(location, includeHourly = false) {
   const url = new URL(API.forecast);
@@ -321,9 +348,9 @@ function forecastURL(location, includeHourly = false) {
     current: "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,precipitation_probability,uv_index,cloud_cover,surface_pressure,visibility,wind_direction_10m,wind_gusts_10m,sunshine_duration",
     daily: "weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_probability_max,wind_speed_10m_max,uv_index_max,precipitation_sum,sunrise,sunset,daylight_duration,sunshine_duration",
     temperature_unit: "celsius", wind_speed_unit: "kmh", precipitation_unit: "mm",
-    timezone: "auto", forecast_days: "7",
+    timezone: "auto", forecast_days: "7", models: MODELS.join(","),
   });
-  if (includeHourly) url.searchParams.set("hourly", "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day,uv_index,sunshine_duration,cloud_cover");
+  if (includeHourly) url.searchParams.set("hourly", "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day,uv_index,sunshine_duration,cloud_cover,visibility");
   return url;
 }
 
@@ -352,7 +379,7 @@ async function loadWeather(location) {
     if (location.vietnamOnly && !MayVietnam.contains(location.latitude, location.longitude)) {
       throw Object.assign(new Error("Vị trí này nằm ngoài Việt Nam. Ứng dụng chỉ hỗ trợ địa điểm ở Việt Nam, hãy tìm một nơi bằng tên."), { outside: true });
     }
-    const data = await fetchJSON(url, controller.signal);
+    const data = mergeModels(await fetchJSON(url, controller.signal));
     if (controller.signal.aborted) return null;
     validateWeather(data);
     state.location = location;
@@ -409,7 +436,7 @@ function renderOutfit(data) {
 // 6. Tách phần hiển thị khỏi phần gọi API để dễ đọc và sửa.
 function renderWeather(location, data) {
   const current = data.current;
-  const sun = MayTheme.daySun(MayTheme.ratio(current.sunshine_duration, current.interval), current.cloud_cover); // 15 phút gần nhất, giới hạn theo mây
+  const sun = MayTheme.ratio(current.sunshine_duration, current.interval); // 15 phút gần nhất
   const code = MayTheme.nightCode(current.weather_code, current.is_day, current.cloud_cover);
   const weather = describeWeather(code, current.is_day, sun);
   $("place-name").textContent = location.name;
