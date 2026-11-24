@@ -41,7 +41,7 @@ globalThis.MayDashboardData = (() => {
       };
       const row = { time, stamp, index, ...Object.fromEntries(Object.keys(specs).map(key => [key, read(key)])),
         code: extra("weather_code", "wmo code", Number.isInteger), day: extra("is_day", "", n => n === 0 || n === 1),
-        sun: MayTheme.daySun(MayTheme.ratio(extra("sunshine_duration", "s", Number.isFinite) ?? NaN, 3600), extra("cloud_cover", "%", Number.isFinite) ?? NaN) };
+        sun: MayTheme.ratio(extra("sunshine_duration", "s", Number.isFinite) ?? NaN, 3600) };
       // Ban đêm gọi tên theo mây che phủ, giống khối hiện tại (xem MayTheme.nightCode).
       if (row.code !== null) row.code = MayTheme.nightCode(row.code, row.day, extra("cloud_cover", "%", Number.isFinite) ?? NaN);
       return [row];
