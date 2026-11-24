@@ -1051,39 +1051,37 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
 .motion-toggle[aria-pressed="false"] { opacity: .8; }
 .motion-toggle[aria-pressed="false"] > .icon { opacity: .6; }
 
-/* ---------- Bầu trời ảnh thật (theo thiết kế Figma) ----------
-   Ảnh trời chụp như thật theo thời tiết (assets/sky/*.webp, 35–75 KB), phủ lớp tối nhẹ để chữ trắng luôn rõ, trôi rất chậm qua lại
-   theo gió. Mưa, nước văng, gió, sao lấp lánh, sao băng, chớp vẫn là hiệu ứng động vẽ đè lên ảnh. Ảnh đã có mặt trời/trăng/mây
-   nên ẩn mặt trời, trăng và mây vẽ bằng code (riêng đêm không mưa vẫn giữ mây trắng trôi). */
-/* Ban ngày: ảnh là ô liền mạch ngang (mép trái/phải hòa vào nhau), phóng to để một ô rộng hơn màn hình (không thấy lặp),
-   cả dải trôi đều một chiều theo hướng gió thật, rất chậm (~5–10 px/giây), nối vòng không giật. --ar: tỉ lệ rộng/cao của ô. */
-.sky-photo { --ph: 1.8; --ar: 1; --tile: calc(var(--ph) * 100vh * var(--ar));
-  top: 0; left: 0; width: calc(100vw + var(--tile)); height: 100vh; z-index: -1; opacity: 0; transition: opacity 1s;
-  background: linear-gradient(180deg, var(--shade-top, rgba(13, 41, 77, .42)), var(--shade-bottom, rgba(13, 41, 77, .26))) 0 0 / 100% 100% no-repeat,
-    var(--photo, none) 0 0 / auto calc(var(--ph) * 100vh) repeat-x;
-  filter: brightness(var(--photo-light, 1)); will-change: transform;
-  animation: sky-flow calc(260s / var(--wind, 1)) linear infinite; animation-direction: var(--drift-dir, normal); }
-@keyframes sky-flow { from { transform: translate3d(calc(-1 * var(--tile)), 0, 0); } to { transform: translate3d(0, 0, 0); } }
-@media (max-width: 760px) { .sky-photo { --ph: 1.2; animation-duration: calc(120s / var(--wind, 1)); } } /* màn hẹp ô nhỏ hơn: rút thời gian để mây trôi cùng tốc độ mắt thấy */
-body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-photo { top: 0; bottom: 0; left: 0; right: -11%; width: auto; height: auto; animation: none;
-  background-size: 100% 100%, cover; background-repeat: no-repeat; background-position: 0 0, center top; } /* đêm: trời sao đứng yên, trăng ở khoảng trống mép phải (không sau nút) */
-body:is([data-weather="sunny"], [data-weather="partly"], [data-weather="cloudy"], [data-weather="rain"], [data-weather="storm"]) .sky-photo { opacity: 1; }
-body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"]) { --photo: url("../assets/sky/sunny.webp"); --shade-top: rgba(10, 51, 107, .36); --shade-bottom: rgba(10, 51, 107, .2); }
-body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"])[data-windy] { --photo: url("../assets/sky/windy.webp"); }
-body:not([data-phase="night"])[data-weather="cloudy"], body:not([data-phase="night"])[data-rain="drizzle"] { --photo: url("../assets/sky/drizzle.webp"); }
-body:not([data-phase="night"]):is([data-weather="rain"], [data-weather="storm"]):not([data-rain="drizzle"]) { --photo: url("../assets/sky/rain.webp"); --shade-top: rgba(15, 41, 77, .5); --shade-bottom: rgba(15, 41, 77, .32); }
-body:not([data-phase="night"])[data-weather="storm"] { --photo-light: .7; }
-body[data-phase="night"] { --photo: url("../assets/sky/night.webp"); --shade-top: rgba(8, 13, 36, .2); --shade-bottom: rgba(8, 13, 36, .12); }
-body[data-phase="night"]:is([data-weather="rain"], [data-weather="storm"]) { --photo: url("../assets/sky/rain.webp"); --photo-light: .42; --shade-top: rgba(8, 13, 36, .35); --shade-bottom: rgba(8, 13, 36, .25); }
-@media (max-width: 760px) {
-  body:not([data-phase="night"])[data-weather="cloudy"], body:not([data-phase="night"])[data-rain="drizzle"] { --photo: url("../assets/sky/drizzle-m.webp"); }
-  body:not([data-phase="night"]):is([data-weather="cloudy"], [data-rain="drizzle"]) .sky-photo { --ar: .4219; --ph: 1.15; }
-  body[data-phase="night"]:not(:is([data-weather="rain"], [data-weather="storm"])) { --photo: url("../assets/sky/night-m.webp"); }
-  body[data-phase="night"]:not(:is([data-weather="rain"], [data-weather="storm"])) .sky-photo { background-position: 0 0, left top; } /* trăng ở góc trái, cạnh nút cập nhật */
-}
-body:is([data-weather="sunny"], [data-weather="partly"], [data-weather="cloudy"], [data-weather="rain"], [data-weather="storm"]) .sky > :is(.sky-sun, .sky-glow, .sky-rays, .sky-moon, .sky-haze, .sky-rainclouds, .sky-cloud, .sky-fog) { display: none; }
-body:is([data-weather="sunny"], [data-weather="partly"], [data-weather="cloudy"], [data-weather="rain"], [data-weather="storm"]):not([data-phase="night"]) .sky > :is(.sheet-far, .sky-wisps, .sky-cloudband, .sheet-near), body[data-phase="night"]:is([data-weather="rain"], [data-weather="storm"]) .sky > :is(.sheet-far, .sky-wisps, .sky-cloudband, .sheet-near) { display: none; }
-body:is([data-weather="sunny"], [data-weather="partly"], [data-weather="cloudy"], [data-weather="rain"], [data-weather="storm"]) .sky-stars, body:is([data-weather="sunny"], [data-weather="partly"], [data-weather="cloudy"], [data-weather="rain"], [data-weather="storm"]) .sky-stars::before { background-image: none; } /* ảnh đã có sao; giữ sao băng (::after) và sao lấp lánh */
+/* ---------- 10 kiểu trời (đồng bộ bản Figma "Kiểu trời 1…10") ----------
+   Mọi kiểu trời dùng chung 4 tầng mây ảnh thật (assets/clouds: mây trắng nền trong suốt, mép trái/phải nối liền): xa = mây ti,
+   giữa = mây tầng giữa (phồng nhẹ), gần = dải mây mỏng (đậm/nhạt dần), dày = tầng mây mưa. Các tầng trôi một chiều theo hướng gió
+   với tốc độ riêng (xa ~5 px/s → gần ~19 px/s) nên có chiều sâu. Mỗi kiểu trời chỉ đổi màu nền (--g1…--g4), độ đậm từng tầng
+   (--o-*), tốc độ (--cl-speed) và độ sáng mây (--cl-light). Nắng, trăng, sao, mưa, chớp là các hiệu ứng sẵn có vẽ đè lên. */
+.sky-base { inset: 0; z-index: -1; background: linear-gradient(180deg, var(--g1, #1c4a73), var(--g2, #23557f) 34%, var(--g3, #2d6496) 70%, var(--g4, #3a73a6)); }
+.cl { --tile: max(110vw, 120vh); left: 0; width: calc(100vw + var(--tile)); opacity: var(--o, 0); transition: opacity 1s;
+  background: var(--img) 0 50% / var(--tile) auto repeat-x; filter: brightness(var(--cl-light, 1)); /* không blur: ảnh mây đã mềm, blur trên tầng rộng làm giật khi cuộn */
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 65%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 65%, transparent);
+  will-change: transform; animation: cl-flow calc(var(--t) / var(--cl-speed, 1)) linear infinite; animation-direction: var(--drift-dir, normal); }
+@keyframes cl-flow { from { transform: translate3d(calc(-1 * var(--tile)), 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes cl-puff { to { scale: 1.035; } }
+@keyframes cl-breathe { 0%, 100% { opacity: var(--o); } 33% { opacity: min(1, calc(var(--o) * 1.3)); } 66% { opacity: calc(var(--o) * .85); } }
+.cl-over { top: -8vh; height: 73vh; --img: url("../assets/clouds/over.webp"); --o: var(--o-over); --t: 180s; }
+.cl-far { top: -4vh; height: 55vh; --img: url("../assets/clouds/far.webp"); --o: var(--o-far); --t: 300s; }
+.cl-mid { top: 4vh; height: 68vh; --img: url("../assets/clouds/mid.webp"); --o: var(--o-mid); --t: 140s;
+  animation: cl-flow calc(var(--t) / var(--cl-speed, 1)) linear infinite, cl-puff 12s ease-in-out infinite alternate; animation-direction: var(--drift-dir, normal), alternate; }
+.cl-near { top: 20vh; height: 68vh; --img: url("../assets/clouds/near.webp"); --o: var(--o-near); --t: 80s;
+  animation: cl-flow calc(var(--t) / var(--cl-speed, 1)) linear infinite, cl-breathe 24s ease-in-out infinite; animation-direction: var(--drift-dir, normal), normal; }
+body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="default"]) { --g1: #0b4d9b; --g2: #1c74d1; --g3: #62aff5; --g4: #b8defc; --o-far: 0.35; --o-mid: 0; --o-near: 0; --o-over: 0; } /* 1 Nắng */
+body:not([data-phase="night"])[data-weather="partly"] { --g1: #1458a8; --g2: #2a7fd0; --g3: #6fb2ee; --g4: #b5dbf8; --o-far: 0.45; --o-mid: 0.65; --o-near: 0.25; --o-over: 0; } /* 2 Nắng xen mây */
+body:not([data-phase="night"])[data-weather="cloudy"] { --g1: #3d5d82; --g2: #5d7ea3; --g3: #8ea9c6; --g4: #b9cbdd; --o-far: 0.4; --o-mid: 0.5; --o-near: 0.45; --o-over: 0.5; } /* 3 Nhiều mây */
+body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"])[data-windy] { --g1: #1a63b3; --g2: #3a8ad6; --g3: #7cbcf1; --g4: #c2e2fa; --o-far: 0.65; --o-mid: 0.35; --o-near: 0.5; --o-over: 0; --cl-speed: 2.6; } /* 4 Có gió */
+body:not([data-phase="night"])[data-weather="rain"][data-rain="drizzle"] { --g1: #4a6587; --g2: #647f9e; --g3: #8299b3; --g4: #a7b8c9; --o-far: 0.25; --o-mid: 0.3; --o-near: 0.6; --o-over: 0.65; } /* 5 Mưa phùn */
+body:not([data-phase="night"])[data-weather="rain"]:not([data-rain="drizzle"]) { --g1: #2c4560; --g2: #3e5876; --g3: #566f8b; --g4: #71879e; --o-far: 0.15; --o-mid: 0.25; --o-near: 0.55; --o-over: 0.85; } /* 6 Mưa */
+body:not([data-phase="night"])[data-weather="storm"] { --g1: #141c2b; --g2: #24304a; --g3: #34405a; --g4: #3e4a63; --o-far: 0; --o-mid: 0.2; --o-near: 0.5; --o-over: 0.9; --cl-speed: 1.6; } /* 7 Dông */
+body[data-phase="night"]:is([data-weather="sunny"], [data-weather="default"]) { --g1: #0c1124; --g2: #141a33; --g3: #1c2242; --g4: #222a4d; --o-far: 0.22; --o-mid: 0; --o-near: 0; --o-over: 0; --cl-speed: .7; --cl-light: .6; } /* 8 Đêm quang */
+body[data-phase="night"]:is([data-weather="partly"], [data-weather="cloudy"]) { --g1: #121733; --g2: #1c2242; --g3: #283055; --g4: #2f3860; --o-far: 0.2; --o-mid: 0.4; --o-near: 0.35; --o-over: 0.3; --cl-speed: .7; --cl-light: .6; } /* 9 Đêm nhiều mây */
+body[data-phase="night"]:is([data-weather="rain"], [data-weather="storm"]) { --g1: #0e131f; --g2: #161d2b; --g3: #262d38; --g4: #2b3340; --o-far: 0; --o-mid: 0; --o-near: 0.35; --o-over: 0.5; --cl-speed: .8; --cl-light: .6; } /* 10 Đêm mưa */
+body[data-phase="night"]:is([data-weather="sunny"], [data-weather="default"], [data-weather="partly"], [data-weather="cloudy"]) .sky-moon { opacity: 1; } /* đêm không mưa luôn có trăng */
+body[data-phase="night"][data-weather="cloudy"] .sky-moon { opacity: .8; filter: drop-shadow(0 0 10px rgba(232, 226, 255, .22)); }
 /* Khung kính ngày nắng trên ảnh trời sáng: xanh lam đậm hơn để chữ trắng rõ (như bản Figma). */
 body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"]) :is(.glass-card:not(.outfit-card), .metric, .daily-metric, .tiles-group .extra-metric, .tiles-group .sun-card) {
   background: rgba(14, 52, 98, .42); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, .25); }
