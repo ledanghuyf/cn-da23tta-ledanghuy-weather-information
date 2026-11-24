@@ -1055,12 +1055,18 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
    Ảnh trời chụp như thật theo thời tiết (assets/sky/*.webp, 35–75 KB), phủ lớp tối nhẹ để chữ trắng luôn rõ, trôi rất chậm qua lại
    theo gió. Mưa, nước văng, gió, sao lấp lánh, sao băng, chớp vẫn là hiệu ứng động vẽ đè lên ảnh. Ảnh đã có mặt trời/trăng/mây
    nên ẩn mặt trời, trăng và mây vẽ bằng code (riêng đêm không mưa vẫn giữ mây trắng trôi). */
-.sky-photo { inset: 0 0 0 -12%; z-index: -1; /* phần dư nằm bên trái: trăng/mặt trời ở góc phải ảnh không bị cắt mép */ opacity: 0; transition: opacity 1s;
-  background: linear-gradient(180deg, var(--shade-top, rgba(13, 41, 77, .42)), var(--shade-bottom, rgba(13, 41, 77, .26))), var(--photo, none) center top / cover no-repeat;
+/* Ban ngày: ảnh là ô liền mạch ngang (mép trái/phải hòa vào nhau), phóng to để một ô rộng hơn màn hình (không thấy lặp),
+   cả dải trôi đều một chiều theo hướng gió thật, rất chậm (~5–10 px/giây), nối vòng không giật. --ar: tỉ lệ rộng/cao của ô. */
+.sky-photo { --ph: 1.8; --ar: 1; --tile: calc(var(--ph) * 100vh * var(--ar));
+  top: 0; left: 0; width: calc(100vw + var(--tile)); height: 100vh; z-index: -1; opacity: 0; transition: opacity 1s;
+  background: linear-gradient(180deg, var(--shade-top, rgba(13, 41, 77, .42)), var(--shade-bottom, rgba(13, 41, 77, .26))) 0 0 / 100% 100% no-repeat,
+    var(--photo, none) 0 0 / auto calc(var(--ph) * 100vh) repeat-x;
   filter: brightness(var(--photo-light, 1)); will-change: transform;
-  animation: sky-pan calc(200s / var(--wind, 1)) ease-in-out infinite alternate; }
-@keyframes sky-pan { to { transform: translateX(10%); } }
-body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-photo { inset: 0 -11% 0 0; animation: none; } /* đêm: trời sao đứng yên, trăng ở khoảng trống mép phải (không sau nút) */
+  animation: sky-flow calc(260s / var(--wind, 1)) linear infinite; animation-direction: var(--drift-dir, normal); }
+@keyframes sky-flow { from { transform: translate3d(calc(-1 * var(--tile)), 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@media (max-width: 760px) { .sky-photo { --ph: 1.2; animation-duration: calc(120s / var(--wind, 1)); } } /* màn hẹp ô nhỏ hơn: rút thời gian để mây trôi cùng tốc độ mắt thấy */
+body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-photo { top: 0; bottom: 0; left: 0; right: -11%; width: auto; height: auto; animation: none;
+  background-size: 100% 100%, cover; background-repeat: no-repeat; background-position: 0 0, center top; } /* đêm: trời sao đứng yên, trăng ở khoảng trống mép phải (không sau nút) */
 body:is([data-weather="sunny"], [data-weather="partly"], [data-weather="cloudy"], [data-weather="rain"], [data-weather="storm"]) .sky-photo { opacity: 1; }
 body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"]) { --photo: url("../assets/sky/sunny.webp"); --shade-top: rgba(10, 51, 107, .36); --shade-bottom: rgba(10, 51, 107, .2); }
 body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"])[data-windy] { --photo: url("../assets/sky/windy.webp"); }
@@ -1071,6 +1077,7 @@ body[data-phase="night"] { --photo: url("../assets/sky/night.webp"); --shade-top
 body[data-phase="night"]:is([data-weather="rain"], [data-weather="storm"]) { --photo: url("../assets/sky/rain.webp"); --photo-light: .42; --shade-top: rgba(8, 13, 36, .35); --shade-bottom: rgba(8, 13, 36, .25); }
 @media (max-width: 760px) {
   body:not([data-phase="night"])[data-weather="cloudy"], body:not([data-phase="night"])[data-rain="drizzle"] { --photo: url("../assets/sky/drizzle-m.webp"); }
+  body:not([data-phase="night"]):is([data-weather="cloudy"], [data-rain="drizzle"]) .sky-photo { --ar: .4219; --ph: 1.15; }
   body[data-phase="night"]:not(:is([data-weather="rain"], [data-weather="storm"])) { --photo: url("../assets/sky/night-m.webp"); }
   body[data-phase="night"]:not(:is([data-weather="rain"], [data-weather="storm"])) .sky-photo { background-position: 0 0, left top; } /* trăng ở góc trái, cạnh nút cập nhật */
 }
