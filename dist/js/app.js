@@ -409,7 +409,7 @@ function renderOutfit(data) {
 // 6. Tách phần hiển thị khỏi phần gọi API để dễ đọc và sửa.
 function renderWeather(location, data) {
   const current = data.current;
-  const sun = MayTheme.ratio(current.sunshine_duration, current.interval); // 15 phút gần nhất
+  const sun = MayTheme.daySun(MayTheme.ratio(current.sunshine_duration, current.interval), current.cloud_cover); // 15 phút gần nhất, giới hạn theo mây
   const code = MayTheme.nightCode(current.weather_code, current.is_day, current.cloud_cover);
   const weather = describeWeather(code, current.is_day, sun);
   $("place-name").textContent = location.name;
