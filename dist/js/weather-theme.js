@@ -49,7 +49,7 @@ globalThis.MayTheme = (() => {
   // Gió thật: mưa nghiêng theo thành phần gió đông–tây, mây trôi nhanh chậm theo tốc độ gió (Open-Meteo: hướng gió thổi từ).
   function wind(current) {
     const speed = current?.wind_speed_10m, from = current?.wind_direction_10m, style = document.body.style;
-    if (!Number.isFinite(speed) || !Number.isFinite(from) || speed < 0) { for (const p of ["--rain-tilt", "--wind", "--wind-east", "--drift-dir", "--breeze-flip", "--gust"]) style.removeProperty(p); return; }
+    if (!Number.isFinite(speed) || !Number.isFinite(from) || speed < 0) { delete document.body.dataset.windy; for (const p of ["--rain-tilt", "--wind", "--wind-east", "--drift-dir", "--breeze-flip", "--gust"]) style.removeProperty(p); return; }
     const east = -Math.sin(from * Math.PI / 180) * speed; // km/h, dương = gió thổi về phía đông (sang phải)
     // Lặng gió (thành phần đông–tây dưới 3 km/h) mưa rơi thẳng; có gió thì nghiêng nhẹ 5–7° theo chiều gió
     const mag = Math.abs(east) < 3 ? 0 : Math.min(7, Math.max(5, Math.abs(east) * 0.35)), tilt = east > 0 ? -mag : mag;
@@ -58,6 +58,7 @@ globalThis.MayTheme = (() => {
     style.setProperty("--wind-east", (east / 40).toFixed(2));
     style.setProperty("--drift-dir", east < 0 ? "reverse" : "normal"); // mây trôi theo hướng gió thổi
     style.setProperty("--breeze-flip", east < 0 ? "-1" : "1"); // làn gió lướt theo hướng gió thổi
+    if (speed >= 25) document.body.dataset.windy = ""; else delete document.body.dataset.windy; // gió mạnh (cấp 4 trở lên): ảnh trời mây bị gió kéo vệt
     const gusts = current?.wind_gusts_10m; // cơn gió giật mạnh hơn gió trung bình bao nhiêu lần
     if (Number.isFinite(gusts) && speed > 0) style.setProperty("--gust", Math.max(1, Math.min(3, gusts / speed)).toFixed(2)); else style.removeProperty("--gust");
   }
