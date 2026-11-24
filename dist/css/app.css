@@ -1050,3 +1050,33 @@ body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) 
 html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 .motion-toggle[aria-pressed="false"] { opacity: .8; }
 .motion-toggle[aria-pressed="false"] > .icon { opacity: .6; }
+
+/* ---------- Bầu trời ảnh thật (theo thiết kế Figma) ----------
+   Ảnh trời chụp như thật theo thời tiết (assets/sky/*.webp, 35–75 KB), phủ lớp tối nhẹ để chữ trắng luôn rõ, trôi rất chậm qua lại
+   theo gió. Mưa, nước văng, gió, sao lấp lánh, sao băng, chớp vẫn là hiệu ứng động vẽ đè lên ảnh. Ảnh đã có mặt trời/trăng/mây
+   nên ẩn mặt trời, trăng và mây vẽ bằng code (riêng đêm không mưa vẫn giữ mây trắng trôi). */
+.sky-photo { inset: 0 0 0 -12%; z-index: -1; /* phần dư nằm bên trái: trăng/mặt trời ở góc phải ảnh không bị cắt mép */ opacity: 0; transition: opacity 1s;
+  background: linear-gradient(180deg, var(--shade-top, rgba(13, 41, 77, .42)), var(--shade-bottom, rgba(13, 41, 77, .26))), var(--photo, none) center top / cover no-repeat;
+  filter: brightness(var(--photo-light, 1)); will-change: transform;
+  animation: sky-pan calc(200s / var(--wind, 1)) ease-in-out infinite alternate; }
+@keyframes sky-pan { to { transform: translateX(10%); } }
+body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-photo { inset: 0 -11% 0 0; animation: none; } /* đêm: trời sao đứng yên, trăng ở khoảng trống mép phải (không sau nút) */
+body:is([data-weather="sunny"], [data-weather="partly"], [data-weather="cloudy"], [data-weather="rain"], [data-weather="storm"]) .sky-photo { opacity: 1; }
+body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"]) { --photo: url("../assets/sky/sunny.webp"); --shade-top: rgba(10, 51, 107, .36); --shade-bottom: rgba(10, 51, 107, .2); }
+body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"])[data-windy] { --photo: url("../assets/sky/windy.webp"); }
+body:not([data-phase="night"])[data-weather="cloudy"], body:not([data-phase="night"])[data-rain="drizzle"] { --photo: url("../assets/sky/drizzle.webp"); }
+body:not([data-phase="night"]):is([data-weather="rain"], [data-weather="storm"]):not([data-rain="drizzle"]) { --photo: url("../assets/sky/rain.webp"); --shade-top: rgba(15, 41, 77, .5); --shade-bottom: rgba(15, 41, 77, .32); }
+body:not([data-phase="night"])[data-weather="storm"] { --photo-light: .7; }
+body[data-phase="night"] { --photo: url("../assets/sky/night.webp"); --shade-top: rgba(8, 13, 36, .2); --shade-bottom: rgba(8, 13, 36, .12); }
+body[data-phase="night"]:is([data-weather="rain"], [data-weather="storm"]) { --photo: url("../assets/sky/rain.webp"); --photo-light: .42; --shade-top: rgba(8, 13, 36, .35); --shade-bottom: rgba(8, 13, 36, .25); }
+@media (max-width: 760px) {
+  body:not([data-phase="night"])[data-weather="cloudy"], body:not([data-phase="night"])[data-rain="drizzle"] { --photo: url("../assets/sky/drizzle-m.webp"); }
+  body[data-phase="night"]:not(:is([data-weather="rain"], [data-weather="storm"])) { --photo: url("../assets/sky/night-m.webp"); }
+  body[data-phase="night"]:not(:is([data-weather="rain"], [data-weather="storm"])) .sky-photo { background-position: 0 0, left top; } /* trăng ở góc trái, cạnh nút cập nhật */
+}
+body:is([data-weather="sunny"], [data-weather="partly"], [data-weather="cloudy"], [data-weather="rain"], [data-weather="storm"]) .sky > :is(.sky-sun, .sky-glow, .sky-rays, .sky-moon, .sky-haze, .sky-rainclouds, .sky-cloud, .sky-fog) { display: none; }
+body:is([data-weather="sunny"], [data-weather="partly"], [data-weather="cloudy"], [data-weather="rain"], [data-weather="storm"]):not([data-phase="night"]) .sky > :is(.sheet-far, .sky-wisps, .sky-cloudband, .sheet-near), body[data-phase="night"]:is([data-weather="rain"], [data-weather="storm"]) .sky > :is(.sheet-far, .sky-wisps, .sky-cloudband, .sheet-near) { display: none; }
+body:is([data-weather="sunny"], [data-weather="partly"], [data-weather="cloudy"], [data-weather="rain"], [data-weather="storm"]) .sky-stars, body:is([data-weather="sunny"], [data-weather="partly"], [data-weather="cloudy"], [data-weather="rain"], [data-weather="storm"]) .sky-stars::before { background-image: none; } /* ảnh đã có sao; giữ sao băng (::after) và sao lấp lánh */
+/* Khung kính ngày nắng trên ảnh trời sáng: xanh lam đậm hơn để chữ trắng rõ (như bản Figma). */
+body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"]) :is(.glass-card:not(.outfit-card), .metric, .daily-metric, .tiles-group .extra-metric, .tiles-group .sun-card) {
+  background: rgba(14, 52, 98, .42); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, .25); }
