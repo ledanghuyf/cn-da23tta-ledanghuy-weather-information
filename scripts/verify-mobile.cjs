@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http:
   await page.locator('#weather-date').selectOption(weather.data.daily.time[6]);assert.equal(await page.locator('#date-next').isDisabled(),true);
   await page.locator('#date-now').click();assert.equal(await page.locator('#weather-date').inputValue(),'');
   await page.locator('[data-hour-mode="precipitation"]').click();
-  const first=weather.data.hourly.time.findIndex(time=>time>=weather.data.current.time);
+  const first=weather.data.hourly.time.findLastIndex(time=>time<=weather.data.current.time);
   assert.equal(await page.locator('.hour-main-value').first().innerText(),new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(weather.data.hourly.precipitation[first]));
   assert.match(await page.locator('#hourly-detail').innerText(),/Lượng mưa/);
   await page.locator('[data-hour-mode="temperature_2m"]').click();
