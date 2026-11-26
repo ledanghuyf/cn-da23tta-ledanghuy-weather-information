@@ -45,7 +45,8 @@ globalThis.MayNews = (() => {
       for (const item of col.items) {
         if (!/^https:\/\//.test(item.link)) continue;
         const a = el("a", "news-link", item.title); a.href = item.link; a.target = "_blank"; a.rel = "noopener noreferrer";
-        const row = el("div", "news-item"); row.append(a, el("span", "news-meta", `${item.source || "Nguồn tin"} · ${ago(item.published)}`)); c.append(row);
+        const meta = el("span", "news-meta"); meta.append(el("b", "news-source", item.source || "Nguồn tin"), el("span", "", ago(item.published)));
+        const row = el("div", "news-item"); row.append(a, meta); c.append(row);
       }
       return c;
     }));
