@@ -7,8 +7,6 @@
 // Dừng hẳn requestAnimationFrame khi tắt hiệu ứng, ẩn trang hoặc không còn gì để vẽ.
 (() => {
   const SURFACES = ".glass-card, .metric, .daily-metric, .extra-metric, .sun-card";
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const motionOn = () => { const m = document.documentElement.dataset.motion; return m ? m === "on" : !still.matches; };
   const rainKind = () => {
     const b = document.body.dataset;
     if (b.weather !== "rain" && b.weather !== "storm") return null;
@@ -237,7 +235,7 @@
     frame = 0;
     const kind = rainKind();
     const clearAll = () => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); };
-    if (!motionOn() || document.hidden) { clearAll(); drops = []; splashes = []; gusts = []; motes = []; last = 0; return; }
+    if (document.hidden) { clearAll(); drops = []; splashes = []; gusts = []; motes = []; last = 0; return; }
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
     if (dirty || now - scanned > 400) scan(now);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -248,13 +246,11 @@
     if (!busy) { clearAll(); last = 0; return; } // không có gì để vẽ: dừng hẳn vòng lặp
     frame = requestAnimationFrame(tick);
   }
-  const wake = () => { if (!frame && motionOn()) frame = requestAnimationFrame(tick); };
+  const wake = () => { if (!frame) frame = requestAnimationFrame(tick); };
   resize();
   addEventListener("resize", resize);
   addEventListener("scroll", () => { dirty = true; }, { passive: true });
   new MutationObserver(wake).observe(document.body, { attributes: true, attributeFilter: ["data-weather", "data-rain", "style"] });
-  new MutationObserver(wake).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
-  still.addEventListener?.("change", wake);
   document.addEventListener("visibilitychange", wake);
   wake();
 })();

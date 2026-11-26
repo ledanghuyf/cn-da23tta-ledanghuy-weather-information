@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const fixture=require('./weather-fixture.cjs');
 module.exports=async function({page,test,baseFixture,setForecast,json,ready,evidence}){
-  const show=async data=>{setForecast(route=>json(route,data));await page.locator('#refresh-button').click();await ready();};
+  const show=async data=>{setForecast(route=>json(route,data));await page.evaluate(()=>{void loadWeather(state.location);});await ready();};
   await test('36 Nóng (cao nhất > 35°C), lạnh (TB ngày < 15°C), mưa, giông: thẻ gợi ý đúng mức khí tượng, tiêu đề và 3 dòng có căn cứ',async()=>{
     for(const [code,temp,hi,lo,level,title,items,weather] of [[0,33,36,27,'hot','Nóng · 33°',/Không cần mang thêm gì/,'sunny'],[3,12,16,10,'cold','Lạnh · 12°',/Không cần mang thêm gì/,'cloudy'],[61,25,30,24,'normal','Bình thường · 25°',/Đang mưa/,'rain'],[97,25,30,24,'normal','Bình thường · 25°',/dông/,'storm']]){
       const d=fixture(baseFixture);d.current.weather_code=code;d.current.is_day=1;d.current.temperature_2m=temp;d.current.apparent_temperature=temp;d.current.uv_index=0;d.daily.temperature_2m_max[0]=hi;d.daily.temperature_2m_min[0]=lo;
@@ -33,7 +33,7 @@ module.exports=async function({page,test,baseFixture,setForecast,json,ready,evid
     d.current.weather_code=3;d.current.sunshine_duration=300;d.current.interval=900;await show(d);
     await page.locator('#current-panel').screenshot({path:path.join(evidence,'theme-nang-xen-may.png')});
   });
-  await test('37 Ban đêm vẫn có mưa/mây/giông; giảm chuyển động và bố cục ổn định',async()=>{
+  await test('37 Ban đêm vẫn có mưa/mây/giông; máy giảm chuyển động vẫn giữ hiệu ứng, bố cục ổn định',async()=>{
     await page.setViewportSize({width:1440,height:1000});const heights=[];
     for(const [code,weather,symbol] of [[0,'sunny','moon'],[3,'cloudy','night-cloud'],[61,'rain','night-rain'],[95,'storm','storm']]){
       const d=fixture(baseFixture);d.current.is_day=0;d.current.weather_code=code;await show(d);
@@ -44,24 +44,20 @@ module.exports=async function({page,test,baseFixture,setForecast,json,ready,evid
       await page.locator('#current-panel').screenshot({path:path.join(evidence,`theme-night-${weather}.png`)});
     }
     assert.ok(Math.max(...heights)-Math.min(...heights)<2);
-    await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.weather-icon').evaluate(el=>getComputedStyle(el).animationName),'none');
+    await page.emulateMedia({reducedMotion:'reduce'});assert.notEqual(await page.locator('.weather-icon').evaluate(el=>getComputedStyle(el).animationName),'none','hiệu ứng luôn bật');
   });
   // Trang này đã bật "chặn lưu trữ" từ kiểm thử trước: chỉ kiểm tra bật/tắt trong phiên; phần nhớ qua tải lại ở navigation.cjs.
-  await test('37b Nút Hiệu ứng: mặc định theo máy, người xem tự bật/tắt (kể cả khi trình duyệt chặn lưu trữ)',async()=>{
+  await test('37b Hiệu ứng luôn bật, kể cả khi máy bật giảm chuyển động (người dùng yêu cầu bỏ nút tắt)',async()=>{
     const anim=()=>page.locator('.weather-icon').evaluate(el=>getComputedStyle(el).animationName);
-    const pressed=()=>page.locator('#motion-toggle').getAttribute('aria-pressed');
     await page.emulateMedia({reducedMotion:'reduce'});await page.reload();await ready();
-    assert.equal(await pressed(),'false');assert.equal(await anim(),'none');           // máy giảm chuyển động → mặc định tắt
-    await page.locator('#motion-toggle').click();assert.equal(await pressed(),'true');assert.notEqual(await anim(),'none');
-    await page.emulateMedia({reducedMotion:'no-preference'});
-    await page.locator('#motion-toggle').click();assert.equal(await pressed(),'false');assert.equal(await anim(),'none'); // tự tắt dù máy cho phép
-    await page.reload();await ready();assert.equal(await pressed(),'true');           // không lưu được → lại theo máy
+    assert.notEqual(await anim(),'none');assert.equal(await page.locator('#motion-toggle, #refresh-button').count(),0,'không còn nút Hiệu ứng, nút Cập nhật');
+    await page.emulateMedia({reducedMotion:'no-preference'});await page.reload();await ready();
   });
   await test('40 Đổi địa điểm cập nhật gợi ý/chủ đề; đang tải/lỗi về nền mặc định, giữ dữ liệu cũ kèm thông báo',async()=>{
     let pending;setForecast(route=>{pending=route;});await pick(page,0);
     await page.waitForFunction(()=>document.getElementById('weather-content').getAttribute('aria-busy')==='true');
     assert.equal(await page.locator('body').getAttribute('data-weather'),'default');
-    await page.waitForFunction(()=>document.getElementById('refresh-button').disabled);
+    await page.waitForFunction(()=>document.getElementById('weather-date').disabled);
     while(!pending)await new Promise(resolve=>setTimeout(resolve,10));
     await json(pending,{},500);await ready();assert.equal(await page.locator('body').getAttribute('data-weather'),'default');assert.match(await page.locator('#weather-status').innerText(),/Đang giữ thông tin đã tải/);
     const d=fixture(baseFixture);d.current.weather_code=61;setForecast(route=>json(route,d));

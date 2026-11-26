@@ -51,3 +51,16 @@ test('Xác định vùng theo tỉnh (tên mới và cũ) rồi theo vĩ độ; 
   assert.equal(client.ago(new Date(NOW - 3 * 3600e3).toISOString(), NOW), '3 giờ trước');
   assert.equal(client.ago(new Date(NOW - 50 * 3600e3).toISOString(), NOW), '2 ngày trước');
 });
+
+test('Tin: một truy vấn lỗi thì thử lại; lỗi hẳn thì cột ghi failed và chỉ lưu đệm 1 phút', async () => {
+  news.cache.clear(); let calls = 0;
+  const flaky = async url => { calls++; if (calls === 1) throw new Error('timeout'); return { ok: true, text: async () => rss(item('Triều cường Nam Bộ dâng cao', 'J', 1), item('Dự báo thời tiết Cần Thơ', 'K', 1), item('Bão số 15 trên Biển Đông', 'L', 1)) }; };
+  const d1 = await news.getNews('nam', flaky, NOW);
+  assert.ok(d1.columns.every(c => !c.failed), 'lỗi lần đầu được thử lại thành công'); assert.equal(d1.columns[2].items[0].source, 'J');
+  news.cache.clear();
+  const saltDown = async url => decodeURIComponent(url).includes('triều') ? { ok: false, status: 503 } : { ok: true, text: async () => rss(item('Dự báo thời tiết Cần Thơ', 'K', 1)) };
+  const d2 = await news.getNews('nam', saltDown, NOW);
+  assert.equal(d2.columns[2].failed, true); assert.equal(d2.columns[0].failed, undefined);
+  let again = 0; await news.getNews('nam', async u => { again++; return saltDown(u); }, NOW + 61e3);
+  assert.ok(again > 0, 'có cột lỗi thì sau 1 phút lấy lại, không giữ 15 phút');
+});

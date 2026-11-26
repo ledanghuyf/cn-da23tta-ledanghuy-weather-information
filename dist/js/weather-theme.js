@@ -103,8 +103,7 @@ globalThis.MayTheme = (() => {
   const sky = typeof document !== "undefined" && document.querySelector(".sky"); // test logic chạy không có trang
   if (!sky) return;
   const field = document.createElement("canvas"); field.className = "sky-starfield"; sky.prepend(field);
-  const g = field.getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)");
-  const moving = () => { const m = document.documentElement.dataset.motion; return m ? m === "on" : !still.matches; };
+  const g = field.getContext("2d");
   let stars = [], dpr = 1, w = 0, h = 0, frame = 0, last = 0;
   const build = () => {
     dpr = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = Math.round(innerHeight * 0.75);
@@ -129,7 +128,7 @@ globalThis.MayTheme = (() => {
   };
   const loop = now => {
     frame = 0;
-    if (document.body.dataset.phase !== "night" || document.hidden || !moving()) { paint(-1); return; } // đứng yên
+    if (document.body.dataset.phase !== "night" || document.hidden) { paint(-1); return; } // đứng yên
     if (now - last > 50) { last = now; paint(now / 1000); }
     frame = requestAnimationFrame(loop);
   };
@@ -144,7 +143,6 @@ globalThis.MayTheme = (() => {
   build(); wake();
   addEventListener("resize", () => { if (Math.abs(innerWidth - wide) > 80) { wide = innerWidth; build(); paint(-1); wake(); } }); // điện thoại cuộn đổi chiều cao: không vẽ lại
   new MutationObserver(wake).observe(document.body, { attributes: true, attributeFilter: ["data-phase"] });
-  new MutationObserver(wake).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
   document.addEventListener("visibilitychange", wake);
 })();
 

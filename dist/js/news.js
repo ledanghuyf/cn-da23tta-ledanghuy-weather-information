@@ -41,7 +41,7 @@ globalThis.MayNews = (() => {
     const grid = document.getElementById("news-grid"), el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
     grid.replaceChildren(...data.columns.map(col => {
       const c = el("div", "news-col"); c.append(el("h4", "news-col-title", col.title));
-      if (!col.items.length) c.append(el("p", "news-empty", "Chưa có tin mới trong 7 ngày."));
+      if (!col.items.length) c.append(el("p", "news-empty", col.failed ? "Chưa tải được tin mục này, tải lại trang sau ít phút." : "Chưa có tin mới trong 7 ngày."));
       for (const item of col.items) {
         if (!/^https:\/\//.test(item.link)) continue;
         const a = el("a", "news-link", item.title); a.href = item.link; a.target = "_blank"; a.rel = "noopener noreferrer";

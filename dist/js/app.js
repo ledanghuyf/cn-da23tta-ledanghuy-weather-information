@@ -386,7 +386,6 @@ async function loadWeather(location) {
   const controller = new AbortController();
   state.weatherController = controller;
   $("weather-content").setAttribute("aria-busy", "true");
-  $("refresh-button").disabled = true;
   $("weather-date").disabled = true;
   $("retry-button").hidden = true;
   MayTheme.apply();
@@ -429,7 +428,6 @@ async function loadWeather(location) {
   } finally {
     if (state.weatherController === controller) {
       $("weather-content").setAttribute("aria-busy", "false");
-      $("refresh-button").disabled = false;
       $("weather-date").disabled = !state.weather || $("weather-status").dataset.kind === "error";
     }
   }
@@ -623,7 +621,6 @@ $("location-input").addEventListener("input", () => {
   clearTimeout(typing);
   typing = setTimeout(() => void searchLocations($("location-input").value), 350);
 });
-$("refresh-button").addEventListener("click", () => loadWeather(state.location));
 $("cards-button").addEventListener("click", () => setForecastView("cards"));
 $("chart-button").addEventListener("click", () => setForecastView("chart"));
 $("page-date").textContent = "Đang cập nhật";

@@ -13,7 +13,7 @@ module.exports=async({page,test,baseFixture,setForecast,json,ready,evidence})=>{
     Object.assign(d.daily,{sunrise:d.daily.time.map(day=>day+'T05:42'),sunset:d.daily.time.map(day=>day+'T17:41'),daylight_duration:Array(7).fill(43140)});
     return d;
   };
-  const show=async d=>{setForecast(route=>json(route,d));await page.locator('#refresh-button').click();await ready();};
+  const show=async d=>{setForecast(route=>json(route,d));await page.evaluate(()=>{void loadWeather(state.location);});await ready();};
   await test('48 Bảng 24 giờ, biểu đồ nhiệt/mưa/gió và mở chi tiết đúng mốc',async()=>{
     await page.locator('#weather-date').selectOption('');await show(data());
     assert.equal(await page.locator('.hour-tile').count(),24);assert.equal(await page.locator('.hour-time').first().innerText(),'Bây giờ');assert.equal(await page.locator('.hour-time').nth(1).innerText(),'15:00');
