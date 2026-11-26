@@ -1087,21 +1087,35 @@ body[data-phase="night"][data-weather="cloudy"] .sky-moon { opacity: .8; filter:
 body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"]) :is(.glass-card:not(.outfit-card), .metric, .daily-metric, .tiles-group .extra-metric, .tiles-group .sun-card) {
   background: rgba(14, 52, 98, .42); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, .25); }
 
-/* ---------- Tin thời tiết – thiên tai mới nhất (news.js) ---------- */
-.news-card { grid-column: 1 / -1; margin-top: 16px; padding: 18px 20px; } /* cả hàng của lưới bento */
-.news-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.news-head h3 { margin: 0; font-size: 18px; font-weight: 650; }
-.news-time { font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
-.news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; margin-top: 10px; }
-.news-col-title { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--ink-faint); }
-.news-item { margin-bottom: 12px; }
-.news-link { display: block; color: #fff; font-size: 15px; line-height: 1.4; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .45); text-underline-offset: 3px; }
-.news-link:hover { text-decoration-color: #fff; }
-.news-meta, .news-empty { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-soft); }
-.news-note { margin: 4px 0 0; }
+/* ---------- Tin thời tiết – thiên tai mới nhất (news.js) ----------
+   Mỗi cột là một ô riêng có chấm màu theo chủ đề (thời tiết xanh, bão cam đỏ, mặn/lũ/rét xanh ngọc); tin cách nhau bằng vạch mảnh,
+   tiêu đề tối đa 3 dòng, gạch chân khi rê chuột; nguồn in đậm + thời gian. */
+.news-card { grid-column: 1 / -1; margin-top: 16px; padding: 20px 22px; }
+.news-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.news-head h3 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -.1px; }
+.news-head h3 .icon { flex: none; box-sizing: content-box; padding: 7px; border-radius: 12px; color: #9fd3ff; background: rgba(159, 211, 255, .16); }
+.news-time { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  color: rgba(255, 255, 255, .88); background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .12); }
+.news-time:has(#news-time:empty) { display: none; }
+.news-card > .dashboard-caption { margin: 6px 0 0 46px; }
+.news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.news-col { --dot: #6cb8ff; display: flex; flex-direction: column; min-width: 0; padding: 14px 16px 6px; border-radius: 16px;
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); }
+.news-col:nth-child(2) { --dot: #ff8a5c; } .news-col:nth-child(3) { --dot: #4fd1c5; }
+.news-col-title { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 12.5px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: rgba(255, 255, 255, .82); }
+.news-col-title::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 25%, transparent); }
+.news-item { padding: 11px 0; border-top: 1px solid rgba(255, 255, 255, .08); }
+.news-col-title + .news-item { border-top: 0; }
+.news-link { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: #fff; font-size: 15px; font-weight: 500; line-height: 1.45; text-decoration: none; }
+.news-link:hover, .news-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.news-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; font-size: 12.5px; color: rgba(255, 255, 255, .66); }
+.news-source { font-weight: 650; color: var(--dot); }
+.news-empty { margin: 10px 0; font-size: 13px; color: rgba(255, 255, 255, .66); }
+.news-note { margin-top: 12px; }
 .news-note a { color: inherit; }
 .news-card[aria-busy="true"] .news-grid { opacity: .5; }
-@media (max-width: 760px) { .news-grid { grid-template-columns: 1fr; } .news-card { padding: 16px; } }
+@media (max-width: 760px) { .news-grid { grid-template-columns: 1fr; gap: 12px; } .news-card { padding: 16px; } .news-card > .dashboard-caption { margin-left: 0; } .news-head { flex-wrap: wrap; gap: 8px; } .news-head h3 { flex: 1 1 100%; font-size: 17px; }
+  .news-item:nth-of-type(n+4) { display: none; } /* điện thoại: 3 tin mỗi cột cho gọn */ }
 
 /* ---------- Mây sống động ----------
    Ngoài trôi theo gió (cl-flow), mỗi tầng dạt tới lui theo cơn gió (cl-sway-*, gió giật thật --gust càng mạnh nhịp càng nhanh) nên
@@ -1133,3 +1147,21 @@ body[data-light="dawn"] { --warm: rgba(255, 150, 172, .58); --warm-top: rgba(255
 .sky-warm { inset: 0; opacity: 0; transition: opacity 1.5s; mix-blend-mode: multiply; background: linear-gradient(180deg, var(--warm-a, #ffd9c2), var(--warm-b, #ffb27a)); }
 body[data-light]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-warm { opacity: .5; }
 body[data-light="dawn"] { --warm-a: #ffe0e6; --warm-b: #ffb3c0; }
+
+/* ---------- Gợi ý theo thời tiết: gọn, dễ nhìn ----------
+   Ánh màu nhẹ theo mức nhiệt ở góc trên; mỗi mục có màu nhấn riêng (trang phục xanh, vật dụng vàng, hoạt động xanh lá), biểu tượng to,
+   chữ thoáng; ghi chú cách tính thu gọn. */
+.outfit-card.glass-card { padding: 20px 22px; background-image: radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--level) 16%, transparent), transparent 60%); }
+.outfit-title { margin-bottom: 10px; font-size: 12.5px; }
+.outfit-summary strong { font-size: 24px; letter-spacing: -.2px; }
+.outfit-summary span { font-size: 14px; color: rgba(255, 255, 255, .8); }
+.outfit-track { height: 8px; }
+.outfit-list { gap: 12px; }
+.outfit-line { --accent: #7cc4ff; gap: 14px; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); }
+.outfit-line[data-kind="items"] { --accent: #ffc56b; } .outfit-line[data-kind="activity"] { --accent: #6fdc9c; }
+.outfit-line > .icon { width: 20px; height: 20px; padding: 10px; border-radius: 14px; color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.outfit-label { margin: 1px 0 4px; font-size: 12px; letter-spacing: .6px; color: var(--accent); }
+.outfit-line p { font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, .94); }
+.outfit-source { margin-top: 12px; }
+.outfit-source p { font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .66); }
+@media (max-width: 760px) { .outfit-card.glass-card { padding: 16px; } .outfit-summary strong { font-size: 21px; } .outfit-line { padding: 12px 14px; } .outfit-line > .icon { padding: 8px; } }
