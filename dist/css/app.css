@@ -1175,3 +1175,26 @@ body[data-light="dawn"] { --warm-a: #ffe0e6; --warm-b: #ffb3c0; }
 @media (prefers-reduced-motion: reduce) {
   html:not([data-motion="off"]) .sky .cl { animation: cl-flow calc(var(--t) * 2 / var(--cl-speed, 1)) linear infinite !important; animation-direction: var(--drift-dir, normal) !important; }
 }
+/* Mây dạt theo gió (tới ~42px) và hơi nghiêng: nới mỗi tầng ra hai bên 80px để mép không bao giờ lộ vào màn hình (đo được hở tới 40px). */
+.cl { left: -80px; width: calc(100vw + var(--tile) + 160px); }
+
+/* Điện thoại: thanh chọn ngày và dải mục gọn hơn (ngày 45→38px, mục 54→~40px, khoảng cách 12→6px), dải mục dính đầu màn hình khi cuộn
+   nên chiếm ít chỗ hơn; nút vẫn đủ lớn để bấm (≥ 34px). */
+@media (max-width: 760px) {
+  .day-navigation { grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 6px; margin-bottom: 6px; }
+  .day-navigation > button { min-height: 38px; font-size: 20px; border-radius: 11px; }
+  .date-badge select { min-height: 38px; padding-top: 5px; padding-bottom: 5px; font-size: 14px; border-radius: 11px; }
+  .weather-tabs { padding: 3px; margin-bottom: 6px; border-radius: 13px; }
+  .weather-tabs a { padding: 7px 4px; font-size: 13px; line-height: 1.25; border-radius: 10px; }
+}
+@media (pointer: coarse) and (max-width: 760px) { .weather-tabs a { min-height: 36px; } } /* điện thoại cảm ứng: 36px vẫn dễ bấm (chuẩn WCAG 2.5.8 ≥ 24px), dải mục gọn hơn */
+@media (max-width: 760px) {
+  /* đang xem hôm nay (nút "Về hôm nay" ẩn): khối chứa nút không chiếm chỗ → thanh ngày rộng bằng dải mục; nhãn ô chọn ngày vẫn còn cho trình đọc màn hình */
+  .header-meta .date-toolbar:has(> #date-now:disabled) { position: absolute; }
+  .control-bar .page-header, .page-header { margin-bottom: 6px; }
+  .day-navigation { margin-bottom: 0; }
+}
+@media (max-width: 760px) {
+  .header-meta .date-toolbar { display: flex; justify-content: center; margin-top: 6px; }
+  #date-now { width: auto; min-height: 32px; padding: 3px 16px; border-radius: 999px; font-size: 13px; } /* xem ngày khác: nút "Về hôm nay" nhỏ gọn, không chiếm cả hàng */
+}
