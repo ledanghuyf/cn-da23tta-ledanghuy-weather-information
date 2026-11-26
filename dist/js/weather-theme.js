@@ -81,6 +81,10 @@ globalThis.MayTheme = (() => {
     document.body.dataset.phase = theme.phase;
     document.body.dataset.rain = theme.rain;
     document.body.dataset.clouds = theme.clouds;
+    // Ánh sáng theo giờ địa phương cho mây/nền: bình minh 5:30–7:00, hoàng hôn 16:30–18:30 (xem ngày khác không có giờ → bỏ).
+    const hm = /T(\d\d):(\d\d)/.exec(current?.time || ""), min = hm ? +hm[1] * 60 + +hm[2] : -1;
+    const light = theme.phase !== "day" ? "" : min >= 330 && min < 420 ? "dawn" : min >= 990 && min < 1110 ? "dusk" : "";
+    if (light) document.body.dataset.light = light; else delete document.body.dataset.light;
     // Mật độ hạt mưa theo cường độ (mã WMO): phùn nhẹ thưa nhất, mưa vừa = 1, mưa rào rất to và dông dày nhất.
     const dens = { 51: 0.35, 53: 0.5, 56: 0.45, 55: 0.65, 57: 0.65, 61: 0.6, 66: 0.6, 80: 0.75, 63: 1, 81: 1.15, 65: 1.4, 67: 1.4, 82: 1.65, 95: 1.6, 96: 1.75, 99: 1.9 }[current?.weather_code];
     if (dens) document.body.style.setProperty("--rain-dens", dens); else document.body.style.removeProperty("--rain-dens");
@@ -142,4 +146,13 @@ globalThis.MayTheme = (() => {
   new MutationObserver(wake).observe(document.body, { attributes: true, attributeFilter: ["data-phase"] });
   new MutationObserver(wake).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
   document.addEventListener("visibilitychange", wake);
+})();
+
+// Mây không lặp nhịp: mỗi tầng bắt đầu mọi chuyển động ở một thời điểm ngẫu nhiên (lệch pha nhau mỗi lần mở trang).
+(() => {
+  if (typeof document === "undefined") return;
+  for (const el of document.querySelectorAll(".sky .cl")) {
+    const n = getComputedStyle(el).animationName.split(",").length;
+    el.style.animationDelay = Array.from({ length: n }, (_, i) => `-${(Math.random() * (i ? 45 : 300)).toFixed(1)}s`).join(", ");
+  }
 })();

@@ -32,6 +32,16 @@ module.exports=async({open,test,baseFixture,setForecast,json,evidence})=>{
     let calls=0;const p=await open({init:geo,arg:{coords:{latitude:13.75,longitude:100.5}},before:p=>p.route('https://api.open-meteo.com/**',r=>{calls++;return r.fallback();})});
     await gate(p,/ngoài Việt Nam/);assert.equal(await p.locator('#empty-title').innerText(),'Bạn đang ở ngoài Việt Nam');assert.equal(calls,0);await p.close();
   });
+  await test('53g Vị trí thô (sai số 3 km) được tinh chỉnh bằng watchPosition, lấy kết quả chính xác nhất rồi dừng theo dõi',async()=>{
+    const fine=init=>{Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
+      getCurrentPosition:ok=>ok({coords:{latitude:10.30,longitude:105.90,accuracy:3000}}),
+      watchPosition:ok=>{setTimeout(()=>ok({coords:{latitude:10.27,longitude:105.95,accuracy:400}}),50);setTimeout(()=>ok({coords:{...init,accuracy:30}}),100);return 7;},
+      clearWatch:id=>{window.cleared=id;}}});};
+    let asked;setForecast(r=>{asked=new URL(r.request().url());return json(r,baseFixture);});
+    const p=await open({init:fine,arg:VL});await idle(p);
+    assert.equal(asked.searchParams.get('latitude'),String(VL.latitude),'dùng tọa độ chính xác nhất');assert.equal(await p.evaluate(()=>window.cleared),7,'dừng theo dõi');
+    await p.close();setForecast(r=>json(r,baseFixture));
+  });
   await test('53c Miền Bắc (API gán múi giờ Asia/Bangkok) vẫn được nhận khi định vị',async()=>{
     const north=structuredClone(baseFixture);north.timezone='Asia/Bangkok';setForecast(route=>json(route,north));
     const p=await open({init:geo,arg:{coords:{latitude:21.0245,longitude:105.84117}}});await idle(p);

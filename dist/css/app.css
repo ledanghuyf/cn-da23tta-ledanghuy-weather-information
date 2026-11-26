@@ -1085,3 +1085,50 @@ body[data-phase="night"][data-weather="cloudy"] .sky-moon { opacity: .8; filter:
 /* Khung kính ngày nắng trên ảnh trời sáng: xanh lam đậm hơn để chữ trắng rõ (như bản Figma). */
 body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"]) :is(.glass-card:not(.outfit-card), .metric, .daily-metric, .tiles-group .extra-metric, .tiles-group .sun-card) {
   background: rgba(14, 52, 98, .42); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, .25); }
+
+/* ---------- Tin thời tiết – thiên tai mới nhất (news.js) ---------- */
+.news-card { grid-column: 1 / -1; margin-top: 16px; padding: 18px 20px; } /* cả hàng của lưới bento */
+.news-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.news-head h3 { margin: 0; font-size: 18px; font-weight: 650; }
+.news-time { font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+.news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; margin-top: 10px; }
+.news-col-title { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--ink-faint); }
+.news-item { margin-bottom: 12px; }
+.news-link { display: block; color: #fff; font-size: 15px; line-height: 1.4; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .45); text-underline-offset: 3px; }
+.news-link:hover { text-decoration-color: #fff; }
+.news-meta, .news-empty { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-soft); }
+.news-note { margin: 4px 0 0; }
+.news-note a { color: inherit; }
+.news-card[aria-busy="true"] .news-grid { opacity: .5; }
+@media (max-width: 760px) { .news-grid { grid-template-columns: 1fr; } .news-card { padding: 16px; } }
+
+/* ---------- Mây sống động ----------
+   Ngoài trôi theo gió (cl-flow), mỗi tầng dạt tới lui theo cơn gió (cl-sway-*, gió giật thật --gust càng mạnh nhịp càng nhanh) nên
+   tốc độ lúc nhanh lúc chậm, nhấp nhô nhẹ theo chiều dọc, tầng gần tan/tụ chậm (cl-breathe); chu kỳ mỗi tầng khác nhau (số lẻ, không trùng nhịp),
+   pha bắt đầu ngẫu nhiên (weather-theme.js), mỗi tầng một đoạn ảnh khác và hơi nghiêng → không thấy lặp. */
+/* Giá trị cố định trong keyframes (không dùng biến CSS): để trình duyệt chạy hoàn toàn trên GPU, cuộn không giật.
+   Biên độ dạt giữ tốc độ dạt tối đa < ~70% tốc độ trôi của tầng (cùng nhân --cl-speed): mây chậm lại chứ không trôi ngược. */
+@keyframes cl-sway-over { to { translate: -30px 5px; } }
+@keyframes cl-sway-far { to { translate: -24px 3px; } }
+@keyframes cl-sway-mid { to { translate: -32px 7px; } }
+@keyframes cl-sway-near { to { translate: -42px 9px; } }
+.cl-over { rotate: .7deg; background-position: 23% 50%;
+  animation: cl-flow calc(var(--t) / var(--cl-speed, 1)) linear infinite, cl-sway-over calc(29s / (min(var(--gust, 1.4), 1.6) * var(--cl-speed, 1))) ease-in-out infinite alternate;
+  animation-direction: var(--drift-dir, normal), alternate; }
+.cl-far { rotate: -1.2deg; background-position: 61% 40%;
+  animation: cl-flow calc(var(--t) / var(--cl-speed, 1)) linear infinite, cl-sway-far calc(37s / (min(var(--gust, 1.4), 1.6) * var(--cl-speed, 1))) ease-in-out infinite alternate;
+  animation-direction: var(--drift-dir, normal), alternate; }
+.cl-mid { background-position: 7% 50%;
+  animation: cl-flow calc(var(--t) / var(--cl-speed, 1)) linear infinite, cl-puff 13s ease-in-out infinite alternate, cl-sway-mid calc(23s / (min(var(--gust, 1.4), 1.6) * var(--cl-speed, 1))) ease-in-out infinite alternate;
+  animation-direction: var(--drift-dir, normal), alternate, alternate; }
+.cl-near { background-position: 44% 60%;
+  animation: cl-flow calc(var(--t) / var(--cl-speed, 1)) linear infinite, cl-breathe 24s ease-in-out infinite, cl-sway-near calc(17s / (min(var(--gust, 1.4), 1.6) * var(--cl-speed, 1))) ease-in-out infinite alternate;
+  animation-direction: var(--drift-dir, normal), normal, alternate; }
+/* Ánh sáng theo giờ (data-light): bình minh mây ửng hồng, hoàng hôn mây vàng cam, chân trời ấm; mưa/dông vẫn giữ mây trắng. */
+.sky-base::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 1.5s; background: linear-gradient(0deg, var(--warm, rgba(255, 150, 80, .62)), var(--warm-top, rgba(255, 190, 140, .18)) 55%, transparent 90%); }
+body[data-light]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-base::after { opacity: 1; }
+body[data-light="dawn"] { --warm: rgba(255, 150, 172, .58); --warm-top: rgba(255, 196, 210, .2); }
+/* Ánh nắng sớm/chiều nhuộm cả mây lẫn trời (hòa trộn nhân, như ánh sáng thật): hồng nhạt lúc bình minh, vàng cam lúc hoàng hôn. */
+.sky-warm { inset: 0; opacity: 0; transition: opacity 1.5s; mix-blend-mode: multiply; background: linear-gradient(180deg, var(--warm-a, #ffd9c2), var(--warm-b, #ffb27a)); }
+body[data-light]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-warm { opacity: .5; }
+body[data-light="dawn"] { --warm-a: #ffe0e6; --warm-b: #ffb3c0; }

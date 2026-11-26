@@ -1,0 +1,9 @@
+[build]
+  publish = "dist"
+  functions = "netlify/functions"
+
+# Tin thời tiết – thiên tai: trang gọi api/news, Netlify chuyển sang hàm netlify/functions/news.js
+[[redirects]]
+  from = "/api/news"
+  to = "/.netlify/functions/news"
+  status = 200

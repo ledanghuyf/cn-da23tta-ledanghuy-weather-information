@@ -101,6 +101,9 @@ test('Nominatim: chuẩn hóa viết tắt, đổi kết quả sang địa đi�
   assert.equal(vn.fromOSM({...commune,address:{...commune.address,country_code:'la'}}),null);
   assert.equal(vn.fromOSM({...commune,lat:'x'}),null);
   // Định vị: tiêu đề lấy cấp xã/phường, không lấy tên đường; thiếu xã thì lấy huyện
+  // Thôn/ấp ở cấp thấp hơn không thay tên xã/phường (đối chiếu 26 xã/phường thật 26/11/2026: Xã Phú Lý từng hiện 'Ấp Lý Lịch').
+  const hamlet={lat:'11.1',lon:'107.0',address:{village:'Ấp Lý Lịch',town:'Xã Phú Lý',city:'Thành phố Đồng Nai',country_code:'vn'}};
+  assert.equal(context.MayVietnam.fromOSM(hamlet,true).name,'Xã Phú Lý');assert.equal(context.MayVietnam.fromOSM(hamlet,true).admin1,'Thành phố Đồng Nai');
   const rev={name:'Đường 1',address:{road:'Đường 1',quarter:'Phường 4',city:'Thành phố Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'},lat:10.25,lon:105.97};
   assert.equal(vn.fromOSM(rev,true).name,'Phường 4');assert.equal(vn.fromOSM(rev,true).admin1,'Thành phố Vĩnh Long, Tỉnh Vĩnh Long');
   assert.equal(vn.fromOSM({...rev,address:{county:'Huyện Đầm Dơi',state:'Tỉnh Cà Mau',country_code:'vn'}},true).name,'Huyện Đầm Dơi');
