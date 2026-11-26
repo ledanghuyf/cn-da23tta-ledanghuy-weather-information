@@ -328,7 +328,7 @@ async function main(){
       for(const img of check.imgs){
         assert.ok(img.nw>0,`Image naturalWidth=0 (${img.src}) at ${width}`);
         assert.ok(img.wAttr&&img.hAttr,`Image missing width/height (${img.src}) at ${width}`);
-        assert.ok(img.src.includes('?v=3.0.0'),`Image version query (${img.src}) at ${width}`);
+        assert.ok(img.src.includes('?v=3.1.0'),`Image version query (${img.src}) at ${width}`);
         assert.equal(img.clipped,false,`Image clipped (${img.src}) at ${width}`);
       }
     }
