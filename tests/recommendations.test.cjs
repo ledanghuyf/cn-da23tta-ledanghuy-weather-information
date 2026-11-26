@@ -152,3 +152,17 @@ test('Tìm khi gõ: tách chữ cấp hành chính, sắp tên khớp và cấp 
   assert.deepEqual(names('vinh lo',[f('Trà Vinh','city','Vĩnh Long'),f('Vĩnh Long','state','')]),['Vĩnh Long|','Trà Vinh|Vĩnh Long'],'gõ một phần, không dấu');
   const p=vn.rankPlaces('sa pa',[f('Sa Pa','city','Lào Cai',22.333,103.843)])[0];assert.equal(p.latitude,22.333);assert.equal(p.longitude,103.843);assert.equal('kind' in p,false);
 });
+
+test('Tìm tới số nhà, đường, ấp: ghép tên nhà không tên, gõ địa chỉ thì địa chỉ lên trước, gõ địa danh thì kèm tối đa 3 địa chỉ',()=>{
+  const vn=context.MayVietnam,F=(name,key,value,extra={})=>({properties:{name,osm_key:key,osm_value:value,countrycode:'VN',state:'Vĩnh Long',...extra},geometry:{coordinates:[106,10]}});
+  const house=F(undefined,'place','house',{housenumber:'123',street:'Đường Nguyễn Trãi',district:'Bến Thành'});
+  assert.equal(vn.rankPlaces('123 nguyễn trãi',[house])[0].name,'123 Đường Nguyễn Trãi');
+  const shop=F('Bon Bon','shop','clothes',{street:'Đường Nguyễn Trãi'});assert.match(vn.rankPlaces('bon bon',[shop])[0].admin1,/^Đường Nguyễn Trãi/);
+  assert.equal(vn.rankPlaces('bến xe',[F('Bến xe','highway','bus_stop')]).length,0,'bỏ trạm xe buýt, lối mòn');
+  const list=[F('Ấp Long Hòa','place','hamlet'),F('Xã Long Hòa','boundary','administrative'),F('Đường Long Hòa','highway','residential')];
+  assert.deepEqual(Array.from(vn.rankPlaces('ấp long hòa',list),p=>p.name).slice(0,1),['Ấp Long Hòa']);
+  assert.equal(vn.rankPlaces('long hòa',list)[0].name,'Xã Long Hòa');
+  const many=[F('Xã Hà','boundary','administrative'),...[1,2,3,4,5].map(i=>F('Quán Hà '+i,'amenity','cafe'))];
+  assert.equal(vn.rankPlaces('hà',many).length,4,'địa danh + tối đa 3 địa chỉ');assert.equal(vn.rankPlaces('số 5 hà',many).length,6);
+  assert.equal(vn.addressQuery('12 Lê Lợi'),true);assert.equal(vn.addressQuery('hẻm 59'),true);assert.equal(vn.addressQuery('Song Lộc'),false);
+});
