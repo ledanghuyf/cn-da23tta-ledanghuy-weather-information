@@ -92,13 +92,21 @@ globalThis.MayVietnam = (() => {
   // dòng phụ: huyện/thị xã/thành phố, tỉnh. Ngoài Việt Nam hoặc thiếu tọa độ → null.
   const LOCAL = ["village", "suburb", "quarter", "town", "city_district", "county", "city", "state"];
   const COMMUNE = /^(Xã|Phường|Thị trấn|Đặc khu) /;
-  function fromOSM(item, reverse = false) {
+  // detail (vị trí đang đứng): tên chi tiết nhất có được — số nhà + đường > ấp/khóm/thôn > đường > xã/phường; dòng phụ: ấp hoặc đường còn lại,
+  // xã/phường, tỉnh. Gợi ý "Gần bạn" (zoom 10) vẫn gọi theo xã/phường.
+  function fromOSM(item, reverse = false, detail = false) {
     const a = item?.address || {}, latitude = Number(item?.lat), longitude = Number(item?.lon);
     if (String(a.country_code || "").toLowerCase() !== "vn" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
     // Định vị: ưu tiên cấp xã/phường/thị trấn/đặc khu (bản đồ hay có thôn/ấp ở cấp thấp hơn, vd "Ấp Lý Lịch" thay cho "Xã Phú Lý").
     const local = LOCAL.map(k => a[k]).filter(Boolean);
     const name = String((reverse ? local.find(v => COMMUNE.test(v)) || local[0] : item.name || String(item.display_name || "").split(",")[0]) || "").trim();
     if (!name) return null;
+    if (reverse && detail) {
+      const hamlet = [a.hamlet, a.neighbourhood, a.quarter, a.village, a.allotments].find(v => v && !COMMUNE.test(v)), road = a.road || a.pedestrian || a.footway;
+      const title = (a.house_number && road ? `${a.house_number} ${road}` : hamlet || road || name).trim();
+      const line = [...new Set([hamlet, road, name, a.city || a.county, a.state].filter(v => v && !title.includes(v)))].join(", ");
+      return { name: title, admin1: line, country: line ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
+    }
     const admin1 = [...new Set(["town", "county", "city", "state"].map(k => a[k]).filter(v => v && v !== name))].join(", ");
     return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
   }

@@ -106,6 +106,13 @@ test('Nominatim: chuẩn hóa viết tắt, đổi kết quả sang địa đi�
   assert.equal(context.MayVietnam.fromOSM(hamlet,true).name,'Xã Phú Lý');assert.equal(context.MayVietnam.fromOSM(hamlet,true).admin1,'Thành phố Đồng Nai');
   const rev={name:'Đường 1',address:{road:'Đường 1',quarter:'Phường 4',city:'Thành phố Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'},lat:10.25,lon:105.97};
   assert.equal(vn.fromOSM(rev,true).name,'Phường 4');assert.equal(vn.fromOSM(rev,true).admin1,'Thành phố Vĩnh Long, Tỉnh Vĩnh Long');
+  // Vị trí đang đứng (detail): chi tiết nhất — số nhà + đường > ấp/khóm > đường > xã/phường; dòng phụ phần còn lại
+  assert.deepEqual([vn.fromOSM(rev,true,true).name,vn.fromOSM(rev,true,true).admin1],['Đường 1','Phường 4, Thành phố Vĩnh Long, Tỉnh Vĩnh Long']);
+  const house={lat:'10.25',lon:'105.97',address:{house_number:'88',road:'Đường Hoàng Thái Hiếu',quarter:'Khóm 3',suburb:'Phường Long Châu',state:'Tỉnh Vĩnh Long',country_code:'vn'}};
+  assert.deepEqual([vn.fromOSM(house,true,true).name,vn.fromOSM(house,true,true).admin1],['88 Đường Hoàng Thái Hiếu','Khóm 3, Phường Long Châu, Tỉnh Vĩnh Long']);
+  assert.deepEqual([vn.fromOSM(hamlet,true,true).name,vn.fromOSM(hamlet,true,true).admin1],['Ấp Lý Lịch','Xã Phú Lý, Thành phố Đồng Nai']);
+  const bare={lat:'9.9',lon:'106.3',address:{suburb:'Xã Song Lộc',state:'Tỉnh Vĩnh Long',country_code:'vn'}};
+  assert.deepEqual([vn.fromOSM(bare,true,true).name,vn.fromOSM(bare,true,true).admin1],['Xã Song Lộc','Tỉnh Vĩnh Long']);
   assert.equal(vn.fromOSM({...rev,address:{county:'Huyện Đầm Dơi',state:'Tỉnh Cà Mau',country_code:'vn'}},true).name,'Huyện Đầm Dơi');
   assert.equal(vn.fromOSM({lat:1,lon:1,address:{country_code:'vn'}},true),null);
   assert.equal(vn.nearest(10.2538,105.9722).name,'Gần Vĩnh Long');assert.equal(vn.nearest(21.03,105.85).name,'Gần Hà Nội');
