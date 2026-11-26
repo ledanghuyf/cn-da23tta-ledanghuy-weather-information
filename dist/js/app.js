@@ -242,14 +242,21 @@ function nominatimJSON(path, params, signal) {
 
 // Chỉ lấy địa danh (nơi, đơn vị hành chính) trong khung Việt Nam, tên tiếng Việt gốc (lang=default, không theo ngôn ngữ trình duyệt);
 // sắp lại và bỏ trùng bằng MayVietnam.rankPlaces. Tên hiển thị đúng như tên trong kết quả.
+// Hai truy vấn song song: địa danh (xã/phường/tỉnh…) và địa chỉ chi tiết (số nhà, đường, hẻm, ấp/thôn, chợ, trường…, không lọc loại).
+// Nguồn địa chỉ lỗi thì vẫn dùng kết quả địa danh. Dữ liệu số nhà/ấp là của OpenStreetMap nên có nơi chưa có.
 async function searchPhoton(query, signal) {
-  const url = new URL(API.photon);
-  url.search = new URLSearchParams([["q", MayVietnam.splitQuery(query).core], ["lang", "default"], ["limit", "15"], ["bbox", "102.1,8.1,109.6,23.5"], ["osm_tag", "place"], ["osm_tag", "boundary:administrative"]]);
-  // Ưu tiên nơi gần người dùng khi nhiều nơi trùng tên (vd. "long châu" ở Vĩnh Long trước Hải Phòng)
-  if (state.here) { url.searchParams.set("lat", state.here.latitude.toFixed(3)); url.searchParams.set("lon", state.here.longitude.toFixed(3)); }
-  const data = await fetchJSON(url, signal, { timeout: 8000 });
-  if (!Array.isArray(data.features)) throw new Error("Danh sách địa điểm trả về không hợp lệ. Vui lòng thử lại.");
-  return MayVietnam.rankPlaces(query, data.features).slice(0, 8);
+  const ask = (q, tags, limit) => {
+    const url = new URL(API.photon);
+    url.search = new URLSearchParams([["q", q], ["lang", "default"], ["limit", String(limit)], ["bbox", "102.1,8.1,109.6,23.5"], ...tags.map(t => ["osm_tag", t])]);
+    // Ưu tiên nơi gần người dùng khi nhiều nơi trùng tên (vd. "long châu" ở Vĩnh Long trước Hải Phòng)
+    if (state.here) { url.searchParams.set("lat", state.here.latitude.toFixed(3)); url.searchParams.set("lon", state.here.longitude.toFixed(3)); }
+    return fetchJSON(url, signal, { timeout: 8000 });
+  };
+  const [places, addresses] = await Promise.allSettled([ask(MayVietnam.splitQuery(query).core, ["place", "boundary:administrative"], 15), ask(MayVietnam.expand(query), [], 10)]);
+  if (places.status === "rejected" && addresses.status === "rejected") throw places.reason;
+  const features = [places, addresses].flatMap(r => r.status === "fulfilled" && Array.isArray(r.value?.features) ? r.value.features : []);
+  if (!features.length && places.status === "fulfilled" && !Array.isArray(places.value?.features)) throw new Error("Danh sách địa điểm trả về không hợp lệ. Vui lòng thử lại.");
+  return MayVietnam.rankPlaces(query, features).slice(0, 10);
 }
 
 // Tên xã/phường cho tọa độ định vị (giữ tọa độ GPS gốc). Không tra được → "Gần <tỉnh lỵ>"; không bao giờ hiện tọa độ thô.

@@ -140,12 +140,13 @@ async function main(){
     }
   });
   await test('04d Photon: gõ là có kết quả (không cần Enter), "X. đông hải" gửi "đông hải" và ưu tiên tên có "Xã", bỏ nơi ngoài Việt Nam và bản trùng; chọn thì hiện đúng tên',async()=>{
-    let asked;const pf=(name,state,lat,lon,cc='VN',extra={})=>({type:'Feature',geometry:{type:'Point',coordinates:[lon,lat]},properties:{name,state,countrycode:cc,osm_key:'boundary',osm_value:'administrative',...extra}});
-    photon=r=>{asked=new URL(r.request().url());return json(r,{features:[pf('Xã Đông Hải','Cà Mau',9.179,105.532),pf('Xã Đông Hải','Vĩnh Long',9.565,106.45),pf('Xã Đông Hải','Vĩnh Long',9.565,106.45),pf('Ban Dong Hai','Savannakhet',16.5,104.7,'LA'),pf('Quảng trường Đông Hải','Cà Mau',9.18,105.53,'VN',{osm_value:'square'})]});};
+    let asked,addrAsked;const pf=(name,state,lat,lon,cc='VN',extra={})=>({type:'Feature',geometry:{type:'Point',coordinates:[lon,lat]},properties:{name,state,countrycode:cc,osm_key:'boundary',osm_value:'administrative',...extra}});
+    photon=r=>{const u=new URL(r.request().url());if(u.searchParams.getAll('osm_tag').length)asked=u;else addrAsked=u;return json(r,{features:[pf('Xã Đông Hải','Cà Mau',9.179,105.532),pf('Xã Đông Hải','Vĩnh Long',9.565,106.45),pf('Xã Đông Hải','Vĩnh Long',9.565,106.45),pf('Ban Dong Hai','Savannakhet',16.5,104.7,'LA'),pf('Quảng trường Đông Hải','Cà Mau',9.18,105.53,'VN',{osm_value:'square'})]});};
     const sent=page.waitForRequest(/photon.komoot.io/,{timeout:5000}); // chỉ gõ, không bấm Enter
     await page.locator('#location-input').fill('X. đông hải');await sent;
     await page.waitForFunction(()=>!document.getElementById('search-form').hasAttribute('aria-busy'));
     assert.equal(asked.searchParams.get('q'),'đông hải');assert.equal(asked.searchParams.get('lang'),'default');assert.deepEqual(asked.searchParams.getAll('osm_tag'),['place','boundary:administrative']);
+    assert.equal(addrAsked.searchParams.get('q'),'Xã đông hải','truy vấn địa chỉ (số nhà, đường, ấp) gửi nguyên câu, không lọc loại');
     assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Xã Đông Hải','Xã Đông Hải']);
     assert.deepEqual(await page.locator('.result-region').allInnerTexts(),['Cà Mau','Vĩnh Long']);
     let lat;forecast=r=>{lat=new URL(r.request().url()).searchParams.get('latitude');return json(r,fixture);};
