@@ -39,11 +39,10 @@
     document.getElementById('place-name').focus({ preventScroll: true });
   }).observe(document.getElementById('weather-content'), { attributes: true, attributeFilter: ['aria-busy'] });
   const date = document.getElementById('weather-date');
-  const prev = document.getElementById('date-prev'), next = document.getElementById('date-next'), now = document.getElementById('date-now');
+  const prev = document.getElementById('date-prev'), next = document.getElementById('date-next'); // về hôm nay: chọn "Hôm nay" trong ô ngày hoặc bấm ‹
   function updateDays() {
     prev.disabled = date.disabled || date.selectedIndex <= 0;
     next.disabled = date.disabled || date.selectedIndex < 0 || date.selectedIndex >= date.options.length - 1;
-    now.disabled = date.disabled || !date.value;
   }
   function move(step) {
     if (date.disabled) return;
@@ -53,7 +52,6 @@
   }
   prev.addEventListener('click', () => move(-1));
   next.addEventListener('click', () => move(1));
-  now.addEventListener('click', () => { date.value = ''; date.dispatchEvent(new Event('change', {bubbles:true})); });
   date.addEventListener('change', updateDays);
   new MutationObserver(updateDays).observe(date, {childList:true, attributes:true, attributeFilter:['disabled']});
   updateDays();
