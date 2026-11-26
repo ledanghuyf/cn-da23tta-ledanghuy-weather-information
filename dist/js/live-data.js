@@ -47,6 +47,7 @@ if (typeof document !== "undefined") (() => {
   function onLoaded(location) {
     busy = false; record = {location:{...location}};
     void loadAir(location);
+    void window.MayNews?.load(location);
   }
   function onError() { busy = false; }
   async function loadAir(location) {

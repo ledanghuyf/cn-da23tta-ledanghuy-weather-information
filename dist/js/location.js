@@ -29,6 +29,22 @@
     $("weather-content").setAttribute("aria-busy", "false");
     retry.hidden = false;
   }
+  // Lần đầu thiết bị hay trả vị trí thô (theo Wi-Fi/IP, sai số hàng trăm mét đến vài km) rồi mới bắt được GPS: nếu sai số > 100 m,
+  // theo dõi thêm tối đa 6 giây và lấy kết quả chính xác nhất (dừng sớm khi ≤ 50 m) để gọi đúng tên xã/phường.
+  function refine(first) {
+    const acc = first?.coords?.accuracy, geo = navigator.geolocation;
+    if (!(acc > 100) || typeof geo?.watchPosition !== "function") return Promise.resolve(first);
+    setStatus("weather-status", "Đang tinh chỉnh vị trí cho chính xác…");
+    return new Promise(done => {
+      let best = first, id = null;
+      const finish = () => { clearTimeout(stop); if (id !== null) geo.clearWatch(id); done(best); };
+      const stop = setTimeout(finish, 6000);
+      id = geo.watchPosition(p => {
+        if (Number.isFinite(p?.coords?.accuracy) && p.coords.accuracy < best.coords.accuracy) best = p;
+        if (best.coords.accuracy <= 50) finish();
+      }, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 6000 });
+    });
+  }
   function locate() {
     const token = ++serial;
     retry.hidden = true; lockSearch(true); delete $("weather-content").dataset.locate;
@@ -46,6 +62,8 @@
     const onPosition = async position => {
       if (token !== serial) return;
       clearTimeout(timer);
+      position = await refine(position);
+      if (token !== serial) return;
       const { latitude, longitude } = position?.coords || {};
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return fail("invalid");
       if (!MayVietnam.contains(latitude, longitude)) return fail("outside");

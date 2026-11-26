@@ -4,7 +4,7 @@
   "private": true,
   "description": "Ứng dụng tra cứu thời tiết và bộ kiểm thử trình duyệt",
   "scripts": {
-    "test": "node --test tests/recommendations.test.cjs tests/live-data.test.cjs tests/launch.test.cjs && node tests/browser.cjs && node tests/live-browser.cjs",
+    "test": "node --test tests/recommendations.test.cjs tests/live-data.test.cjs tests/launch.test.cjs tests/news.test.cjs && node tests/browser.cjs && node tests/live-browser.cjs",
     "test:logic": "node --test tests/recommendations.test.cjs tests/live-data.test.cjs",
     "test:browser": "node tests/browser.cjs",
     "start": "node scripts/serve.cjs",
