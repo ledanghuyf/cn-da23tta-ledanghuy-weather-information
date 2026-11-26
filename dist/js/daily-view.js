@@ -37,7 +37,7 @@
     $("daily-hilo").replaceChildren(...highLowNodes(daily.temperature_2m_max[index], daily.temperature_2m_min[index]));
     // Tỉ lệ nắng của cả ngày = thời gian có nắng / độ dài ban ngày.
     const sun = MayTheme.ratio(daily.sunshine_duration?.[index], daily.daylight_duration?.[index]);
-    $("daily-condition").textContent = describeWeather(daily.weather_code[index], 1, sun).label;
+    $("daily-condition").textContent = describeWeather(daily.weather_code[index], 1, sun, data.current?.is_day === 0).label;
     $("daily-icon").replaceChildren(weatherGraphic(daily.weather_code[index], 1, sun));
     // Nền trời theo thời tiết của ngày đó nhưng sáng/tối theo giờ hiện tại ở địa điểm (xem buổi tối thì trời tối).
     MayTheme.apply({ weather_code: daily.weather_code[index], is_day: 1, sunshine_duration: daily.sunshine_duration?.[index], interval: daily.daylight_duration?.[index] }, data.current?.is_day === 0);

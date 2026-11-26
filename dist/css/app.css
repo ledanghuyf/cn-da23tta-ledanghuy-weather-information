@@ -935,7 +935,7 @@ body[data-view="daily"] #outfit-card { display: none; } /* gợi ý theo thời 
 .overview-actions { top: 0; right: 0; }
 .icon-button { background: rgba(255, 255, 255, .14); border-color: transparent; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .hero-card .current-main { margin-top: 0; }
-.hero-card .location-heading h2 { font-size: clamp(32px, 4vw, 40px); font-weight: 400; letter-spacing: 0; }
+.hero-card .location-heading h2, #daily-place { font-size: clamp(32px, 4vw, 40px); font-weight: 400; letter-spacing: 0; } /* cùng cỡ ở mọi màn */
 .hero-card .place-line { font-size: 13px; opacity: .85; }
 .hero-card .temperature { margin: 0 0 0 .12em; font-size: clamp(96px, 12vw, 128px); font-weight: 200; letter-spacing: -2px; }
 .hero-card .degree { margin: 0; font-size: 1em; font-weight: 200; }

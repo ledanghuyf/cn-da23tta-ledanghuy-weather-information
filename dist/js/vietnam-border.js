@@ -92,6 +92,12 @@ globalThis.MayVietnam = (() => {
   // dòng phụ: huyện/thị xã/thành phố, tỉnh. Ngoài Việt Nam hoặc thiếu tọa độ → null.
   const LOCAL = ["village", "suburb", "quarter", "town", "city_district", "county", "city", "state"];
   const COMMUNE = /^(Xã|Phường|Thị trấn|Đặc khu) /;
+  // Chính quyền 2 cấp từ 1/7/2025: không còn huyện/quận/thị xã/thành phố thuộc tỉnh. Dữ liệu bản đồ còn giữ các cấp này (vd "Huyện Đầm Dơi",
+  // "Thành phố Vĩnh Long") nên bỏ đi; chỉ giữ tỉnh/thành phố trực thuộc trung ương.
+  // cấp tỉnh: state; thiếu state thì "Thành phố …" đứng ở vị trí cấp tỉnh (thành phố trực thuộc TW, vd Hồ Chí Minh, Đồng Nai)
+  const provinceOf = (state, ...cities) => String(state || cities.find(c => /^(Thành phố |Hà Nội$|Hồ Chí Minh$|Hải Phòng$|Đà Nẵng$|Cần Thơ$|Huế$)/.test(String(c || "").trim())) || "").trim();
+  // Ấp/khóm/thôn… phải có tiền tố: tên trơn trong dữ liệu bản đồ thường là xã/làng cũ đã sáp nhập (vd "Cà Dy" nay thuộc Xã Bến Giằng).
+  const HAMLET = /^(Ấp|Khóm|Thôn|Bản|Xóm|Tổ|Khu phố|Khu|Buôn|Plei|Làng|Sóc|Phum|Đội|Cụm|Tổ dân phố) /;
   // detail (vị trí đang đứng): tên chi tiết nhất có được — số nhà + đường > ấp/khóm/thôn > đường > xã/phường; dòng phụ: ấp hoặc đường còn lại,
   // xã/phường, tỉnh. Gợi ý "Gần bạn" (zoom 10) vẫn gọi theo xã/phường.
   function fromOSM(item, reverse = false, detail = false) {
@@ -102,12 +108,13 @@ globalThis.MayVietnam = (() => {
     const name = String((reverse ? local.find(v => COMMUNE.test(v)) || local[0] : item.name || String(item.display_name || "").split(",")[0]) || "").trim();
     if (!name) return null;
     if (reverse && detail) {
-      const hamlet = [a.hamlet, a.neighbourhood, a.quarter, a.village, a.allotments].find(v => v && !COMMUNE.test(v)), road = a.road || a.pedestrian || a.footway;
+      const hamlet = [a.hamlet, a.neighbourhood, a.quarter, a.village, a.allotments].find(v => v && HAMLET.test(v)), road = a.road || a.pedestrian || a.footway;
       const title = (a.house_number && road ? `${a.house_number} ${road}` : hamlet || road || name).trim();
-      const line = [...new Set([hamlet, road, name, a.city || a.county, a.state].filter(v => v && !title.includes(v)))].join(", ");
+      const line = [...new Set([hamlet, road, name, provinceOf(a.state, a.city)].filter(v => v && !title.includes(v)))].join(", ");
       return { name: title, admin1: line, country: line ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
     }
-    const admin1 = [...new Set(["town", "county", "city", "state"].map(k => a[k]).filter(v => v && v !== name))].join(", ");
+    const commune = ["town", "suburb", "village", "city"].map(k => a[k]).find(v => v && COMMUNE.test(v) && v !== name);
+    const admin1 = [...new Set([commune, provinceOf(a.state, a.city)].filter(v => v && v !== name))].join(", ");
     return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
   }
   // Tìm khi gõ (Photon): tách chữ chỉ cấp hành chính ở đầu ("xã", "phường"…) vì chúng làm Photon xếp lệch kết quả,
@@ -132,7 +139,9 @@ globalThis.MayVietnam = (() => {
     const raw = String(p.name || "").trim(), name = (!raw || /^\d[\w/-]*$/.test(raw)) && street ? `${number || raw} ${street}`.trim() : raw;
     if (p.countrycode !== "VN" || !name || p.osm_value === "square" || NOISE.has(p.osm_value) || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
     const place = !p.osm_key || p.osm_key === "place" || p.osm_key === "boundary"; // không rõ loại: coi là địa danh
-    const admin1 = [...new Set([place || name.includes(street) ? "" : street, p.district, p.city, p.county, p.state].map(v => String(v || "").trim()).filter(v => v && v !== name))].join(", ");
+    // giữ khu vực nhỏ (district: khu phố/phường) và tên có tiền tố xã/phường; bỏ huyện/thị xã cũ
+    const local = [p.district, ...[p.city, p.county].filter(v => COMMUNE.test(String(v || "")))];
+    const admin1 = [...new Set([place || name.includes(street) ? "" : street, ...local, provinceOf(p.state, p.city)].map(v => String(v || "").trim()).filter(v => v && v !== name))].join(", ");
     return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude, kind: p.osm_value, addr: place ? 0 : 1 };
   }
   function rankPlaces(query, features) {
@@ -146,5 +155,5 @@ globalThis.MayVietnam = (() => {
       .filter((r, _, all) => wantAddress || !r.p.addr || all.filter(o => o.p.addr).indexOf(r) < 3) // tìm địa danh: kèm tối đa 3 địa chỉ
       .map(({ p }) => { const { kind, addr, ...place } = p; return place; });
   }
-  return { contains, province, nearest, expand, fromOSM, splitQuery, rankPlaces, addressQuery };
+  return { contains, province, nearest, expand, fromOSM, splitQuery, rankPlaces, addressQuery, HAMLET };
 })();

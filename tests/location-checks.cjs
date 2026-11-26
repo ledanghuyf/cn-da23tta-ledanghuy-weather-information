@@ -60,7 +60,7 @@ module.exports=async({open,test,baseFixture,setForecast,json,evidence})=>{
     let asked;
     let p=await open({init:geo,arg:{coords:VL},before:p=>p.route('https://nominatim.openstreetmap.org/**',r=>{asked=new URL(r.request().url());return json(r,{lat:'10.2531',lon:'105.9721',name:'Đường Phạm Thái Bường',address:{road:'Đường Phạm Thái Bường',quarter:'Phường 4',city:'Thành phố Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'}});})});
     await idle(p);assert.equal(asked.pathname,'/reverse');assert.equal(asked.searchParams.get('zoom'),'18');assert.equal(asked.searchParams.get('accept-language'),'vi');
-    assert.equal(await p.locator('#place-name').innerText(),'Đường Phạm Thái Bường','vị trí đang đứng hiện chi tiết tới đường');assert.equal(await p.locator('#place-region').innerText(),'Phường 4, Thành phố Vĩnh Long, Tỉnh Vĩnh Long');await p.close();
+    assert.equal(await p.locator('#place-name').innerText(),'Đường Phạm Thái Bường','vị trí đang đứng hiện chi tiết tới đường');assert.equal(await p.locator('#place-region').innerText(),'Phường 4, Tỉnh Vĩnh Long');await p.close();
     let tries=0;p=await open({init:geo,arg:{coords:VL},before:p=>p.route('https://nominatim.openstreetmap.org/**',r=>{tries++;return r.abort();})});
     await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Gần Vĩnh Long');assert.doesNotMatch(await p.locator('#place-region').innerText(),/\d/);
     assert.equal(tries,2,'lỗi thì thử lại một lần rồi mới dùng tên dự phòng');await p.close();
