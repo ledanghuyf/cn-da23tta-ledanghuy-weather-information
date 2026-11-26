@@ -545,10 +545,6 @@ input[type="search"], input[type="text"], select { width: 100%; min-height: 44px
 .page-header { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 12px; }
 .header-meta { display: flex; align-items: center; gap: 8px; flex: 0 1 420px; min-width: 0; }
 .header-meta .day-navigation { flex: 1; min-width: 0; }
-.date-toolbar { order: 2; flex: none; font-size: 13px; }
-#date-now { min-height: 44px; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 12px; background: rgba(6, 18, 36, .34); font-weight: 600; }
-#date-now:disabled { display: none; }
-.date-toolbar:has(> #date-now:disabled) { margin-left: -8px; } /* nút ẩn: bù khoảng gap để thanh ngày chạm đủ lề phải */
 .day-navigation { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; }
 .day-navigation > button { min-height: 44px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 12px; background: rgba(6, 18, 36, .34); font-size: 24px; line-height: 1; }
 .day-navigation > button:disabled { opacity: .45; }
@@ -797,9 +793,6 @@ dd { font-size: 15px; font-weight: 650; }
   /* Thanh ngày luôn một hàng riêng; nút "Về hôm nay" (khi xem ngày khác) xuống hàng dưới, không bóp ô chọn ngày. */
   .header-meta { flex: 1 1 100%; flex-wrap: wrap; }
   .header-meta .day-navigation { flex-basis: 100%; }
-  .date-toolbar { flex: 1 1 100%; }
-  #date-now { width: 100%; }
-  .date-toolbar:has(> #date-now:disabled) { margin: -8px 0 0; } /* nút ẩn: bù khoảng cách hàng thay vì khoảng cách cột */
   /* 5 mục chia đều, vừa một hàng 320–760 px thay vì bị cắt "So s…". */
   .weather-tabs { top: 8px; width: 100%; }
   .weather-tabs a { flex: 1 1 auto; padding: 8px 4px; font-size: 12.5px; text-align: center; }
@@ -860,11 +853,10 @@ dd { font-size: 15px; font-weight: 650; }
 .date-badge::after { content: ""; position: absolute; top: 50%; right: 14px; width: 7px; height: 7px; margin-top: -6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); pointer-events: none; }
 .date-badge select { flex: 1 0 auto; width: auto; min-width: max-content; padding-right: 32px; white-space: nowrap; -webkit-appearance: none; appearance: none; cursor: pointer; }
 .day-navigation { grid-template-columns: 44px minmax(max-content, 1fr) 44px; }
-#date-now, .weather-tabs a, .day-navigation > button { white-space: nowrap; }
+.weather-tabs a, .day-navigation > button { white-space: nowrap; }
 @media (max-width: 760px) {
   /* Hàng 1: cụm chọn ngày + "Về hôm nay" (đủ chỗ thì chung hàng, thiếu chỗ thì nút xuống ngay dưới); hàng 2: 3 mục. */
   .header-meta .day-navigation { flex: 1 1 auto; }
-  .date-toolbar { flex: 1 0 auto; }
 }
 @media (max-width: 359px) {
   .day-navigation { grid-template-columns: 40px minmax(max-content, 1fr) 40px; }
@@ -1189,12 +1181,32 @@ body[data-light="dawn"] { --warm-a: #ffe0e6; --warm-b: #ffb3c0; }
 }
 @media (pointer: coarse) and (max-width: 760px) { .weather-tabs a { min-height: 36px; } } /* điện thoại cảm ứng: 36px vẫn dễ bấm (chuẩn WCAG 2.5.8 ≥ 24px), dải mục gọn hơn */
 @media (max-width: 760px) {
-  /* đang xem hôm nay (nút "Về hôm nay" ẩn): khối chứa nút không chiếm chỗ → thanh ngày rộng bằng dải mục; nhãn ô chọn ngày vẫn còn cho trình đọc màn hình */
-  .header-meta .date-toolbar:has(> #date-now:disabled) { position: absolute; }
   .control-bar .page-header, .page-header { margin-bottom: 6px; }
   .day-navigation { margin-bottom: 0; }
 }
+
+/* ---------- Điện thoại: gọn nhất có thể ----------
+   Thanh chọn địa điểm thấp hơn (ẩn dòng mô tả), nút cập nhật/hiệu ứng nhỏ, ô chỉ số không còn vuông (chỉ cao vừa nội dung),
+   thẻ gợi ý và chi tiết theo giờ gọn hơn, bỏ dòng hướng dẫn ở dự báo theo giờ; khoảng cách giữa các khối nhỏ lại. */
 @media (max-width: 760px) {
-  .header-meta .date-toolbar { display: flex; justify-content: center; margin-top: 6px; }
-  #date-now { width: auto; min-height: 32px; padding: 3px 16px; border-radius: 999px; font-size: 13px; } /* xem ngày khác: nút "Về hôm nay" nhỏ gọn, không chiếm cả hàng */
+  .location-drawer > summary { min-height: 50px; padding-top: 6px; padding-bottom: 6px; }
+  .drawer-hint { display: none; }
+  .brand { height: 50px; }
+  .hero-card { padding-top: 42px; }
+  .overview-actions .icon-button, .overview-actions button { width: 36px; height: 36px; min-height: 36px; }
+  #weather-view > * + * { margin-top: 0; }
+  .tiles-group .metric, .tiles-group .extra-metric, .tiles-group .sun-card { aspect-ratio: auto; min-height: 112px; padding: 10px 12px; }
+  .tiles-group .extra-value { font-size: 24px; }
+  .outfit-card.glass-card { padding: 14px; }
+  .outfit-title { margin-bottom: 6px; }
+  .outfit-summary strong { font-size: 20px; }
+  .outfit-head { gap: 8px; margin-bottom: 10px; }
+  .outfit-list { gap: 8px; }
+  .outfit-line { gap: 10px; padding: 10px 12px; }
+  .outfit-line > .icon { width: 16px; height: 16px; padding: 7px; border-radius: 11px; }
+  .outfit-label { margin-bottom: 2px; font-size: 11px; }
+  .outfit-line p { font-size: 14px; line-height: 1.45; }
+  #hourly-section .dashboard-footnote { display: none; }
+  .hourly-detail { padding: 10px 12px; }
+  .hour-detail-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
 }
