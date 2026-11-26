@@ -131,7 +131,8 @@ const airBand = v => [[50, "Tốt"], [100, "Trung bình"], [150, "Kém với nh�
       const e = expect(d.weather_code[i], 1, ratio(d.sunshine_duration[i], d.daylight_duration[i])), tag = `Xem ngày ${d.time[i].slice(8)}/${d.time[i].slice(5, 7)}`;
       await eq("#daily-high", `${r0(d.temperature_2m_max[i])}°`, `${tag} nhiệt độ chính`);
       await eq("#daily-hilo [aria-hidden]", `C:${r0(d.temperature_2m_max[i])}°  T:${r0(d.temperature_2m_min[i])}°`, `${tag} C/T`);
-      await eq("#daily-condition", e.label, `${tag} tình trạng`);
+      const nightWord = { "Nhiều nắng": "Trời quang", "Nắng xen mây": "Ít mây" }; // xem ngày khác lúc trời tối: không nói "nắng" dưới nền đêm
+      await eq("#daily-condition", c.is_day === 0 ? nightWord[e.label] || e.label : e.label, `${tag} tình trạng`);
       await eq("#daily-icon use", `#${e.symbol}`, `${tag} biểu tượng`, "href");
       ok(await page.locator("body").getAttribute("data-weather") === e.theme, `${tag} nền trời`, await page.locator("body").getAttribute("data-weather"), e.theme);
       await eq('[data-metric="precipitation_probability_max"] .daily-value', `${f(d.precipitation_probability_max[i])} %`, `${tag} xác suất mưa`);
