@@ -388,8 +388,6 @@ body[data-weather="storm"] .sky-rain::after { animation-duration: .3s; backgroun
 /* Mưa vẽ bằng giọt nước trên canvas: tắt hẳn lớp vệt thẳng (đứng sau các quy tắc mưa to, mưa phùn, dông để thắng) */
 body:is([data-weather="rain"], [data-weather="storm"]) .sky-rain { opacity: 0; }
 /* Hiệu ứng động tắt: canvas dừng, giữ lớp mưa tĩnh để vẫn thấy trời mưa */
-html[data-motion="off"] body:is([data-weather="rain"], [data-weather="storm"]) .sky-rain { opacity: .5; }
-@media (prefers-reduced-motion: reduce) { html:not([data-motion="on"]) body:is([data-weather="rain"], [data-weather="storm"]) .sky-rain { opacity: .5; } }
 /* Giông: tia chớp rẽ nhánh (SVG có quầng) lóe lên kèm cả bầu trời sáng bừng, rồi nháy lại một lần trước khi tắt.
    Hai tia ở hai phía, chu kỳ 9 s và 18 s lệch nhau 4,5 s nên không bao giờ trùng lúc: tối đa 2 lần nháy mỗi giây
    (dưới ngưỡng 3 lần/giây — an toàn cho người nhạy cảm ánh sáng nhấp nháy). Tắt hiệu ứng thì không chớp. */
@@ -938,7 +936,6 @@ body[data-view="daily"] #outfit-card { display: none; } /* gợi ý theo thời 
 .hero-card .high-low { font-size: 20px; font-weight: 500; }
 .hero-card .current-bottom { margin-top: 20px; opacity: .8; } /* ngay dưới "C:31° T:26°": tách vừa đủ thành dòng chú thích */
 @media (max-width: 760px) { .hero-card .current-bottom { margin-top: 16px; } }
-@media (max-width: 760px) { .hero-card { padding-top: 52px; } } /* chừa hàng nút ở góc phải */
 
 /* Thẻ kính mờ chung */
 .glass-card { border-radius: 18px; background: rgba(10, 24, 48, .28); border-color: rgba(255, 255, 255, .12); }
@@ -1033,15 +1030,6 @@ body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) 
   .weather-tabs a, .group-tabs button, .view-switch button, .hour-modes button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
 }
 
-/* ---------- Giảm chuyển động ----------
-   Mặc định theo cài đặt "giảm chuyển động" của máy (Windows: Animation effects). Nút "Hiệu ứng" ghi
-   html[data-motion="on"|"off"] khi người xem tự chọn, ghi đè cài đặt của máy (usability.js). */
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-motion="on"]) *, html:not([data-motion="on"]) *::before, html:not([data-motion="on"]) *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-}
-html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-.motion-toggle[aria-pressed="false"] { opacity: .8; }
-.motion-toggle[aria-pressed="false"] > .icon { opacity: .6; }
 
 /* ---------- 10 kiểu trời (đồng bộ bản Figma "Kiểu trời 1…10") ----------
    Mọi kiểu trời dùng chung 4 tầng mây ảnh thật (assets/clouds: mây trắng nền trong suốt, mép trái/phải nối liền): xa = mây ti,
@@ -1161,12 +1149,8 @@ body[data-light="dawn"] { --warm-a: #ffe0e6; --warm-b: #ffb3c0; }
 /* ---------- Đồng bộ mây giữa máy tính và điện thoại ----------
    Điện thoại: ô ảnh mây nhỏ lại (~1,6 bề ngang màn hình thay vì 2,6) cho cùng tỉ lệ với máy tính (~1,1) → đám mây vừa mắt và thấy
    trôi rõ (tốc độ tương đối với màn hình gần bằng máy tính).
-   Máy bật "Giảm chuyển động" mà người dùng chưa tự tắt hiệu ứng: mây vẫn trôi rất chậm, chỉ trôi đều (không dạt, không phồng) —
-   chuyển động nền êm; bấm nút tắt hiệu ứng (data-motion="off") thì đứng yên hẳn. */
+   Hiệu ứng luôn bật trên mọi thiết bị (không còn nút tắt). */
 @media (max-width: 760px) { .cl { --tile: max(160vw, 72vh); } }
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-motion="off"]) .sky .cl { animation: cl-flow calc(var(--t) * 2 / var(--cl-speed, 1)) linear infinite !important; animation-direction: var(--drift-dir, normal) !important; }
-}
 /* Mây dạt theo gió (tới ~42px) và hơi nghiêng: nới mỗi tầng ra hai bên 80px để mép không bao giờ lộ vào màn hình (đo được hở tới 40px). */
 .cl { left: -80px; width: calc(100vw + var(--tile) + 160px); }
 
@@ -1192,8 +1176,6 @@ body[data-light="dawn"] { --warm-a: #ffe0e6; --warm-b: #ffb3c0; }
   .location-drawer > summary { min-height: 50px; padding-top: 6px; padding-bottom: 6px; }
   .drawer-hint { display: none; }
   .brand { height: 50px; }
-  .hero-card { padding-top: 42px; }
-  .overview-actions .icon-button, .overview-actions button { width: 36px; height: 36px; min-height: 36px; }
   #weather-view > * + * { margin-top: 0; }
   .tiles-group .metric, .tiles-group .extra-metric, .tiles-group .sun-card { aspect-ratio: auto; min-height: 112px; padding: 10px 12px; }
   .tiles-group .extra-value { font-size: 24px; }
@@ -1210,3 +1192,4 @@ body[data-light="dawn"] { --warm-a: #ffe0e6; --warm-b: #ffb3c0; }
   .hourly-detail { padding: 10px 12px; }
   .hour-detail-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
 }
+@media (max-width: 760px) { .sky-moon { top: 176px; left: auto; right: 12px; width: 48px; height: 48px; } } /* không còn hàng nút: trăng ở khoảng trống bên phải, ngang tên nơi */

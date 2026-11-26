@@ -75,17 +75,20 @@ async function fetchColumn(column, fetcher) {
 async function getNews(region, fetcher = fetch, now = Date.now()) {
   const columns = REGIONS[region] ? region : "nam", hit = cache.get(columns);
   if (hit && now - hit.at < TTL) return hit.data;
-  const raw = await Promise.all(REGIONS[columns].map(c => fetchColumn(c, fetcher).catch(() => null)));
+  // Google đôi khi chậm/từ chối một truy vấn: thử lại 1 lần trước khi coi cột đó là lỗi
+  const raw = await Promise.all(REGIONS[columns].map(c => fetchColumn(c, fetcher).catch(() => fetchColumn(c, fetcher)).catch(() => null)));
   if (raw.every(r => r === null)) throw new Error("Chưa lấy được tin từ Google News.");
   const seen = new Set();
-  const data = { region: columns, updated: new Date(now).toISOString(), columns: REGIONS[columns].map((c, i) => ({ title: c.title, items: raw[i] ? pick(raw[i], c, seen, now) : [] })) };
-  cache.set(columns, { at: now, data });
+  const data = { region: columns, updated: new Date(now).toISOString(), columns: REGIONS[columns].map((c, i) => ({ title: c.title, items: raw[i] ? pick(raw[i], c, seen, now) : [], ...(raw[i] ? {} : { failed: true }) })) };
+  // có cột lỗi: chỉ giữ 1 phút để lần sau lấy lại, không để cột trống suốt 15 phút
+  cache.set(columns, { at: data.columns.some(c => c.failed) ? now - TTL + 60000 : now, data });
   return data;
 }
 async function handler(event) {
   try {
     const data = await getNews(event?.queryStringParameters?.region);
-    return { statusCode: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300, s-maxage=900" }, body: JSON.stringify(data) };
+    const partial = data.columns.some(c => c.failed);
+    return { statusCode: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": partial ? "public, max-age=30, s-maxage=60" : "public, max-age=300, s-maxage=900" }, body: JSON.stringify(data) };
   } catch (error) {
     return { statusCode: 502, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify({ error: error.message }) };
   }

@@ -68,14 +68,14 @@ const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); c
   check('Hết lỗi, tìm lại: có kết quả', (await page.locator('.result-button').count()) > 0, await text('#search-status'));
 
   // --- Cập nhật thời tiết khi lỗi ---
-  await page.mouse.click(5, 880); // bấm ra ngoài để đóng danh sách kết quả tìm (đang che nút Cập nhật ở góc thẻ chính)
+  await page.mouse.click(5, 880); // bấm ra ngoài để đóng danh sách kết quả tìm
   for (const [f, re, label] of [['offline', /Không kết nối được|Internet/, 'mất mạng'], [500, /chưa phản hồi thành công/, 'lỗi 500'], [429, /giới hạn/, 'lỗi 429'], ['badjson', /định dạng/, 'JSON hỏng'], ['html', /định dạng/, 'trả về trang HTML'], ['empty', /chưa đầy đủ|không hợp lệ/, 'dữ liệu rỗng'], ['nocurrent', /chưa đầy đủ|không hợp lệ/, 'thiếu dữ liệu hiện tại'], ['badunit', /chưa đầy đủ|không hợp lệ/, 'sai đơn vị (°F)'], ['slow', /quá nhiều thời gian/, 'chậm >15 giây']]) {
-    fault.wx = f; const t1 = Date.now(); await page.click('#refresh-button'); await idle();
+    fault.wx = f; const t1 = Date.now(); await page.evaluate(() => { void loadWeather(state.location); }); await idle();
     const st = await text('#weather-status');
     check(`Cập nhật khi ${label}: thông báo rõ ràng`, re.test(st), st);
     check(`Cập nhật khi ${label}: báo đang giữ dữ liệu cũ`, /Đang giữ thông tin đã tải/.test(st), st);
     check(`Cập nhật khi ${label}: số liệu cũ không bị thay sai`, await text('#place-name') === placeBefore && await text('#temperature') === tempBefore, `${await text('#place-name')} ${await text('#temperature')}`);
-    check(`Cập nhật khi ${label}: có nút Thử tải lại, nút Cập nhật bấm lại được`, await visible('#retry-button') && await enabled('#refresh-button'));
+    check(`Cập nhật khi ${label}: có nút Thử tải lại`, await visible('#retry-button'));
     if (f === 'slow') check('Cập nhật khi chậm: tự dừng sau khoảng 15 giây', Date.now() - t1 < 17500, `${Date.now() - t1} ms`);
   }
   fault.wx = null; await page.click('#retry-button'); await idle();
@@ -98,7 +98,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); c
   await page.unroute(/api\.open-meteo\.com\/v1\/forecast/); await page.route(/api\.open-meteo\.com\/v1\/forecast/, apply('wx'));
 
   // --- Chất lượng không khí lỗi riêng ---
-  fault.air = 500; await page.click('#refresh-button'); await idle();
+  fault.air = 500; await page.evaluate(() => { void loadWeather(state.location); }); await idle();
   await page.waitForFunction(() => document.querySelector('#air-section').getAttribute('aria-busy') === 'false', null, { timeout: 30000 });
   check('Không khí lỗi: thời tiết vẫn hiển thị bình thường', /Đã cập nhật/.test(await text('#weather-status')), await text('#weather-status'));
   check('Không khí lỗi: báo rõ và có nút thử lại riêng', /Chưa tải được chất lượng không khí/.test(await text('#air-status')) && await page.locator('#air-retry').isVisible(), await text('#air-status'));

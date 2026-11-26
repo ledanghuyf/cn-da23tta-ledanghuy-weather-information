@@ -62,7 +62,7 @@ const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http:
   await page.locator('#hourly-chart').screenshot({path:path.join(out,'mobile-hourly-chart.png')});
   await page.setViewportSize({width:390,height:844});
   await fitsChart('#hourly-chart');
-  await page.locator('#refresh-button').click();
+  await page.evaluate(()=>{void loadWeather(state.location);});
   await page.waitForFunction(()=>document.querySelector('#weather-content').getAttribute('aria-busy')==='false');
   for(const id of ['#hourly-section','#forecast-section','#details-section'])assert.equal(await page.locator(id).isVisible(),true,'sau cập nhật '+id);
   if(!await page.locator('#location-drawer').evaluate(el=>el.open))await page.locator('#location-drawer>summary').click();

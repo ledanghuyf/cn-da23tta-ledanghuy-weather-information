@@ -177,7 +177,7 @@ async function main(){
   });
   await test('08 HTTP 500, JSON hỏng và JSON null',async()=>{
     for(const handler of [r=>json(r,{},500),r=>r.fulfill({body:'{broken',contentType:'application/json'}),r=>json(r,null)]){
-      forecast=handler;await page.locator('#refresh-button').click();await ready();assert.equal(await page.locator('#weather-status').getAttribute('data-kind'),'error');
+      forecast=handler;await page.evaluate(()=>{void loadWeather(state.location);});await ready();assert.equal(await page.locator('#weather-status').getAttribute('data-kind'),'error');
     }
   });
   await test('09 Từ chối dữ liệu thời tiết thiếu hoặc sai',async()=>{
@@ -190,18 +190,18 @@ async function main(){
     d=clone();d.daily.time[1]=d.daily.time[0];variants.push(d);
     d=clone();d.daily.weather_code.pop();variants.push(d);
     d=clone();d.daily.precipitation_probability_max[0]=101;variants.push(d);
-    for(const value of variants){forecast=r=>json(r,value);await page.locator('#refresh-button').click();await ready();assert.match(await page.locator('#weather-status').innerText(),/chưa đầy đủ hoặc không hợp lệ/);}
+    for(const value of variants){forecast=r=>json(r,value);await page.evaluate(()=>{void loadWeather(state.location);});await ready();assert.match(await page.locator('#weather-status').innerText(),/chưa đầy đủ hoặc không hợp lệ/);}
   });
-  await test('10 Thiếu xác suất mưa không bị hiển thị thành 0%',async()=>{const d=clone();d.daily.precipitation_probability_max[0]=null;forecast=r=>json(r,d);await page.locator('#refresh-button').click();await ready();assert.equal(await page.locator('.rain-chance').first().innerText(),'Chưa có tỷ lệ mưa');});
-  await test('11 Mã thời tiết lạ có mô tả dự phòng',async()=>{const d=clone();d.current.weather_code=100;forecast=r=>json(r,d);await page.locator('#refresh-button').click();await ready();assert.equal(await page.locator('#condition').innerText(),'Chưa có mô tả');});
+  await test('10 Thiếu xác suất mưa không bị hiển thị thành 0%',async()=>{const d=clone();d.daily.precipitation_probability_max[0]=null;forecast=r=>json(r,d);await page.evaluate(()=>{void loadWeather(state.location);});await ready();assert.equal(await page.locator('.rain-chance').first().innerText(),'Chưa có tỷ lệ mưa');});
+  await test('11 Mã thời tiết lạ có mô tả dự phòng',async()=>{const d=clone();d.current.weather_code=100;forecast=r=>json(r,d);await page.evaluate(()=>{void loadWeather(state.location);});await ready();assert.equal(await page.locator('#condition').innerText(),'Chưa có mô tả');});
   await test('12 Ngoại tuyến, lỗi mạng và phục hồi',async()=>{
     await context.setOffline(true);await page.waitForFunction(()=>!document.getElementById('connection-status').hidden);
-    forecast=r=>r.abort('internetdisconnected');await page.locator('#refresh-button').click();await ready();assert.match(await page.locator('#weather-status').innerText(),/Kiểm tra Internet/);
+    forecast=r=>r.abort('internetdisconnected');await page.evaluate(()=>{void loadWeather(state.location);});await ready();assert.match(await page.locator('#weather-status').innerText(),/Kiểm tra Internet/);
     await context.setOffline(false);forecast=r=>json(r,fixture);await page.locator('#retry-button').click();await ready();assert.equal(await page.locator('#connection-status').isVisible(),false);
   });
   await test('13 Lỗi lần tải đầu và thử lại',async()=>{forecast=r=>r.abort('failed');await page.reload();await ready();assert.equal(await page.locator('#empty-view').isVisible(),true);assert.equal(await page.locator('#weather-view').isVisible(),false);forecast=r=>json(r,fixture);await page.locator('#retry-button').click();await ready();assert.equal(await page.locator('#weather-view').isVisible(),true);});
   await test('14 Hết thời gian chờ 15 giây',async()=>{
-    await page.clock.install();forecast=()=>{};await page.locator('#refresh-button').click();await page.clock.fastForward(16000);await ready();assert.match(await page.locator('#weather-status').innerText(),/quá nhiều thời gian/);await page.clock.resume();
+    await page.clock.install();forecast=()=>{};await page.evaluate(()=>{void loadWeather(state.location);});await page.clock.fastForward(16000);await ready();assert.match(await page.locator('#weather-status').innerText(),/quá nhiều thời gian/);await page.clock.resume();
   });
   await test('15 Đổi địa điểm nhanh, kết quả cuối cùng thắng',async()=>{
     await reset();await search('abc');let old;
@@ -235,7 +235,7 @@ async function main(){
     assert.equal(await page.locator('#chart-graphic circle').count(),14);
     await page.screenshot({path:path.join(evidence,'bieu-do.png'),fullPage:true});
     const warmer=clone();warmer.daily.temperature_2m_max=warmer.daily.temperature_2m_max.map(n=>n+5);
-    forecast=r=>json(r,warmer);await page.locator('#refresh-button').click();await ready();
+    forecast=r=>json(r,warmer);await page.evaluate(()=>{void loadWeather(state.location);});await ready();
     assert.equal(await page.locator('#forecast-chart').isVisible(),true);
     assert.equal(await page.locator('#chart-data tbody tr').first().innerText(),'09/10\t37\t25');
     await page.setViewportSize({width:320,height:850});
@@ -250,7 +250,7 @@ async function main(){
   await test('24 Biểu tượng và bối cảnh ngày, đêm, mưa đúng dữ liệu',async()=>{
     for(const [code,isDay,symbol,scene] of [[0,1,'clear','day'],[0,0,'moon','night'],[61,1,'rain','rain'],[95,1,'storm','storm']]){
       const d=clone();d.current.weather_code=code;d.current.is_day=isDay;forecast=r=>json(r,d);
-      await page.locator('#refresh-button').click();await ready();
+      await page.evaluate(()=>{void loadWeather(state.location);});await ready();
       assert.equal(await page.locator('#current-panel').getAttribute('data-scene'),scene);
       assert.equal(await page.locator('#weather-icon use').getAttribute('href'),`#${symbol}`);
       if(scene==='night'){
@@ -260,7 +260,7 @@ async function main(){
     }
     assert.equal(await page.locator('#humidity-fill').evaluate(el=>el.style.width),'78%');
     await page.emulateMedia({reducedMotion:'reduce'});
-    assert.equal(await page.locator('.weather-icon').evaluate(el=>getComputedStyle(el).animationName),'none');
+    assert.notEqual(await page.locator('.weather-icon').evaluate(el=>getComputedStyle(el).animationName),'none','hiệu ứng luôn bật kể cả khi máy giảm chuyển động');
     assert.deepEqual(errors,[]);
   });
   // Chặn lưu trữ từ đây trở đi (các kiểm thử sau, vd. 37b, dựa vào trạng thái này).
