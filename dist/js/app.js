@@ -45,14 +45,15 @@ function regionLabel(location) {
 
 // Trạng thái trời ban ngày (xem MayTheme.sky): nắng / nắng xen mây / nhiều mây.
 const SKY_STATES = {
-  sunny: { label: "Nhiều nắng", icon: "☀️", symbol: "clear" },
-  partly: { label: "Nắng xen mây", icon: "⛅", symbol: "partly-cloudy" },
-  cloudy: { label: "Nhiều mây", icon: "☁️", symbol: "cloudy" },
+  sunny: { label: "Nhiều nắng", night: "Trời quang", icon: "☀️", symbol: "clear" },
+  partly: { label: "Nắng xen mây", night: "Ít mây", icon: "⛅", symbol: "partly-cloudy" },
+  cloudy: { label: "Nhiều mây", night: "Nhiều mây", icon: "☁️", symbol: "cloudy" },
 };
 // sun: tỉ lệ thời gian có nắng 0–1 (NaN nếu không có dữ liệu).
-function describeWeather(code, isDay = 1, sun = NaN) {
+// asNight: dự báo cả ngày nhưng đang xem lúc trời tối (nền đêm) → gọi "Trời quang"/"Ít mây", không nói "nắng" dưới bầu trời đêm.
+function describeWeather(code, isDay = 1, sun = NaN, asNight = false) {
   const state = SKY_STATES[MayTheme.sky(code, isDay === 0 ? 0 : 1, sun)];
-  if (state) return { label: state.label, icon: state.icon };
+  if (state) return { label: asNight ? state.night : state.label, icon: state.icon };
   const [label, icon] = WEATHER_CODES[code] || ["Chưa có mô tả", "☁️"];
   return { label, icon: isDay === 0 && code === 0 ? "🌙" : icon };
 }
@@ -268,7 +269,7 @@ async function nearbyDetail(place, latitude, longitude) {
     const data = await fetchJSON(url, new AbortController().signal, { timeout: 5000 });
     const KEEP = new Set(["hamlet", "village", "quarter", "neighbourhood", "isolated_dwelling"]), SKIP = new Set(["path", "footway", "track", "steps", "bus_stop", "platform", "cycleway"]);
     const near = (data?.features || []).map(f => f.properties || {}).find(p => p.countrycode === "VN" && p.name && p.name !== place.name &&
-      ((p.osm_key === "place" && KEEP.has(p.osm_value)) || (p.osm_key === "highway" && !SKIP.has(p.osm_value))));
+      ((p.osm_key === "place" && KEEP.has(p.osm_value) && MayVietnam.HAMLET.test(p.name)) || (p.osm_key === "highway" && !SKIP.has(p.osm_value))));
     if (!near) return place;
     return { ...place, name: String(near.name).trim(), admin1: [place.name, place.admin1].filter(Boolean).join(", "), country: "" };
   } catch { return place; }
