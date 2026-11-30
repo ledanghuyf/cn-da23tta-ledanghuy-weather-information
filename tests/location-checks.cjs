@@ -42,13 +42,18 @@ module.exports=async({open,test,baseFixture,setForecast,json,evidence})=>{
     assert.equal(asked.searchParams.get('latitude'),String(VL.latitude),'dùng tọa độ chính xác nhất');assert.equal(await p.evaluate(()=>window.cleared),7,'dừng theo dõi');
     await p.close();setForecast(r=>json(r,baseFixture));
   });
-  await test('53h Nông thôn: Nominatim chỉ có xã thì lấy ấp/đường trong vòng 200 m từ Photon; không có thì giữ tên xã',async()=>{
+  await test('53h Nông thôn: Nominatim chỉ có xã thì lấy ấp/đường trong vòng 200 m từ Photon cho dòng phụ; tên lớn vẫn là xã',async()=>{
     const nomi=p=>p.route('https://nominatim.openstreetmap.org/**',r=>json(r,{lat:'9.887',lon:'106.274',address:{suburb:'Xã Song Lộc',state:'Tỉnh Vĩnh Long',country_code:'vn'}}));
     let radius;let p=await open({init:geo,arg:{coords:VL},before:async p=>{await nomi(p);await p.route('https://photon.komoot.io/reverse**',r=>{radius=new URL(r.request().url()).searchParams.get('radius');
-      return json(r,{features:[{properties:{name:'Lối đi',osm_key:'highway',osm_value:'footway',countrycode:'VN'}},{properties:{name:'Ấp Long Hòa',osm_key:'place',osm_value:'hamlet',countrycode:'VN'}}]});});}});
-    await idle(p);assert.equal(radius,'0.2');assert.equal(await p.locator('#place-name').innerText(),'Ấp Long Hòa');assert.equal(await p.locator('#place-region').innerText(),'Xã Song Lộc, Tỉnh Vĩnh Long');await p.close();
+      return json(r,{features:[{properties:{name:'Đường số 1',osm_key:'highway',osm_value:'residential',countrycode:'VN'}},{properties:{name:'Ấp Long Hòa',osm_key:'place',osm_value:'hamlet',countrycode:'VN'}}]});});}});
+    await idle(p);assert.equal(radius,'0.2');assert.equal(await p.locator('#place-name').innerText(),'Xã Song Lộc');assert.equal(await p.locator('#place-region').innerText(),'Ấp Long Hòa, Tỉnh Vĩnh Long');await p.close();
     p=await open({init:geo,arg:{coords:VL},before:async p=>{await nomi(p);await p.route('https://photon.komoot.io/reverse**',r=>json(r,{features:[]}));}});
     await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Xã Song Lộc');await p.close();
+  });
+  await test('53i Vị trí ước lượng (sai số 1,5 km, như iPhone tắt Vị trí chính xác): chỉ gọi tên phường, không đoán đường, ghi sai số',async()=>{
+    let photon=0;const p=await open({init:geo,arg:{coords:{...VL,accuracy:1500}},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>json(r,{lat:'10.2531',lon:'105.9721',address:{road:'Đường Phạm Thái Bường',quarter:'Phường 4',state:'Tỉnh Vĩnh Long',country_code:'vn'}}));await p.route('https://photon.komoot.io/reverse**',r=>{photon++;return json(r,{features:[]});});}});
+    await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Phường 4');assert.equal(await p.locator('#place-region').innerText(),'Tỉnh Vĩnh Long');
+    assert.match(await p.locator('#place-mine').innerText(),/±1,5 km/);assert.equal(photon,0);await p.close();
   });
   await test('53c Miền Bắc (API gán múi giờ Asia/Bangkok) vẫn được nhận khi định vị',async()=>{
     const north=structuredClone(baseFixture);north.timezone='Asia/Bangkok';setForecast(route=>json(route,north));
@@ -56,11 +61,14 @@ module.exports=async({open,test,baseFixture,setForecast,json,evidence})=>{
     assert.equal(await p.locator('#weather-view').isVisible(),true);assert.doesNotMatch(await p.locator('#weather-status').innerText(),/ngoài Việt Nam/);
     setForecast(route=>json(route,baseFixture));await p.close();
   });
-  await test('53d Tên vị trí: chi tiết tới số nhà/đường/ấp từ Nominatim, dòng phụ phường/xã, thành phố, tỉnh; bị chặn thì "Gần <tỉnh lỵ>"; không hiện tọa độ',async()=>{
+  await test('53d Tên vị trí như iPhone: tên lớn phường/xã, nhãn Vị trí của tôi, dòng phụ ấp/khóm và tỉnh, không ghi đường; bị chặn thì "Gần <tỉnh lỵ>"; không hiện tọa độ',async()=>{
     let asked;
-    let p=await open({init:geo,arg:{coords:VL},before:p=>p.route('https://nominatim.openstreetmap.org/**',r=>{asked=new URL(r.request().url());return json(r,{lat:'10.2531',lon:'105.9721',name:'Đường Phạm Thái Bường',address:{road:'Đường Phạm Thái Bường',quarter:'Phường 4',city:'Thành phố Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'}});})});
+    let p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://photon.komoot.io/reverse**',r=>json(r,{features:[{properties:{name:'Đường số 1',osm_key:'highway',osm_value:'residential',countrycode:'VN'}}]}));await p.route('https://nominatim.openstreetmap.org/**',r=>{asked=new URL(r.request().url());return json(r,{lat:'10.2531',lon:'105.9721',name:'Đường Phạm Thái Bường',address:{road:'Đường Phạm Thái Bường',quarter:'Phường 4',city:'Thành phố Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'}});});}});
     await idle(p);assert.equal(asked.pathname,'/reverse');assert.equal(asked.searchParams.get('zoom'),'18');assert.equal(asked.searchParams.get('accept-language'),'vi');
-    assert.equal(await p.locator('#place-name').innerText(),'Đường Phạm Thái Bường','vị trí đang đứng hiện chi tiết tới đường');assert.equal(await p.locator('#place-region').innerText(),'Phường 4, Tỉnh Vĩnh Long');await p.close();
+    assert.equal(await p.locator('#place-name').innerText(),'Phường 4','tên lớn là phường như iPhone');assert.equal(await p.locator('#place-region').innerText(),'Tỉnh Vĩnh Long','không ghi tên đường (Nominatim hay Photon) dưới tên phường');
+    assert.match(await p.locator('#place-mine').innerText(),/^vị trí của tôi$/i);
+    await p.locator('#location-input').fill('Hà Nội');await p.waitForSelector('#search-results .result-button');await p.locator('#search-results .result-button').first().click();await idle(p);
+    assert.equal(await p.locator('#place-mine').isVisible(),false,'nơi tìm kiếm không có nhãn Vị trí của tôi');await p.close();
     let tries=0;p=await open({init:geo,arg:{coords:VL},before:p=>p.route('https://nominatim.openstreetmap.org/**',r=>{tries++;return r.abort();})});
     await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Gần Vĩnh Long');assert.doesNotMatch(await p.locator('#place-region').innerText(),/\d/);
     assert.equal(tries,2,'lỗi thì thử lại một lần rồi mới dùng tên dự phòng');await p.close();

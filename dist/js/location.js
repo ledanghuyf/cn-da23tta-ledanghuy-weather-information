@@ -68,8 +68,9 @@
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return fail("invalid");
       if (!MayVietnam.contains(latitude, longitude)) return fail("outside");
       setStatus("weather-status", "Đã có vị trí. Đang xác định tên nơi và tải thời tiết…");
-      const here = await nameCoordinates(latitude, longitude);
+      const accuracy = position.coords.accuracy, here = await nameCoordinates(latitude, longitude, accuracy);
       if (token !== serial) return;
+      if (Number.isFinite(accuracy)) here.accuracy = accuracy;
       state.here = here; nearby = null; lockSearch(false);
       const shared = WeatherDataTools.sharedLocation(window.location.search);
       if (shared && !shared.admin1) shared.admin1 = MayVietnam.nearest(shared.latitude, shared.longitude)?.admin1 || ""; // link không có tên tỉnh
@@ -113,7 +114,7 @@
     const show = opened && Boolean(state.here) && !input.value.trim();
     $("nearby").hidden = !show;
     if (!show) { $("nearby-list").replaceChildren(); return; } // không để nút gợi ý ẩn lẫn vào kết quả tìm kiếm
-    $("nearby-list").replaceChildren(button(state.here, "Vị trí hiện tại"), ...(nearby?.done ? nearby.places : []).map(place => button(place)));
+    $("nearby-list").replaceChildren(button(state.here, "Vị trí của tôi"), ...(nearby?.done ? nearby.places : []).map(place => button(place)));
     $("nearby-status").textContent = !nearby || nearby.done ? (nearby?.done && !nearby.places.length ? "Chưa tìm được xã, phường lân cận." : "") : "Đang tìm các xã, phường lân cận…";
   }
   async function loadNearby() {

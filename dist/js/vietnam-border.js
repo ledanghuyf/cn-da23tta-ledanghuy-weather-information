@@ -108,10 +108,11 @@ globalThis.MayVietnam = (() => {
     const name = String((reverse ? local.find(v => COMMUNE.test(v)) || local[0] : item.name || String(item.display_name || "").split(",")[0]) || "").trim();
     if (!name) return null;
     if (reverse && detail) {
-      const hamlet = [a.hamlet, a.neighbourhood, a.quarter, a.village, a.allotments].find(v => v && HAMLET.test(v)), road = a.road || a.pedestrian || a.footway;
-      const title = (a.house_number && road ? `${a.house_number} ${road}` : hamlet || road || name).trim();
-      const line = [...new Set([hamlet, road, name, provinceOf(a.state, a.city)].filter(v => v && !title.includes(v)))].join(", ");
-      return { name: title, admin1: line, country: line ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
+      const hamlet = [a.hamlet, a.neighbourhood, a.quarter, a.village, a.allotments].find(v => v && HAMLET.test(v));
+      // Như app Thời tiết iPhone: tên lớn là xã/phường; dòng phụ chỉ ấp/khóm (vùng chứa vị trí) và tỉnh.
+      // Không ghi đường/số nhà: bản đồ chỉ biết đường gần nhất, không chắc là đường người dùng đang đứng.
+      const line = [...new Set([hamlet, provinceOf(a.state, a.city)].filter(v => v && v !== name))].join(", ");
+      return { name, admin1: line, country: line ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
     }
     const commune = ["town", "suburb", "village", "city"].map(k => a[k]).find(v => v && COMMUNE.test(v) && v !== name);
     const admin1 = [...new Set([commune, provinceOf(a.state, a.city)].filter(v => v && v !== name))].join(", ");

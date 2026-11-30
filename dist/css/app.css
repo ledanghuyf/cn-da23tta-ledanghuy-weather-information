@@ -927,6 +927,7 @@ body[data-view="daily"] #outfit-card { display: none; } /* gợi ý theo thời 
 .hero-card .current-main { margin-top: 0; }
 .hero-card .location-heading h2, #daily-place { font-size: clamp(32px, 4vw, 40px); font-weight: 400; letter-spacing: 0; } /* cùng cỡ ở mọi màn */
 .hero-card .place-line { font-size: 13px; opacity: .85; }
+.place-mine { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: .2px; opacity: .9; } /* nhãn "Vị trí của tôi" như iPhone */
 .hero-card .temperature { margin: 0 0 0 .12em; font-size: clamp(96px, 12vw, 128px); font-weight: 200; letter-spacing: -2px; }
 .hero-card .degree { margin: 0; font-size: 1em; font-weight: 200; }
 .hero-card .degree::after { content: none; }

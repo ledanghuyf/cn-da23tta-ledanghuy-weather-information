@@ -110,7 +110,7 @@ async function main(){
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('may.nearby.v1')||'null')?.places?.length===4,null,{timeout:15000});
     assert.equal(zooms.filter(z=>z==='10').length,6,'tải sẵn 6 điểm quanh vị trí mà chưa cần bấm');
     assert.equal(await page.locator('#nearby').isVisible(),false,'tải sẵn không tự bật bảng gợi ý');
-    const expected=['Vị trí hiện tại · Vĩnh Long','Xã Tân Hạnh','Phường Long Châu','Xã Thanh Đức','Phường Phước Hậu'];
+    const expected=['Vị trí của tôi · Vĩnh Long','Xã Tân Hạnh','Phường Long Châu','Xã Thanh Đức','Phường Phước Hậu'];
     await page.locator('#location-input').click();
     assert.deepEqual(await page.locator('#nearby-list .result-name').allInnerTexts(),expected,'bấm vào là có đủ ngay');
     assert.equal(await page.locator('#nearby-status').innerText(),'');
