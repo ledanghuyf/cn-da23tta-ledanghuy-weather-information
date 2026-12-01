@@ -1194,3 +1194,12 @@ body[data-light="dawn"] { --warm-a: #ffe0e6; --warm-b: #ffb3c0; }
   .hour-detail-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
 }
 @media (max-width: 760px) { .sky-moon { top: 176px; left: auto; right: 12px; width: 48px; height: 48px; } } /* không còn hàng nút: trăng ở khoảng trống bên phải, ngang tên nơi */
+/* Điện thoại: mặt trời ở khoảng trời trống bên phải ngang tên nơi (như trăng), không nấp sau dải mục và không tỏa chói chữ "Chỉ số";
+   quầng sáng nhỏ lại; tên nơi chừa lề hai bên để không đè lên mặt trời/trăng. */
+@media (max-width: 760px) {
+  :root { --sun-y: 206px; --sun-r: 34px; }
+  .sky-sun { top: 184px; right: 12px; width: 44px; height: 44px; box-shadow: 0 0 16px 6px rgba(255, 252, 236, .75), 0 0 56px 26px rgba(255, 240, 190, .3), 0 0 140px 70px rgba(255, 232, 170, .12); }
+  .hero-card .location-heading { padding-inline: 48px; }
+}
+/* Trời nắng: chữ trắng có bóng nhẹ như nắng xen mây, để không chìm vào mây trắng và quầng nắng. */
+body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="default"]) :is(.hero-card .location-heading, .hero-card .temperature, .hero-card .condition-line, .hero-card .current-bottom, .glass-card h3, .metric-value strong, .extra-value) { text-shadow: 0 1px 3px rgba(4, 28, 64, .35); }
