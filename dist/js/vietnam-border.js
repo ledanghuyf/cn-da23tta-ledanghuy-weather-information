@@ -96,24 +96,15 @@ globalThis.MayVietnam = (() => {
   // "Thành phố Vĩnh Long") nên bỏ đi; chỉ giữ tỉnh/thành phố trực thuộc trung ương.
   // cấp tỉnh: state; thiếu state thì "Thành phố …" đứng ở vị trí cấp tỉnh (thành phố trực thuộc TW, vd Hồ Chí Minh, Đồng Nai)
   const provinceOf = (state, ...cities) => String(state || cities.find(c => /^(Thành phố |Hà Nội$|Hồ Chí Minh$|Hải Phòng$|Đà Nẵng$|Cần Thơ$|Huế$)/.test(String(c || "").trim())) || "").trim();
-  // Ấp/khóm/thôn… phải có tiền tố: tên trơn trong dữ liệu bản đồ thường là xã/làng cũ đã sáp nhập (vd "Cà Dy" nay thuộc Xã Bến Giằng).
-  const HAMLET = /^(Ấp|Khóm|Thôn|Bản|Xóm|Tổ|Khu phố|Khu|Buôn|Plei|Làng|Sóc|Phum|Đội|Cụm|Tổ dân phố) /;
-  // detail (vị trí đang đứng): tên chi tiết nhất có được — số nhà + đường > ấp/khóm/thôn > đường > xã/phường; dòng phụ: ấp hoặc đường còn lại,
-  // xã/phường, tỉnh. Gợi ý "Gần bạn" (zoom 10) vẫn gọi theo xã/phường.
-  function fromOSM(item, reverse = false, detail = false) {
+  // Định vị (reverse) như app Thời tiết iPhone: tên lớn là xã/phường, dòng phụ là tỉnh. Không ghi ấp/khóm/đường: dữ liệu OSM
+  // cấp này hay cũ (ấp đã sáp nhập, đổi tên) và thường không có trên Google Maps, người dùng không đối chiếu được.
+  function fromOSM(item, reverse = false) {
     const a = item?.address || {}, latitude = Number(item?.lat), longitude = Number(item?.lon);
     if (String(a.country_code || "").toLowerCase() !== "vn" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
     // Định vị: ưu tiên cấp xã/phường/thị trấn/đặc khu (bản đồ hay có thôn/ấp ở cấp thấp hơn, vd "Ấp Lý Lịch" thay cho "Xã Phú Lý").
     const local = LOCAL.map(k => a[k]).filter(Boolean);
     const name = String((reverse ? local.find(v => COMMUNE.test(v)) || local[0] : item.name || String(item.display_name || "").split(",")[0]) || "").trim();
     if (!name) return null;
-    if (reverse && detail) {
-      const hamlet = [a.hamlet, a.neighbourhood, a.quarter, a.village, a.allotments].find(v => v && HAMLET.test(v));
-      // Như app Thời tiết iPhone: tên lớn là xã/phường; dòng phụ chỉ ấp/khóm (vùng chứa vị trí) và tỉnh.
-      // Không ghi đường/số nhà: bản đồ chỉ biết đường gần nhất, không chắc là đường người dùng đang đứng.
-      const line = [...new Set([hamlet, provinceOf(a.state, a.city)].filter(v => v && v !== name))].join(", ");
-      return { name, admin1: line, country: line ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
-    }
     const commune = ["town", "suburb", "village", "city"].map(k => a[k]).find(v => v && COMMUNE.test(v) && v !== name);
     const admin1 = [...new Set([commune, provinceOf(a.state, a.city)].filter(v => v && v !== name))].join(", ");
     return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
@@ -156,5 +147,5 @@ globalThis.MayVietnam = (() => {
       .filter((r, _, all) => wantAddress || !r.p.addr || all.filter(o => o.p.addr).indexOf(r) < 3) // tìm địa danh: kèm tối đa 3 địa chỉ
       .map(({ p }) => { const { kind, addr, ...place } = p; return place; });
   }
-  return { contains, province, nearest, expand, fromOSM, splitQuery, rankPlaces, addressQuery, HAMLET };
+  return { contains, province, nearest, expand, fromOSM, splitQuery, rankPlaces, addressQuery };
 })();
