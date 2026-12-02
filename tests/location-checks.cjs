@@ -42,13 +42,10 @@ module.exports=async({open,test,baseFixture,setForecast,json,evidence})=>{
     assert.equal(asked.searchParams.get('latitude'),String(VL.latitude),'dùng tọa độ chính xác nhất');assert.equal(await p.evaluate(()=>window.cleared),7,'dừng theo dõi');
     await p.close();setForecast(r=>json(r,baseFixture));
   });
-  await test('53h Nông thôn: Nominatim chỉ có xã thì lấy ấp/đường trong vòng 200 m từ Photon cho dòng phụ; tên lớn vẫn là xã',async()=>{
-    const nomi=p=>p.route('https://nominatim.openstreetmap.org/**',r=>json(r,{lat:'9.887',lon:'106.274',address:{suburb:'Xã Song Lộc',state:'Tỉnh Vĩnh Long',country_code:'vn'}}));
-    let radius;let p=await open({init:geo,arg:{coords:VL},before:async p=>{await nomi(p);await p.route('https://photon.komoot.io/reverse**',r=>{radius=new URL(r.request().url()).searchParams.get('radius');
-      return json(r,{features:[{properties:{name:'Đường số 1',osm_key:'highway',osm_value:'residential',countrycode:'VN'}},{properties:{name:'Ấp Long Hòa',osm_key:'place',osm_value:'hamlet',countrycode:'VN'}}]});});}});
-    await idle(p);assert.equal(radius,'0.2');assert.equal(await p.locator('#place-name').innerText(),'Xã Song Lộc');assert.equal(await p.locator('#place-region').innerText(),'Ấp Long Hòa, Tỉnh Vĩnh Long');await p.close();
-    p=await open({init:geo,arg:{coords:VL},before:async p=>{await nomi(p);await p.route('https://photon.komoot.io/reverse**',r=>json(r,{features:[]}));}});
-    await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Xã Song Lộc');await p.close();
+  await test('53h Nông thôn: chỉ xã + tỉnh, không ghi ấp/khóm OSM (Google Maps thường không có), không hỏi Photon',async()=>{
+    let photon=0;const p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>json(r,{lat:'9.887',lon:'106.274',address:{hamlet:'Ấp Long Hòa',suburb:'Xã Song Lộc',state:'Tỉnh Vĩnh Long',country_code:'vn'}}));
+      await p.route('https://photon.komoot.io/reverse**',r=>{photon++;return json(r,{features:[]});});}});
+    await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Xã Song Lộc');assert.equal(await p.locator('#place-region').innerText(),'Tỉnh Vĩnh Long');assert.equal(photon,0);await p.close();
   });
   await test('53i Vị trí ước lượng (sai số 1,5 km, như iPhone tắt Vị trí chính xác): chỉ gọi tên phường, không đoán đường, ghi sai số',async()=>{
     let photon=0;const p=await open({init:geo,arg:{coords:{...VL,accuracy:1500}},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>json(r,{lat:'10.2531',lon:'105.9721',address:{road:'Đường Phạm Thái Bường',quarter:'Phường 4',state:'Tỉnh Vĩnh Long',country_code:'vn'}}));await p.route('https://photon.komoot.io/reverse**',r=>{photon++;return json(r,{features:[]});});}});
@@ -61,7 +58,7 @@ module.exports=async({open,test,baseFixture,setForecast,json,evidence})=>{
     assert.equal(await p.locator('#weather-view').isVisible(),true);assert.doesNotMatch(await p.locator('#weather-status').innerText(),/ngoài Việt Nam/);
     setForecast(route=>json(route,baseFixture));await p.close();
   });
-  await test('53d Tên vị trí như iPhone: tên lớn phường/xã, nhãn Vị trí của tôi, dòng phụ ấp/khóm và tỉnh, không ghi đường; bị chặn thì "Gần <tỉnh lỵ>"; không hiện tọa độ',async()=>{
+  await test('53d Tên vị trí như iPhone: tên lớn phường/xã, nhãn Vị trí của tôi, dòng phụ tỉnh, không ghi đường; bị chặn thì "Gần <tỉnh lỵ>"; không hiện tọa độ',async()=>{
     let asked;
     let p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://photon.komoot.io/reverse**',r=>json(r,{features:[{properties:{name:'Đường số 1',osm_key:'highway',osm_value:'residential',countrycode:'VN'}}]}));await p.route('https://nominatim.openstreetmap.org/**',r=>{asked=new URL(r.request().url());return json(r,{lat:'10.2531',lon:'105.9721',name:'Đường Phạm Thái Bường',address:{road:'Đường Phạm Thái Bường',quarter:'Phường 4',city:'Thành phố Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'}});});}});
     await idle(p);assert.equal(asked.pathname,'/reverse');assert.equal(asked.searchParams.get('zoom'),'18');assert.equal(asked.searchParams.get('accept-language'),'vi');

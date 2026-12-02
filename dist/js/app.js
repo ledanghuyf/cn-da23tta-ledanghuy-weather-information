@@ -260,30 +260,13 @@ async function searchPhoton(query, signal) {
   return MayVietnam.rankPlaces(query, features).slice(0, 10);
 }
 
-// Nominatim chỉ biết tới xã/phường (vùng nông thôn ít dữ liệu): hỏi Photon ấp/khóm trong vòng 200 m (xa hơn thì không còn là
-// "vị trí của bạn" nên chỉ ghi tỉnh). Không lấy đường: đường gần nhất chưa chắc là đường đang đứng. Lỗi mạng thì giữ nguyên.
-async function nearbyDetail(place, latitude, longitude) {
-  try {
-    const url = new URL("../reverse", API.photon); // https://photon.komoot.io/reverse
-    url.search = new URLSearchParams({ lat: String(latitude), lon: String(longitude), radius: "0.2", limit: "6", lang: "default" });
-    const data = await fetchJSON(url, new AbortController().signal, { timeout: 5000 });
-    const KEEP = new Set(["hamlet", "village", "quarter", "neighbourhood", "isolated_dwelling"]);
-    const near = (data?.features || []).map(f => f.properties || {}).find(p => p.countrycode === "VN" && p.name && p.name !== place.name &&
-      p.osm_key === "place" && KEEP.has(p.osm_value) && MayVietnam.HAMLET.test(p.name));
-    if (!near) return place;
-    return { ...place, admin1: [String(near.name).trim(), place.admin1].filter(Boolean).join(", "), country: "" };
-  } catch { return place; }
-}
-
 // Tên xã/phường cho tọa độ định vị (giữ tọa độ GPS gốc). Không tra được → "Gần <tỉnh lỵ>"; không bao giờ hiện tọa độ thô.
-// accuracy (m) > 200: vị trí ước lượng (Wi-Fi/IP, hoặc iPhone tắt "Vị trí chính xác") → chỉ gọi tên xã/phường, không đoán đường/ấp.
-async function nameCoordinates(latitude, longitude, accuracy) {
+async function nameCoordinates(latitude, longitude) {
   for (let attempt = 0; attempt < 2; attempt++) { // thử lại một lần: Nominatim đôi khi tạm từ chối khi nhiều lượt gọi
     try {
       const data = await nominatimJSON("reverse", { lat: String(latitude), lon: String(longitude), zoom: "18" }, new AbortController().signal);
-      const raw = { ...data, lat: latitude, lon: longitude }, coarse = MayVietnam.fromOSM(raw, true), place = MayVietnam.fromOSM(raw, true, true);
-      // dòng phụ chưa có ấp/khóm (giống bản rút gọn) → hỏi Photon trong vòng 200 m
-      if (place) return accuracy > 200 ? coarse : place.admin1 !== coarse.admin1 ? place : await nearbyDetail(place, latitude, longitude);
+      const place = MayVietnam.fromOSM({ ...data, lat: latitude, lon: longitude }, true);
+      if (place) return place;
       break; // trả về được nhưng không có tên xã/phường: không cần thử lại
     } catch { /* bị chặn hoặc lỗi mạng */ }
   }

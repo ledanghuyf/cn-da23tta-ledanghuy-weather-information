@@ -68,7 +68,7 @@
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return fail("invalid");
       if (!MayVietnam.contains(latitude, longitude)) return fail("outside");
       setStatus("weather-status", "Đã có vị trí. Đang xác định tên nơi và tải thời tiết…");
-      const accuracy = position.coords.accuracy, here = await nameCoordinates(latitude, longitude, accuracy);
+      const accuracy = position.coords.accuracy, here = await nameCoordinates(latitude, longitude);
       if (token !== serial) return;
       if (Number.isFinite(accuracy)) here.accuracy = accuracy;
       state.here = here; nearby = null; lockSearch(false);
