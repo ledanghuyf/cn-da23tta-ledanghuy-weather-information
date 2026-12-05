@@ -111,7 +111,8 @@ globalThis.MayVietnam = (() => {
     if (String(a.country_code || "").toLowerCase() !== "vn" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
     // Định vị: ưu tiên cấp xã/phường/thị trấn/đặc khu (bản đồ hay có thôn/ấp ở cấp thấp hơn, vd "Ấp Lý Lịch" thay cho "Xã Phú Lý").
     const local = LOCAL.map(k => a[k]).filter(Boolean);
-    const name = String((reverse ? local.find(v => COMMUNE.test(v)) || local[0] : item.name || String(item.display_name || "").split(",")[0]) || "").trim();
+    // thiếu xã/phường thì lấy cấp kế tiếp còn tồn tại (bỏ huyện/thị xã đã giải thể), thường là tỉnh
+    const name = String((reverse ? local.find(v => COMMUNE.test(v)) || local.find(v => !dissolved(v)) : item.name || String(item.display_name || "").split(",")[0]) || "").trim();
     if (!name) return null;
     const commune = ["town", "suburb", "village", "city"].map(k => a[k]).find(v => v && COMMUNE.test(v) && v !== name);
     const admin1 = [...new Set([commune, provinceOf(a.state, a.city)].filter(v => v && v !== name))].join(", ");

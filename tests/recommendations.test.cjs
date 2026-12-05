@@ -117,7 +117,7 @@ test('Nominatim: chuẩn hóa viết tắt, đổi kết quả sang địa đi�
   assert.deepEqual([vn.fromOSM(old,true).name,vn.fromOSM(old,true).admin1],['Xã Bến Giằng','Thành phố Đà Nẵng'],'tên làng/xã cũ không tiền tố không làm tên vị trí');
   const hn={lat:'21',lon:'105.7',address:{hamlet:'Thôn 2',road:'Đường Kim Lan',suburb:'Xã Bát Tràng',city:'Hà Nội',country_code:'vn'}};
   assert.deepEqual([vn.fromOSM(hn,true).name,vn.fromOSM(hn,true).admin1],['Xã Bát Tràng','Hà Nội']);
-  assert.equal(vn.fromOSM({...rev,address:{county:'Huyện Đầm Dơi',state:'Tỉnh Cà Mau',country_code:'vn'}},true).name,'Huyện Đầm Dơi');
+  assert.equal(vn.fromOSM({...rev,address:{county:'Huyện Đầm Dơi',state:'Tỉnh Cà Mau',country_code:'vn'}},true).name,'Tỉnh Cà Mau','không hiện huyện đã giải thể');
   assert.equal(vn.fromOSM({lat:1,lon:1,address:{country_code:'vn'}},true),null);
   assert.equal(vn.nearest(10.2538,105.9722).name,'Gần Vĩnh Long');assert.equal(vn.nearest(21.03,105.85).name,'Gần Hà Nội');
   assert.equal(vn.nearest(8.97,105.38).latitude,8.97);
