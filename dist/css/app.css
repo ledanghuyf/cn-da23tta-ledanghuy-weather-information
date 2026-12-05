@@ -99,7 +99,7 @@ body[data-phase="night"] .sky-moon { filter: drop-shadow(0 0 10px rgba(232, 226,
 @keyframes star-twinkle { 0%, 60%, 100% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; transform: scale(1.25); } } /* lấp lánh rồi tắt hẳn một lúc */
 body[data-phase="night"][data-weather="sunny"] .sky-twinkle { opacity: 1; } body[data-phase="night"][data-weather="partly"] .sky-twinkle { opacity: .6; }
 /* Khung thông tin ban đêm: kính mờ tím đậm bán trong suốt, chữ trắng rõ (khung Gợi ý giữ ánh màu theo mức nhiệt) */
-body[data-phase="night"] .glass-card:not(.outfit-card), body[data-phase="night"] .metric, body[data-phase="night"] .daily-metric,
+body[data-phase="night"] .glass-card, body[data-phase="night"] .metric, body[data-phase="night"] .daily-metric,
 body[data-phase="night"] .tiles-group .extra-metric, body[data-phase="night"] .tiles-group .sun-card {
   background: rgba(30, 32, 66, .42); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 /* Mưa đêm kiểu iOS: nền u ám xám tro sẫm → xanh đen sâu */
@@ -118,9 +118,9 @@ body[data-weather="rain"] .sky-rainclouds, body[data-weather="storm"] .sky-rainc
 body[data-phase="night"][data-weather="rain"] .sky-rainclouds, body[data-phase="night"][data-weather="storm"] .sky-rainclouds { opacity: .3; }
 body[data-rain="drizzle"] .sky-rainclouds { opacity: .25; }
 /* Khung kính khi mưa: tím than/xanh đen, viền trên sáng nhẹ như phản chiếu dưới trời mưa (khung Gợi ý giữ ánh màu theo mức nhiệt) */
-body[data-weather="rain"] .glass-card:not(.outfit-card), body[data-weather="rain"] .metric, body[data-weather="rain"] .daily-metric,
+body[data-weather="rain"] .glass-card, body[data-weather="rain"] .metric, body[data-weather="rain"] .daily-metric,
 body[data-weather="rain"] .tiles-group .extra-metric, body[data-weather="rain"] .tiles-group .sun-card,
-body[data-weather="storm"] .glass-card:not(.outfit-card), body[data-weather="storm"] .metric, body[data-weather="storm"] .daily-metric,
+body[data-weather="storm"] .glass-card, body[data-weather="storm"] .metric, body[data-weather="storm"] .daily-metric,
 body[data-weather="storm"] .tiles-group .extra-metric, body[data-weather="storm"] .tiles-group .sun-card {
   background: rgba(30, 35, 56, .5); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid rgba(255, 255, 255, .14); }
 .rain-splash { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -284,10 +284,10 @@ body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy
     radial-gradient(ellipse 13% 33.800000000000004% at 28.39% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%),
     radial-gradient(ellipse 13% 33.800000000000004% at 52.39% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%),
     radial-gradient(ellipse 13% 33.800000000000004% at 80.39% 72%, rgba(168, 197, 229, .95), rgba(168, 197, 229, .6) 50%, transparent 74%); }
-body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) :is(.glass-card:not(.outfit-card), .metric, .daily-metric, .tiles-group .extra-metric, .tiles-group .sun-card) {
+body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) :is(.glass-card, .metric, .daily-metric, .tiles-group .extra-metric, .tiles-group .sun-card) {
   background: rgba(14, 52, 98, .36); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, .25); }
 body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) :is(.hero-card .location-heading, .hero-card .temperature, .hero-card .condition-line, .hero-card .current-bottom, .glass-card h3, .metric-value strong, .extra-value) { text-shadow: 0 1px 3px rgba(4, 28, 64, .35); }
-body:not([data-phase="night"]):is([data-weather="partly"], [data-weather="cloudy"]) .outfit-card.glass-card { background: rgba(14, 52, 98, .42); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); } /* khung Gợi ý giữ viền màu mức nhiệt */
+ /* khung Gợi ý giữ viền màu mức nhiệt */
 /* Ban đêm mây rõ hơn (nền tối làm mây trắng nhòe trông nhạt): khoảng gấp 1,7–2 lần ban ngày, vẫn mềm mờ. */
 body[data-phase="night"] .sky > .sheet-far { opacity: calc(var(--cf) * .36); }
 body[data-phase="night"] .sky > .sky-wisps { opacity: 0; }
@@ -312,7 +312,7 @@ body[data-phase="night"]:is([data-weather="rain"], [data-weather="storm"]) .sky 
 body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) .sky-moon { opacity: 1; filter: drop-shadow(0 0 14px rgba(255, 255, 255, .28)); }
 /* Đêm (không mưa) theo spec: nền xanh đen sẫm → tím xám u ám → tối mờ trên cùng, nhiễu hạt rất nhẹ; khung kính sẫm, viền mảnh. */
 body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) .sky { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(0deg, #121733 0%, #1c2242 50%, #283055 100%); }
-body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) :is(.glass-card:not(.outfit-card), .metric, .daily-metric, .tiles-group .extra-metric, .tiles-group .sun-card) {
+body[data-phase="night"]:not([data-weather="rain"]):not([data-weather="storm"]) :is(.glass-card, .metric, .daily-metric, .tiles-group .extra-metric, .tiles-group .sun-card) {
   background: rgba(36, 33, 64, .5); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, .05); }
 /* Mây chỉ ở phần trên bầu trời: kéo tầng gần và mây ti lên trên, bỏ sương sát đất khi mưa phùn/dông. */
 .sky > .sheet-near { top: 8%; height: 26%; }
@@ -878,11 +878,9 @@ dd { font-size: 15px; font-weight: 650; }
 body[data-view="daily"] #outfit-card { display: none; } /* gợi ý theo thời tiết hiện tại, không áp cho ngày khác */
 .outfit-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; color: var(--ink-soft); }
 .outfit-title .icon { width: 18px; height: 18px; color: var(--level); }
-/* Mức nhiệt (ngưỡng khí tượng Việt Nam) quyết định màu của cả khung — lạnh xanh dương, bình thường xanh lá, nóng đỏ:
-   viền trái, ánh màu loang từ góc, vòng sáng quanh biểu tượng, chấm trên thang. (Trình duyệt cũ không có color-mix vẫn có nền kính mặc định.) */
-.outfit-card.glass-card { --level: #ffb347; position: relative; overflow: hidden; border-left: 4px solid var(--level); box-shadow: 0 12px 32px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .08); }
-.outfit-card.glass-card { border-color: color-mix(in srgb, var(--level) 40%, transparent); border-left-color: var(--level);
-  background: radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--level) 24%, transparent), transparent 58%), rgba(10, 24, 48, .34); }
+/* Mức nhiệt (ngưỡng khí tượng Việt Nam): lạnh xanh dương, bình thường xanh lá, nóng đỏ — chỉ tô biểu tượng tiêu đề và chấm trên thang;
+   nền khung là kính chung như các khung khác. */
+.outfit-card.glass-card { --level: #ffb347; position: relative; overflow: hidden; }
 .outfit-card[data-level="cold"] { --level: #5aaeff; }
 .outfit-card[data-level="normal"] { --level: #5fd38d; }
 .outfit-card[data-level="hot"] { --level: #ff5a4f; }
@@ -899,7 +897,7 @@ body[data-view="daily"] #outfit-card { display: none; } /* gợi ý theo thời 
   transform: translate(-50%, -50%); box-shadow: 0 0 10px rgba(0, 0, 0, .35); transition: left .6s ease; }
 .outfit-ticks { position: relative; display: block; height: 14px; margin-top: 6px; font-size: 11px; letter-spacing: .3px; color: rgba(255, 255, 255, .65); }
 .outfit-ticks b { position: absolute; top: 0; font-weight: 600; white-space: nowrap; transform: translateX(-50%); } /* nhãn nằm giữa vùng màu của mức */
-.outfit-ticks b:nth-child(1) { left: 0; transform: none; } .outfit-ticks b:nth-child(2) { left: 57%; } .outfit-ticks b:nth-child(3) { left: auto; right: 0; transform: none; }
+.outfit-ticks b:nth-child(1) { left: 0; transform: none; } .outfit-ticks b:nth-child(2) { left: auto; right: 0; transform: none; }
 @media (min-width: 761px) {
   .outfit-head { grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); }
   .outfit-scale { grid-column: auto; }
@@ -913,7 +911,6 @@ body[data-view="daily"] #outfit-card { display: none; } /* gợi ý theo thời 
   background: color-mix(in srgb, var(--level) 20%, transparent); }
 .outfit-label { display: block; margin: 2px 0 3px; font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
 .outfit-line p { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
-.outfit-source { margin-top: 12px; font-size: 12px; color: rgba(255, 255, 255, .62); }
 
 /* ==========================================================================
    Kiểu ứng dụng thời tiết trên điện thoại: khối chính nằm thẳng trên nền trời (không khung), số nhiệt độ rất lớn nét mảnh;
@@ -976,7 +973,7 @@ body[data-view="daily"] #outfit-card { display: none; } /* gợi ý theo thời 
   .bento #forecast-group { grid-area: hourly; }
   .bento #daily-card { grid-area: daily; }
   .bento #conditions-group { grid-area: tiles; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .bento .outfit-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } /* máy tính: 3 dòng thành 3 cột ngang */
+  .bento .outfit-list { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } /* máy tính: các mục thành cột ngang chia đều (2 hoặc 3 mục) */
   .bento .forecast-day { grid-template-columns: minmax(64px, 1fr) 32px minmax(34px, auto) 34px minmax(50px, 2fr) 34px; column-gap: 8px; }
 }
 
@@ -1065,7 +1062,7 @@ body[data-phase="night"]:is([data-weather="rain"], [data-weather="storm"]) { --g
 body[data-phase="night"]:is([data-weather="sunny"], [data-weather="default"], [data-weather="partly"], [data-weather="cloudy"]) .sky-moon { opacity: 1; } /* đêm không mưa luôn có trăng */
 body[data-phase="night"][data-weather="cloudy"] .sky-moon { opacity: .8; filter: drop-shadow(0 0 10px rgba(232, 226, 255, .22)); }
 /* Khung kính ngày nắng trên ảnh trời sáng: xanh lam đậm hơn để chữ trắng rõ (như bản Figma). */
-body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"]) :is(.glass-card:not(.outfit-card), .metric, .daily-metric, .tiles-group .extra-metric, .tiles-group .sun-card) {
+body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"]) :is(.glass-card, .metric, .daily-metric, .tiles-group .extra-metric, .tiles-group .sun-card) {
   background: rgba(14, 52, 98, .42); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, .25); }
 
 /* ---------- Tin thời tiết – thiên tai mới nhất (news.js) ----------
@@ -1132,7 +1129,7 @@ body[data-light="dawn"] { --warm-a: #ffe0e6; --warm-b: #ffb3c0; }
 /* ---------- Gợi ý theo thời tiết: gọn, dễ nhìn ----------
    Ánh màu nhẹ theo mức nhiệt ở góc trên; mỗi mục có màu nhấn riêng (trang phục xanh, vật dụng vàng, hoạt động xanh lá), biểu tượng to,
    chữ thoáng; ghi chú cách tính thu gọn. */
-.outfit-card.glass-card { padding: 20px 22px; background-image: radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--level) 16%, transparent), transparent 60%); }
+.outfit-card.glass-card { padding: 20px 22px; }
 .outfit-title { margin-bottom: 10px; font-size: 12.5px; }
 .outfit-summary strong { font-size: 24px; letter-spacing: -.2px; }
 .outfit-summary span { font-size: 14px; color: rgba(255, 255, 255, .8); }
@@ -1143,8 +1140,6 @@ body[data-light="dawn"] { --warm-a: #ffe0e6; --warm-b: #ffb3c0; }
 .outfit-line > .icon { width: 20px; height: 20px; padding: 10px; border-radius: 14px; color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .outfit-label { margin: 1px 0 4px; font-size: 12px; letter-spacing: .6px; color: var(--accent); }
 .outfit-line p { font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, .94); }
-.outfit-source { margin-top: 12px; }
-.outfit-source p { font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .66); }
 @media (max-width: 760px) { .outfit-card.glass-card { padding: 16px; } .outfit-summary strong { font-size: 21px; } .outfit-line { padding: 12px 14px; } .outfit-line > .icon { padding: 8px; } }
 
 /* ---------- Đồng bộ mây giữa máy tính và điện thoại ----------
@@ -1203,18 +1198,7 @@ body[data-light="dawn"] { --warm-a: #ffe0e6; --warm-b: #ffb3c0; }
 }
 /* Trời nắng: chữ trắng có bóng nhẹ như nắng xen mây, để không chìm vào mây trắng và quầng nắng. */
 body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="default"]) :is(.hero-card .location-heading, .hero-card .temperature, .hero-card .condition-line, .hero-card .current-bottom, .glass-card h3, .metric-value strong, .extra-value) { text-shadow: 0 1px 3px rgba(4, 28, 64, .35); }
-/* ---------- Gợi ý theo thời tiết: khung màu đặc theo mức nhiệt (phương án A) ----------
-   Cả khung tô màu mức khí tượng — xanh lá bình thường, cam đỏ nóng, xanh dương lạnh — để nổi giữa các khung kính.
-   Màu đủ tối cho chữ trắng: tương phản ≥ 4,7:1 cả trong ô mục (WCAG AA). Dùng #outfit-card để thắng các luật nền kính theo thời tiết. */
-#outfit-card.outfit-card.glass-card { --g1: #0a6b50; --g2: #0f6170; border: 0; color: #fff; background: linear-gradient(135deg, var(--g1), var(--g2));
-  box-shadow: 0 18px 40px rgba(0, 0, 0, .28); -webkit-backdrop-filter: none; backdrop-filter: none; }
-#outfit-card.outfit-card.glass-card[data-level="hot"] { --g1: #b4380a; --g2: #a61b1b; }
-#outfit-card.outfit-card.glass-card[data-level="cold"] { --g1: #1d4ed8; --g2: #3730a3; }
-#outfit-card .outfit-title, #outfit-card .outfit-title .icon, #outfit-card .outfit-label { color: #fff; }
-#outfit-card .outfit-summary strong { font-size: 28px; }
-#outfit-card .outfit-summary span, #outfit-card .outfit-ticks, #outfit-card .outfit-source, #outfit-card .outfit-source p { color: rgba(255, 255, 255, .92); }
-#outfit-card .outfit-track { outline: 2px solid rgba(255, 255, 255, .5); }
-#outfit-card .outfit-line { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .22); }
-#outfit-card .outfit-line > .icon { color: #fff; background: rgba(255, 255, 255, .2); }
-@media (hover: hover) { #outfit-card .outfit-line:hover { background: rgba(255, 255, 255, .16); } }
-@media (max-width: 760px) { #outfit-card .outfit-summary strong { font-size: 24px; } }
+/* ---------- Gợi ý theo thời tiết: hòa với nền (theo bản Figma 10 kiểu trời) ----------
+   Cùng nền kính với các khung khác ở mọi kiểu trời; chữ nhãn trắng (nhãn màu nhạt chìm trên nền trời nắng), màu chỉ ở biểu tượng và chấm trên thang. */
+.outfit-label { color: rgba(255, 255, 255, .8); }
+.outfit-summary span:empty { display: none; } /* mức bình thường không có dòng lý do */
