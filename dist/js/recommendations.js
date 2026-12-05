@@ -79,10 +79,12 @@ globalThis.MayAdvice = (() => {
     return {
       // scale: con số quyết định mức (cao nhất khi nóng, trung bình ngày khi lạnh/bình thường) để đặt chấm trên thang.
       level, feels, scale: level === "hot" ? high : mean, title: `${label} · ${deg(temp)}`,
-      detail: [official, `Cảm giác ${deg(feels)}`, humidity === null ? "" : `Độ ẩm ${fmt(humidity)}%`].filter(Boolean).join(" · "),
+      // Chỉ ghi lý do khi nóng/lạnh; cảm giác, độ ẩm, cao/thấp đã có ở khung chính và ô chỉ số nên không nhắc lại.
+      detail: level === "normal" ? "" : official,
+      // Không có gì cần mang thì bỏ hẳn mục Vật dụng cho gọn.
       lines: [
         { kind: "clothes", icon: "i-shirt", label: "Trang phục", text: clothes },
-        { kind: "items", icon: "i-bag", label: "Vật dụng", text: items.length ? `${items.join(". ")}.` : "Không cần mang thêm gì." },
+        ...(items.length ? [{ kind: "items", icon: "i-bag", label: "Vật dụng", text: `${items.join(". ")}.` }] : []),
         { kind: "activity", icon: "i-walk", label: "Hoạt động", text: activity },
       ],
     };
