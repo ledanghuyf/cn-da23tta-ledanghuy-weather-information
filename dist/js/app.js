@@ -185,8 +185,9 @@ async function searchLocations(rawQuery) {
   $("search-results").replaceChildren();
   state.results = [];
   // Quá ngắn (trống/1 ký tự) thì không tìm, không báo lỗi: ô trống đã có gợi ý "Gần bạn" (location.js).
-  if (query.length < 2 || query.length > 120) {
-    setStatus("search-status", "");
+  const letters = /[\p{L}\p{N}]/u.test(query); // chỉ ký hiệu/emoji ("!!!", "🙂"): dịch vụ trả về nơi ngẫu nhiên → không tìm
+  if (query.length < 2 || query.length > 120 || !letters) {
+    setStatus("search-status", query && !letters ? "Hãy gõ tên địa điểm bằng chữ, ví dụ: Cần Thơ." : "");
     $("search-form").removeAttribute("aria-busy");
     return [];
   }
@@ -195,9 +196,10 @@ async function searchLocations(rawQuery) {
   try {
     state.results = await findPlaces(query, controller.signal);
     if (controller.signal.aborted) return [];
-    // Gõ đúng tên tỉnh: đưa tỉnh lỵ lên đầu (dịch vụ không có tên tỉnh), trừ khi kết quả đã có nơi đó (cách < ~5 km).
+    // Gõ đúng tên tỉnh (cả tên cũ): đưa tỉnh lỵ lên đầu (dịch vụ không có tên tỉnh), trừ khi kết quả đã có đúng nơi đó (cùng tên, cách < ~5 km);
+    // bệnh viện, cầu… gần đó không tính.
     const province = MayVietnam.province(query);
-    if (province && !state.results.some(r => Math.abs(r.latitude - province.latitude) < .05 && Math.abs(r.longitude - province.longitude) < .05)) state.results.unshift(province);
+    if (province && !state.results.some(r => r.name === province.name && Math.abs(r.latitude - province.latitude) < .05 && Math.abs(r.longitude - province.longitude) < .05)) state.results.unshift(province);
     renderSearchResults();
     setStatus("search-status", state.results.length
       ? `Tìm thấy ${state.results.length} địa điểm. Chọn nơi bạn muốn xem.`
