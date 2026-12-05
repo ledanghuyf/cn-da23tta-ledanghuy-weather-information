@@ -72,9 +72,17 @@ globalThis.MayVietnam = (() => {
     .replace(/[^a-z0-9]+/g, " ").trim().replace(/^(tinh|thanh pho|tp)\s+(?=\S)/, "");
   const byKey = new Map(PROVINCES.map(p => [key(p[0]), p]));
   for (const [alias, name] of Object.entries(ALIASES)) byKey.set(alias, byKey.get(key(name)));
+  // Tỉnh cũ → tỉnh mới sau sáp nhập 1/7/2025 (34 tỉnh, thành): gõ tên cũ vẫn tìm được, nhưng chỉ hiện tên tỉnh hiện hành.
+  const MERGED = { "Hà Giang": "Tuyên Quang", "Yên Bái": "Lào Cai", "Bắc Kạn": "Thái Nguyên", "Vĩnh Phúc": "Phú Thọ", "Hòa Bình": "Phú Thọ",
+    "Bắc Giang": "Bắc Ninh", "Thái Bình": "Hưng Yên", "Hải Dương": "Hải Phòng", "Hà Nam": "Ninh Bình", "Nam Định": "Ninh Bình",
+    "Quảng Bình": "Quảng Trị", "Quảng Nam": "Đà Nẵng", "Kon Tum": "Quảng Ngãi", "Bình Định": "Gia Lai", "Ninh Thuận": "Khánh Hòa",
+    "Đắk Nông": "Lâm Đồng", "Bình Thuận": "Lâm Đồng", "Phú Yên": "Đắk Lắk", "Bình Dương": "Hồ Chí Minh", "Bà Rịa - Vũng Tàu": "Hồ Chí Minh",
+    "Bình Phước": "Đồng Nai", "Long An": "Tây Ninh", "Sóc Trăng": "Cần Thơ", "Hậu Giang": "Cần Thơ", "Bến Tre": "Vĩnh Long", "Trà Vinh": "Vĩnh Long",
+    "Tiền Giang": "Đồng Tháp", "Bạc Liêu": "Cà Mau", "Kiên Giang": "An Giang", "Thừa Thiên Huế": "Huế" };
+  const current = old => MERGED[old] || old;
   function province(query) {
     const p = byKey.get(key(query));
-    return p ? { name: p[1], admin1: p[0], country: "Việt Nam", country_code: "VN", latitude: p[2], longitude: p[3] } : null;
+    return p ? { name: p[1], admin1: current(p[0]), country: "Việt Nam", country_code: "VN", latitude: p[2], longitude: p[3] } : null;
   }
   // Tỉnh lỵ gần nhất: tên dự phòng khi không tra được tên xã/phường (không bao giờ hiện tọa độ thô).
   function nearest(lat, lon) {
@@ -83,7 +91,7 @@ globalThis.MayVietnam = (() => {
       const d = (p[2] - lat) ** 2 + ((p[3] - lon) * Math.cos(lat * Math.PI / 180)) ** 2;
       if (d < bestD) { bestD = d; best = p; }
     }
-    return best && { name: `Gần ${best[1]}`, admin1: best[0], country: "Việt Nam", country_code: "VN", latitude: lat, longitude: lon };
+    return best && { name: `Gần ${best[1]}`, admin1: current(best[0]), country: "Việt Nam", country_code: "VN", latitude: lat, longitude: lon };
   }
   // "X. đông hải" → "Xã đông hải", "TP.HCM" → "Thành phố HCM": Nominatim cần tên cấp hành chính đầy đủ.
   const ABBR = { tp: "Thành phố", tx: "Thị xã", tt: "Thị trấn", x: "Xã", p: "Phường", h: "Huyện", q: "Quận" };
@@ -123,6 +131,10 @@ globalThis.MayVietnam = (() => {
   // Gõ số (số nhà) hoặc chữ chỉ đường/hẻm/ấp/thôn… là đang tìm địa chỉ: kết quả địa chỉ, đường, ấp lên trước địa danh hành chính.
   const ADDRESS = /(\d|(^| )(duong|hem|ngo|ngach|kiet|so nha|ap|thon|xom|ban|khom|to dan pho|khu pho|cho|cau)( |$))/;
   const addressQuery = query => ADDRESS.test(fold(expand(query)));
+  // Đơn vị hành chính đã giải thể từ 1/7/2025 nhưng OSM còn giữ (tỉnh cũ, huyện, quận, thị xã, thị trấn, thành phố thuộc tỉnh): không đưa vào kết quả.
+  const CENTRAL = /^Thành phố (Hà Nội|Hồ Chí Minh|Hải Phòng|Đà Nẵng|Cần Thơ|Huế|Đồng Nai)$/;
+  const dissolved = name => /^(Huyện|Quận|Thị xã|Thị trấn) /.test(name) || (/^Tỉnh /.test(name) && name.slice(5) in MERGED)
+    || (/^Thành phố /.test(name) && !CENTRAL.test(name));
   const NOISE = new Set(["bus_stop", "platform", "path", "footway", "track", "steps", "cycleway", "bridleway", "elevator"]);
   function fromPhoton(f) {
     const p = f?.properties || {}, [longitude, latitude] = f?.geometry?.coordinates || [];
@@ -131,6 +143,7 @@ globalThis.MayVietnam = (() => {
     const raw = String(p.name || "").trim(), name = (!raw || /^\d[\w/-]*$/.test(raw)) && street ? `${number || raw} ${street}`.trim() : raw;
     if (p.countrycode !== "VN" || !name || p.osm_value === "square" || NOISE.has(p.osm_value) || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
     const place = !p.osm_key || p.osm_key === "place" || p.osm_key === "boundary"; // không rõ loại: coi là địa danh
+    if (place && dissolved(name)) return null;
     // giữ khu vực nhỏ (district: khu phố/phường) và tên có tiền tố xã/phường; bỏ huyện/thị xã cũ
     const local = [p.district, ...[p.city, p.county].filter(v => COMMUNE.test(String(v || "")))];
     const admin1 = [...new Set([place || name.includes(street) ? "" : street, ...local, provinceOf(p.state, p.city)].map(v => String(v || "").trim()).filter(v => v && v !== name))].join(", ");

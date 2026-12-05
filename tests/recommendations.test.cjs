@@ -55,6 +55,10 @@ test('Ranh giới Việt Nam: nhận cả miền Bắc, biên giới, đảo; lo
   for(const [query,town] of [['Nghệ An','Vinh'],['nghe an','Vinh'],['Tỉnh Gia Lai','Pleiku'],['Quảng Nam','Tam Kỳ'],['dak lak','Buôn Ma Thuột'],['Bà Rịa - Vũng Tàu','Vũng Tàu'],['TP HCM','TP. Hồ Chí Minh'],['Sài Gòn','TP. Hồ Chí Minh'],['Thừa Thiên Huế','Huế']])
     assert.equal(vn.province(query)?.name,town,query);
   for(const query of ['Paris','Vinh','An',''])assert.equal(vn.province(query),null,query);
+  // Tên tỉnh cũ vẫn tìm được nhưng chỉ hiện tỉnh hiện hành (34 tỉnh, thành từ 1/7/2025)
+  for(const [query,now] of [['Kiên Giang','An Giang'],['Trà Vinh','Vĩnh Long'],['Bình Dương','Hồ Chí Minh'],['Quảng Nam','Đà Nẵng'],['Thừa Thiên Huế','Huế'],['Nghệ An','Nghệ An']])
+    assert.equal(vn.province(query)?.admin1,now,query);
+  assert.equal(vn.nearest(10.01,105.08).admin1,'An Giang');
 });
 test('Gợi ý theo thời tiết: mức theo ngưỡng khí tượng VN (nóng: cao nhất ngày > 35°C; lạnh: TB ngày < 15°C, rét hại < 13°C), 3 dòng đúng số liệu',()=>{
   // Giờ hiện tại 15:xx, hôm nay 25–31°C, 3 giờ tới không mưa trừ khi đặt riêng.
@@ -166,6 +170,11 @@ test('Tìm tới số nhà, đường, ấp: ghép tên nhà không tên, gõ đ
   assert.equal(vn.rankPlaces('123 nguyễn trãi',[house])[0].name,'123 Đường Nguyễn Trãi');
   const shop=F('Bon Bon','shop','clothes',{street:'Đường Nguyễn Trãi'});assert.match(vn.rankPlaces('bon bon',[shop])[0].admin1,/^Đường Nguyễn Trãi/);
   assert.equal(vn.rankPlaces('bến xe',[F('Bến xe','highway','bus_stop')]).length,0,'bỏ trạm xe buýt, lối mòn');
+  // Đơn vị đã giải thể 1/7/2025 không hiện; tỉnh/thành hiện hành, xã/phường và địa điểm (POI) mang tên cũ vẫn giữ
+  const gone=['Tỉnh Kiên Giang','Thành phố Trà Vinh','Huyện Đầm Dơi','Quận 1','Thị xã Bình Minh','Thị trấn Cái Nhum'].map(n=>F(n,'boundary','administrative'));
+  assert.equal(vn.rankPlaces('x',gone).length,0);
+  assert.deepEqual(Array.from(vn.rankPlaces('x',[F('Tỉnh Vĩnh Long','boundary','administrative'),F('Thành phố Cần Thơ','place','city'),F('Phường Trà Vinh','boundary','administrative'),F('Bệnh viện tỉnh Kiên Giang','amenity','hospital')]),p=>p.name),
+    ['Tỉnh Vĩnh Long','Thành phố Cần Thơ','Phường Trà Vinh','Bệnh viện tỉnh Kiên Giang']);
   const list=[F('Ấp Long Hòa','place','hamlet'),F('Xã Long Hòa','boundary','administrative'),F('Đường Long Hòa','highway','residential')];
   assert.deepEqual(Array.from(vn.rankPlaces('ấp long hòa',list),p=>p.name).slice(0,1),['Ấp Long Hòa']);
   assert.equal(vn.rankPlaces('long hòa',list)[0].name,'Xã Long Hòa');
