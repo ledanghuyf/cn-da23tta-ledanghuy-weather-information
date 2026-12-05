@@ -1203,3 +1203,18 @@ body[data-light="dawn"] { --warm-a: #ffe0e6; --warm-b: #ffb3c0; }
 }
 /* Trời nắng: chữ trắng có bóng nhẹ như nắng xen mây, để không chìm vào mây trắng và quầng nắng. */
 body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="default"]) :is(.hero-card .location-heading, .hero-card .temperature, .hero-card .condition-line, .hero-card .current-bottom, .glass-card h3, .metric-value strong, .extra-value) { text-shadow: 0 1px 3px rgba(4, 28, 64, .35); }
+/* ---------- Gợi ý theo thời tiết: khung màu đặc theo mức nhiệt (phương án A) ----------
+   Cả khung tô màu mức khí tượng — xanh lá bình thường, cam đỏ nóng, xanh dương lạnh — để nổi giữa các khung kính.
+   Màu đủ tối cho chữ trắng: tương phản ≥ 4,7:1 cả trong ô mục (WCAG AA). Dùng #outfit-card để thắng các luật nền kính theo thời tiết. */
+#outfit-card.outfit-card.glass-card { --g1: #0a6b50; --g2: #0f6170; border: 0; color: #fff; background: linear-gradient(135deg, var(--g1), var(--g2));
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .28); -webkit-backdrop-filter: none; backdrop-filter: none; }
+#outfit-card.outfit-card.glass-card[data-level="hot"] { --g1: #b4380a; --g2: #a61b1b; }
+#outfit-card.outfit-card.glass-card[data-level="cold"] { --g1: #1d4ed8; --g2: #3730a3; }
+#outfit-card .outfit-title, #outfit-card .outfit-title .icon, #outfit-card .outfit-label { color: #fff; }
+#outfit-card .outfit-summary strong { font-size: 28px; }
+#outfit-card .outfit-summary span, #outfit-card .outfit-ticks, #outfit-card .outfit-source, #outfit-card .outfit-source p { color: rgba(255, 255, 255, .92); }
+#outfit-card .outfit-track { outline: 2px solid rgba(255, 255, 255, .5); }
+#outfit-card .outfit-line { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .22); }
+#outfit-card .outfit-line > .icon { color: #fff; background: rgba(255, 255, 255, .2); }
+@media (hover: hover) { #outfit-card .outfit-line:hover { background: rgba(255, 255, 255, .16); } }
+@media (max-width: 760px) { #outfit-card .outfit-summary strong { font-size: 24px; } }
