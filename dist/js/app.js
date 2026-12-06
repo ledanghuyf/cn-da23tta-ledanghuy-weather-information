@@ -262,17 +262,25 @@ async function searchPhoton(query, signal) {
   return MayVietnam.rankPlaces(query, features).slice(0, 10);
 }
 
-// Tên xã/phường cho tọa độ định vị (giữ tọa độ GPS gốc). Không tra được → "Gần <tỉnh lỵ>"; không bao giờ hiện tọa độ thô.
+// Tên xã/phường cho tọa độ định vị (giữ tọa độ GPS gốc). Nominatim lỗi hoặc không có tên xã → hỏi Photon (máy chủ OSM khác);
+// chỉ khi cả hai đều không được mới ghi "Gần <tỉnh lỵ>". Không bao giờ hiện tọa độ thô.
 async function nameCoordinates(latitude, longitude) {
+  let place = null;
   for (let attempt = 0; attempt < 2; attempt++) { // thử lại một lần: Nominatim đôi khi tạm từ chối khi nhiều lượt gọi
     try {
       const data = await nominatimJSON("reverse", { lat: String(latitude), lon: String(longitude), zoom: "18" }, new AbortController().signal);
-      const place = MayVietnam.fromOSM({ ...data, lat: latitude, lon: longitude }, true);
-      if (place) return place;
-      break; // trả về được nhưng không có tên xã/phường: không cần thử lại
+      place = MayVietnam.fromOSM({ ...data, lat: latitude, lon: longitude }, true);
+      break; // trả lời được (có hay không có tên xã): không cần thử lại
     } catch { /* bị chặn hoặc lỗi mạng */ }
   }
-  return MayVietnam.nearest(latitude, longitude);
+  if (place && MayVietnam.isCommune(place.name)) return place;
+  try {
+    const url = new URL("../reverse", API.photon); // https://photon.komoot.io/reverse
+    url.search = new URLSearchParams({ lat: String(latitude), lon: String(longitude), radius: "5", limit: "10", lang: "default" });
+    const commune = MayVietnam.fromPhotonReverse((await fetchJSON(url, new AbortController().signal, { timeout: 6000 }))?.features, latitude, longitude);
+    if (commune) return commune;
+  } catch { /* Photon cũng lỗi */ }
+  return place || MayVietnam.nearest(latitude, longitude);
 }
 
 async function searchOpenMeteo(query, signal, timeout) {
@@ -426,8 +434,9 @@ function renderOutfit(data) {
   $("outfit-card").hidden = !advice;
   if (!advice) return;
   $("outfit-card").dataset.level = advice.level; // màu theo mức khí tượng: lạnh/bình thường/nóng
-  // Chấm trên thang 5–40°C (15°C ở 28,6%, 35°C ở 85,7%); ngoài khoảng thì nằm ở mép.
-  $("outfit-card").style.setProperty("--pos", String(Math.min(1, Math.max(0, (advice.scale - 5) / 35))));
+  // Thang 3 vùng rộng bằng nhau (lạnh 5–15°C, bình thường 15–35°C, nóng 35–45°C): chấm nằm trong vùng của mức, đúng tỉ lệ trong vùng đó.
+  const t = advice.scale, pos = t < 15 ? (Math.max(t, 5) - 5) / 30 : t <= 35 ? 1 / 3 + (t - 15) / 60 : 2 / 3 + Math.min(t - 35, 10) / 30;
+  $("outfit-card").style.setProperty("--pos", String(pos));
   $("outfit-level").textContent = advice.title;
   $("outfit-detail").textContent = advice.detail;
   $("outfit-list").replaceChildren(...advice.lines.map(line => {

@@ -66,9 +66,14 @@ module.exports=async({open,test,baseFixture,setForecast,json,evidence})=>{
     assert.match(await p.locator('#place-mine').innerText(),/^vị trí của tôi$/i);
     await p.locator('#location-input').fill('Hà Nội');await p.waitForSelector('#search-results .result-button');await p.locator('#search-results .result-button').first().click();await idle(p);
     assert.equal(await p.locator('#place-mine').isVisible(),false,'nơi tìm kiếm không có nhãn Vị trí của tôi');await p.close();
-    let tries=0;p=await open({init:geo,arg:{coords:VL},before:p=>p.route('https://nominatim.openstreetmap.org/**',r=>{tries++;return r.abort();})});
-    await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Gần Vĩnh Long');assert.doesNotMatch(await p.locator('#place-region').innerText(),/\d/);
-    assert.equal(tries,2,'lỗi thì thử lại một lần rồi mới dùng tên dự phòng');await p.close();
+    // Nominatim bị chặn: thử lại một lần, rồi hỏi Photon → vẫn ra tên phường cụ thể (không "Gần …")
+    let tries=0;p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>{tries++;return r.abort();});
+      await p.route('https://photon.komoot.io/reverse**',r=>json(r,{features:[{properties:{name:'Đường số 1',osm_key:'highway',countrycode:'VN',district:'Phường Thanh Đức',city:'Thành phố Vĩnh Long',state:'Tỉnh Vĩnh Long'}}]}));}});
+    await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Phường Thanh Đức');assert.equal(await p.locator('#place-region').innerText(),'Tỉnh Vĩnh Long');
+    assert.equal(tries,2,'lỗi thì thử lại một lần rồi mới hỏi Photon');await p.close();
+    // Cả hai dịch vụ đều lỗi (mất mạng): mới dùng tên dự phòng "Gần <tỉnh lỵ>", không hiện tọa độ
+    p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>r.abort());await p.route('https://photon.komoot.io/reverse**',r=>r.abort());}});
+    await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Gần Vĩnh Long');assert.doesNotMatch(await p.locator('#place-region').innerText(),/\d/);await p.close();
   });
   await test('53e Link chia sẻ: vẫn cần vị trí, có vị trí thì mở nơi trong link; link ra nước ngoài thì về nơi đang đứng',async()=>{
     let p=await open({init:geo,arg:{coords:VL},query:'?lat=21.0245&lon=105.84117&place=H%C3%A0%20N%E1%BB%99i'});await idle(p);

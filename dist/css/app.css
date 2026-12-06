@@ -1202,3 +1202,15 @@ body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="default
    Cùng nền kính với các khung khác ở mọi kiểu trời; chữ nhãn trắng (nhãn màu nhạt chìm trên nền trời nắng), màu chỉ ở biểu tượng và chấm trên thang. */
 .outfit-label { color: rgba(255, 255, 255, .8); }
 .outfit-summary span:empty { display: none; } /* mức bình thường không có dòng lý do */
+/* Thang mức nhiệt: 3 vùng bằng nhau Lạnh | Bình thường | Nóng, nhãn ở giữa mỗi vùng kèm ngưỡng; vùng của hôm nay sáng rõ, hai vùng kia mờ. */
+.outfit-track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; height: 8px; background: none; }
+.outfit-track b { border-radius: 99px; opacity: .3; transition: opacity .4s; }
+.outfit-track b[data-zone="cold"] { background: linear-gradient(90deg, #3d8bff, #6cb8ff); }
+.outfit-track b[data-zone="normal"] { background: linear-gradient(90deg, #4cc98a, #a5df7a); }
+.outfit-track b[data-zone="hot"] { background: linear-gradient(90deg, #ff9f4a, #ff4d4d); }
+.outfit-track i { z-index: 1; }
+.outfit-ticks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; height: auto; margin-top: 8px; }
+.outfit-ticks b { position: static; transform: none; text-align: center; font-size: 12.5px; font-weight: 600; line-height: 1.25; color: rgba(255, 255, 255, .55); transition: color .4s; }
+.outfit-ticks small { display: block; margin-top: 1px; font-size: 11px; font-weight: 500; }
+.outfit-card[data-level="cold"] [data-zone="cold"], .outfit-card[data-level="normal"] [data-zone="normal"], .outfit-card[data-level="hot"] [data-zone="hot"] { opacity: 1; color: #fff; }
+.outfit-card[data-level="cold"] .outfit-track [data-zone="cold"], .outfit-card[data-level="normal"] .outfit-track [data-zone="normal"], .outfit-card[data-level="hot"] .outfit-track [data-zone="hot"] { box-shadow: 0 0 12px color-mix(in srgb, var(--level) 70%, transparent); }

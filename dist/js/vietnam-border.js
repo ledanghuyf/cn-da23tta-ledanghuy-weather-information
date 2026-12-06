@@ -150,6 +150,19 @@ globalThis.MayVietnam = (() => {
     const admin1 = [...new Set([place || name.includes(street) ? "" : street, ...local, provinceOf(p.state, p.city)].map(v => String(v || "").trim()).filter(v => v && v !== name))].join(", ");
     return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude, kind: p.osm_value, addr: place ? 0 : 1 };
   }
+  const isCommune = name => COMMUNE.test(String(name || "")) && !dissolved(String(name));
+  // Photon tra ngược (dự phòng khi Nominatim lỗi/thiếu tên xã): điểm gần nhất ở Việt Nam có trường địa chỉ cấp xã/phường.
+  function fromPhotonReverse(features, latitude, longitude) {
+    for (const f of features || []) {
+      const p = f?.properties || {};
+      if (p.countrycode !== "VN") continue;
+      const name = [p.district, p.city, p.locality, p.county, p.name].map(v => String(v || "").trim()).find(isCommune);
+      if (!name) continue;
+      const admin1 = provinceOf(p.state, p.city);
+      return { name, admin1: admin1 === name ? "" : admin1, country: admin1 && admin1 !== name ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
+    }
+    return null;
+  }
   function rankPlaces(query, features) {
     const { level, core } = splitQuery(query), words = fold(core).split(" ").filter(Boolean), seen = new Set(), wantAddress = addressQuery(query);
     return (features || []).map(fromPhoton).filter(p => p && !seen.has(`${p.name}|${p.admin1}`) && seen.add(`${p.name}|${p.admin1}`))
@@ -161,5 +174,5 @@ globalThis.MayVietnam = (() => {
       .filter((r, _, all) => wantAddress || !r.p.addr || all.filter(o => o.p.addr).indexOf(r) < 3) // tìm địa danh: kèm tối đa 3 địa chỉ
       .map(({ p }) => { const { kind, addr, ...place } = p; return place; });
   }
-  return { contains, province, nearest, expand, fromOSM, splitQuery, rankPlaces, addressQuery };
+  return { contains, province, nearest, expand, fromOSM, splitQuery, rankPlaces, addressQuery, isCommune, fromPhotonReverse };
 })();
