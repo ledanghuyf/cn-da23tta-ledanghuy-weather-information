@@ -122,6 +122,13 @@ test('Nominatim: chuẩn hóa viết tắt, đổi kết quả sang địa đi�
   assert.equal(vn.fromOSM({lat:1,lon:1,address:{country_code:'vn'}},true),null);
   assert.equal(vn.nearest(10.2538,105.9722).name,'Gần Vĩnh Long');assert.equal(vn.nearest(21.03,105.85).name,'Gần Hà Nội');
   assert.equal(vn.nearest(8.97,105.38).latitude,8.97);
+  // Photon tra ngược (dự phòng): lấy cấp xã/phường từ district/city…, bỏ huyện/thành phố thuộc tỉnh đã giải thể, ngoài VN thì bỏ qua
+  const ph=(props)=>vn.fromPhotonReverse([{properties:{countrycode:'VN',...props}}],9.93,106.34);
+  assert.deepEqual([ph({name:'Ấp 1',district:'Phường Hòa Thuận',city:'Thành phố Trà Vinh',state:'Tỉnh Vĩnh Long'}).name,ph({district:'Phường Hòa Thuận',state:'Tỉnh Vĩnh Long'}).admin1],['Phường Hòa Thuận','Tỉnh Vĩnh Long']);
+  assert.equal(ph({name:'Xã Long Đức',county:'Huyện Châu Thành',state:'Tỉnh Vĩnh Long'}).name,'Xã Long Đức');
+  assert.equal(ph({name:'Đường 1',county:'Huyện Châu Thành',state:'Tỉnh Vĩnh Long'}),null,'không có cấp xã thì không đoán');
+  assert.equal(vn.fromPhotonReverse([{properties:{countrycode:'KH',district:'Phường X'}}],1,1),null);
+  assert.equal(vn.isCommune('Thị trấn Cái Nhum'),false);assert.equal(vn.isCommune('Đặc khu Phú Quốc'),true);
 });
 test('Ban đêm gọi tên theo mây che phủ: Song Lộc mã 2 + mây 62% → Nhiều mây; ban ngày và mưa giữ nguyên mã',()=>{
   const n=theme.nightCode;
