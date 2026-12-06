@@ -1214,3 +1214,7 @@ body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="default
 .outfit-ticks small { display: block; margin-top: 1px; font-size: 11px; font-weight: 500; }
 .outfit-card[data-level="cold"] [data-zone="cold"], .outfit-card[data-level="normal"] [data-zone="normal"], .outfit-card[data-level="hot"] [data-zone="hot"] { opacity: 1; color: #fff; }
 .outfit-card[data-level="cold"] .outfit-track [data-zone="cold"], .outfit-card[data-level="normal"] .outfit-track [data-zone="normal"], .outfit-card[data-level="hot"] .outfit-track [data-zone="hot"] { box-shadow: 0 0 12px color-mix(in srgb, var(--level) 70%, transparent); }
+/* Trăng: quầng sáng vẽ trong SVG, chỉ tỏa từ phần được chiếu sáng → bỏ bóng tỏa quanh cả đĩa (làm phần khuất thành quả cầu sáng). */
+.sky-moon { filter: none !important; } .sky-moon svg { overflow: visible; }
+@media (max-width: 760px) { .sky-moon { top: 180px; right: 10px; width: 54px; height: 54px; } } /* điện thoại: to hơn, cách dải mục một chút */
+.sky > :is(.sky-stars, .sky-twinkle) { z-index: -1; } /* sao nằm sau trăng: phần khuất của trăng che sao như thật */
