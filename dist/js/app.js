@@ -275,9 +275,11 @@ async function nameCoordinates(latitude, longitude) {
   }
   if (place && MayVietnam.isCommune(place.name)) return place;
   try {
+    const signal = new AbortController().signal, at = { lat: String(latitude), lon: String(longitude) };
     const url = new URL("../reverse", API.photon); // https://photon.komoot.io/reverse
-    url.search = new URLSearchParams({ lat: String(latitude), lon: String(longitude), radius: "5", limit: "10", lang: "default" });
-    const commune = MayVietnam.fromPhotonReverse((await fetchJSON(url, new AbortController().signal, { timeout: 6000 }))?.features, latitude, longitude);
+    url.search = new URLSearchParams({ ...at, radius: "5", limit: "10", lang: "default" });
+    const features = (await fetchJSON(url, signal, { timeout: 6000 }))?.features;
+    const commune = MayVietnam.fromPhotonReverse(features, latitude, longitude);
     if (commune) return commune;
   } catch { /* Photon cũng lỗi */ }
   return place || MayVietnam.nearest(latitude, longitude);

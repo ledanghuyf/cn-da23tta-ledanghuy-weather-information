@@ -15,6 +15,8 @@ test('Đọc RSS: tách nguồn khỏi tiêu đề, giải mã ký tự, chỉ g
   const xml = rss(item('Mưa &amp; gió ở Cần Thơ', 'VnExpress', 1), item('Tin lỗi', 'X', 1, 'http://khong-an-toan.vn'), '<item><title>Không ngày</title><link>https://a.vn</link></item>');
   const out = news.parseRss(xml);
   assert.equal(out.length, 1); assert.equal(out[0].title, 'Mưa & gió ở Cần Thơ'); assert.equal(out[0].source, 'VnExpress');
+  // nguồn chỉ là đường link → giữ tên miền gọn
+  assert.equal(news.parseRss(rss(item('Áp thấp nhiệt đới', 'https://www.thuonghieusanpham.vn/', 2)))[0].source, 'thuonghieusanpham.vn');
 });
 
 test('Lọc cột: đúng chủ đề, đúng vùng, bỏ "báo động" ở cột bão, bỏ bài cũ đăng lại, bỏ trùng, mới trước, tối đa 4', () => {
