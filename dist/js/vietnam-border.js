@@ -103,7 +103,9 @@ globalThis.MayVietnam = (() => {
   // Chính quyền 2 cấp từ 1/7/2025: không còn huyện/quận/thị xã/thành phố thuộc tỉnh. Dữ liệu bản đồ còn giữ các cấp này (vd "Huyện Đầm Dơi",
   // "Thành phố Vĩnh Long") nên bỏ đi; chỉ giữ tỉnh/thành phố trực thuộc trung ương.
   // cấp tỉnh: state; thiếu state thì "Thành phố …" đứng ở vị trí cấp tỉnh (thành phố trực thuộc TW, vd Hồ Chí Minh, Đồng Nai)
-  const provinceOf = (state, ...cities) => String(state || cities.find(c => /^(Thành phố |Hà Nội$|Hồ Chí Minh$|Hải Phòng$|Đà Nẵng$|Cần Thơ$|Huế$)/.test(String(c || "").trim())) || "").trim();
+  // dữ liệu bản đồ còn sót tên tỉnh cũ (vd "Tiền Giang") → đổi sang tỉnh hiện hành ("Đồng Tháp")
+  const provinceOf = (state, ...cities) => { const s = String(state || cities.find(c => /^(Thành phố |Hà Nội$|Hồ Chí Minh$|Hải Phòng$|Đà Nẵng$|Cần Thơ$|Huế$)/.test(String(c || "").trim())) || "").trim();
+    return MERGED[s.replace(/^Tỉnh /, "")] || s; };
   // Định vị (reverse) như app Thời tiết iPhone: tên lớn là xã/phường, dòng phụ là tỉnh. Không ghi ấp/khóm/đường: dữ liệu OSM
   // cấp này hay cũ (ấp đã sáp nhập, đổi tên) và thường không có trên Google Maps, người dùng không đối chiếu được.
   function fromOSM(item, reverse = false) {
@@ -151,15 +153,23 @@ globalThis.MayVietnam = (() => {
     return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude, kind: p.osm_value, addr: place ? 0 : 1 };
   }
   const isCommune = name => COMMUNE.test(String(name || "")) && !dissolved(String(name));
-  // Photon tra ngược (dự phòng khi Nominatim lỗi/thiếu tên xã): điểm gần nhất ở Việt Nam có trường địa chỉ cấp xã/phường.
+  // Photon tra ngược (dự phòng khi Nominatim lỗi/thiếu tên xã). Trường địa chỉ (district/locality/city/county) là vùng CHỨA điểm nên
+  // xét trước; tên đối tượng (ranh giới gần nhất) xét sau. Nhiều nơi Photon chỉ ghi tên trơn không có "Phường/Xã" (vd locality
+  // "Long Châu", district "Hoàn Kiếm") → dùng đúng tên trơn đó (vẫn cụ thể, không đoán phường hay xã); bỏ ấp/khóm/tổ dân phố, tên trùng tỉnh.
+  const clean = v => String(v || "").trim();
+  // ấp/khóm/tổ dân phố/khu phố, hoặc tên bắt đầu bằng số ("3 Dương Đông"); không gồm "Buôn", "Sóc" vì có trong tên phường (Buôn Ma Thuột, Sóc Trăng)
+  const SUBUNIT = /^((Ấp|Khóm|Thôn|Xóm|Tổ|Khu phố|Khu|Đội|Cụm) |\d)/;
+  const named = (name, p, latitude, longitude) => { const admin1 = provinceOf(p.state, p.city), same = admin1 === name;
+    return { name, admin1: same ? "" : admin1, country: admin1 && !same ? "" : "Việt Nam", country_code: "VN", latitude, longitude }; };
   function fromPhotonReverse(features, latitude, longitude) {
-    for (const f of features || []) {
-      const p = f?.properties || {};
-      if (p.countrycode !== "VN") continue;
-      const name = [p.district, p.city, p.locality, p.county, p.name].map(v => String(v || "").trim()).find(isCommune);
-      if (!name) continue;
-      const admin1 = provinceOf(p.state, p.city);
-      return { name, admin1: admin1 === name ? "" : admin1, country: admin1 && admin1 !== name ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
+    const vn = (features || []).map(f => f?.properties || {}).filter(p => p.countrycode === "VN");
+    const fields = p => [p.district, p.locality, p.city, p.county].map(clean);
+    const full = vn.flatMap(fields).find(isCommune) || vn.map(p => clean(p.name)).find(isCommune);
+    if (full) return named(full, vn[0], latitude, longitude);
+    for (const p of vn) {
+      const province = provinceOf(p.state, p.city);
+      const bare = fields(p).find(v => v && !SUBUNIT.test(v) && !dissolved(v) && !COMMUNE.test(v) && v !== province && !province.endsWith(" " + v));
+      if (bare) return named(bare, p, latitude, longitude);
     }
     return null;
   }

@@ -40,7 +40,8 @@ function parseRss(xml) {
   return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => {
     const source = tag(it, "source"), raw = tag(it, "title"), link = tag(it, "link"), published = Date.parse(tag(it, "pubDate"));
     const title = source && raw.endsWith(" - " + source) ? raw.slice(0, -(source.length + 3)).trim() : raw;
-    return { title, source, link, published: Number.isFinite(published) ? new Date(published).toISOString() : null };
+    // vài báo chỉ ghi tên nguồn là đường link ("https://thuonghieusanpham.vn/") → chỉ giữ tên miền
+    return { title, source: source.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, ""), link, published: Number.isFinite(published) ? new Date(published).toISOString() : null };
   }).filter(n => n.title && /^https:\/\//.test(n.link) && n.published);
 }
 // Tiêu đề ghi ngày (dd/mm) cách hôm nay quá 7 ngày là bài cũ được đăng lại (vd "Thời tiết Nông vụ 7/9/2026" đăng 26/11).

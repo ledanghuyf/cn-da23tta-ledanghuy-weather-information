@@ -2,7 +2,7 @@
 
 > **Đồ án chuyên ngành** · **Sinh viên:** Lê Đăng Huy · **MSSV:** 110123013 · **Lớp:** DA23TTA
 
-> README mô tả phiên bản ứng dụng 3.0.0 theo mã nguồn và tài liệu hiện có. Đây là phần mềm tra cứu dữ liệu thời tiết từ dịch vụ bên ngoài, không phải hệ thống tự dự báo khí tượng.
+> README mô tả phiên bản ứng dụng 3.1.0 theo mã nguồn và tài liệu hiện có. Đây là phần mềm tra cứu dữ liệu thời tiết từ dịch vụ bên ngoài, không phải hệ thống tự dự báo khí tượng.
 
 ## Giới thiệu
 
@@ -17,22 +17,25 @@
 
 ## Chức năng
 
-- Khi mở trang, ứng dụng xin quyền vị trí và hiển thị thời tiết nơi người dùng đang đứng, gọi tên đến cấp xã, phường. Vị trí là bắt buộc: chưa cho phép, hết thời gian chờ hoặc ở ngoài Việt Nam thì không hiển thị thời tiết, khóa ô tìm kiếm và có nút Thử lại.
-- Tìm địa điểm ở Việt Nam theo tên có dấu, không dấu hoặc viết tắt (X., P., TT., H., Q., TP., TX.); bấm vào ô tìm kiếm là hiện ngay các xã, phường gần bạn. Có thể mở địa điểm từ đường dẫn chia sẻ (`?lat=&lon=&place=`).
+- Khi mở trang, ứng dụng xin quyền vị trí và hiển thị thời tiết nơi người dùng đang đứng, gọi tên như ứng dụng Thời tiết trên iPhone: nhãn "Vị trí của tôi", tên lớn là xã, phường, đặc khu; dòng dưới là tỉnh, thành (không ghi đường, ấp). Tên lấy từ Nominatim, lỗi thì hỏi Photon; vị trí ước lượng (sai số trên 200 m) ghi kèm sai số. Vị trí là bắt buộc: chưa cho phép, hết thời gian chờ hoặc ở ngoài Việt Nam thì không hiển thị thời tiết, khóa ô tìm kiếm và có nút Thử lại.
+- Tìm địa điểm ở Việt Nam theo tên có dấu, không dấu, viết tắt (X., P., TT., H., Q., TP., TX.) hoặc tới số nhà, tên đường; bấm vào ô tìm kiếm là hiện ngay các xã, phường gần bạn. Địa danh theo 34 tỉnh, thành sau sắp xếp 1/7/2025: gõ tên tỉnh cũ (vd Kiên Giang) vẫn tìm được nhưng hiển thị tỉnh hiện hành (An Giang); không hiện huyện, quận, thị xã đã giải thể. Có thể mở địa điểm từ đường dẫn chia sẻ (`?lat=&lon=&place=`).
 - Thời tiết hiện tại: nhiệt độ, tình trạng trời (ban ngày theo tỉ lệ nắng, ban đêm theo lượng mây che phủ), cao nhất, thấp nhất trong ngày.
 - Dự báo 24 giờ tới (ô từng giờ kèm khả năng mưa; biểu đồ nhiệt độ, khả năng mưa, gió, lượng mưa) và dự báo 7 ngày; chọn một ngày để xem tổng quan ngày đó.
 - Lưới ô chỉ số: độ ẩm, gió, cảm nhận, lượng mưa, mặt trời mọc, lặn, UV, tầm nhìn, mây, áp suất, hướng gió, gió giật; chất lượng không khí (US AQI, PM2.5, PM10, NO₂, O₃).
-- Gợi ý theo thời tiết: mức Lạnh, Bình thường, Nóng theo ngưỡng khí tượng Việt Nam (nắng nóng khi cao nhất ngày trên 35°C, rét đậm khi trung bình ngày dưới 15°C) và gợi ý trang phục, vật dụng, hoạt động dựa trên số liệu dự báo.
-- Nền trời và hiệu ứng động theo thời tiết thật (nắng, mây, mưa phùn, mưa, dông có chớp, ban đêm); có nút tắt hiệu ứng và tôn trọng `prefers-reduced-motion`.
+- Gợi ý theo thời tiết: thang ba mức Lạnh, Bình thường, Nóng theo ngưỡng khí tượng Việt Nam (nắng nóng khi cao nhất ngày trên 35°C, rét đậm khi trung bình ngày dưới 15°C) và gợi ý trang phục, vật dụng (chỉ hiện khi cần mang), hoạt động dựa trên số liệu dự báo.
+- Tin thời tiết – thiên tai mới nhất theo vùng của nơi đang xem (thời tiết vùng; bão, áp thấp; mặn, triều cường, lũ): tiêu đề và liên kết tới bài gốc, tổng hợp từ Google News trong 7 ngày gần nhất.
+- Nền trời và hiệu ứng động theo thời tiết thật (nắng, mây trôi theo gió, mưa phùn, mưa, dông có chớp, ban đêm có trăng đúng pha và sao); hiệu ứng luôn bật trên mọi thiết bị.
 - Giao diện kiểu ứng dụng Thời tiết trên điện thoại, thích ứng từ 320 px đến 1440 px; thông báo rõ khi lỗi mạng, dịch vụ chậm hoặc dữ liệu thiếu, không tự tạo dữ liệu thay thế.
 
 ## Công nghệ và dữ liệu
 
-- HTML5, CSS3, JavaScript thuần và Bootstrap 5.3.3; hiệu ứng mây, chớp vẽ bằng SVG.
-- Ứng dụng web tĩnh, phiên bản 3.0.0; máy chủ Node.js nhỏ được dùng để phục vụ ứng dụng khi chạy tại máy.
-- Nominatim (OpenStreetMap) để tìm địa điểm và gọi tên vị trí, tối đa 1 yêu cầu mỗi giây; Open-Meteo Geocoding API làm nguồn dự phòng; Open-Meteo Forecast API cho thời tiết; Open-Meteo Air Quality API cho chất lượng không khí.
+- HTML5, CSS3, JavaScript thuần và Bootstrap 5.3.3; hiệu ứng mây, trăng, chớp bằng SVG, ảnh và Canvas (mưa).
+- Ứng dụng web tĩnh, phiên bản 3.1.0; máy chủ Node.js nhỏ được dùng để phục vụ ứng dụng khi chạy tại máy.
+- Dữ liệu OpenStreetMap: Photon để tìm địa điểm khi gõ và dự phòng gọi tên vị trí; Nominatim để gọi tên vị trí theo tọa độ, tối đa 1 yêu cầu mỗi giây. Open-Meteo Geocoding API làm nguồn dự phòng khi tìm kiếm.
+- Open-Meteo Forecast API cho thời tiết (mô hình ICON của DWD, thiếu chỉ số thì bổ sung từ best_match); Open-Meteo Air Quality API cho chất lượng không khí.
+- Tin tức: Google News RSS, đọc qua một hàm serverless nhỏ (Netlify Functions, `netlify/functions/news.js`; chạy tại máy thì do `scripts/serve.cjs` phục vụ) vì trình duyệt không đọc trực tiếp được RSS; lưu đệm 15 phút.
 - Giao tiếp qua HTTP GET, kiểm tra trạng thái phản hồi và phân tích JSON ở phía trình duyệt.
-- Trình duyệt chỉ lưu lựa chọn bật, tắt hiệu ứng và danh sách gợi ý gần bạn (7 ngày). Ứng dụng không có backend nghiệp vụ, cơ sở dữ liệu máy chủ hay hệ thống tài khoản.
+- Trình duyệt chỉ lưu danh sách gợi ý gần bạn (7 ngày). Ngoài hàm đọc tin, ứng dụng không có backend nghiệp vụ, cơ sở dữ liệu máy chủ hay hệ thống tài khoản.
 
 Giá trị dự báo là dữ liệu mô hình do API cung cấp, không phải phép đo tại từng địa chỉ và không bảo đảm chính xác tuyệt đối. Ứng dụng không xây dựng mô hình dự báo riêng, radar mưa hay hệ thống cảnh báo thiên tai chính thức.
 
@@ -71,14 +74,14 @@ Kiểm thử API thật cần Internet và có thể bị ảnh hưởng bởi t
 
 ## Triển khai website
 
-Website tĩnh đã triển khai tại liên kết ở trên. Khi cần cập nhật, xuất bản nội dung thư mục `dist` lên hosting tĩnh theo hướng dẫn trong [`docs/MO_TREN_DIEN_THOAI.md`](docs/MO_TREN_DIEN_THOAI.md). Chỉ thư mục `dist` là phần website được phục vụ; tài liệu, báo cáo và bộ kiểm thử không phải nội dung triển khai.
+Website đã triển khai trên Netlify tại liên kết ở trên. Khi cần cập nhật, xuất bản thư mục `dist` cùng hàm tin tức `netlify/functions/news.js` (khai báo trong `netlify.toml`) theo hướng dẫn trong [`docs/MO_TREN_DIEN_THOAI.md`](docs/MO_TREN_DIEN_THOAI.md). Chỉ `dist` và hàm tin tức là phần được phục vụ; tài liệu, báo cáo và bộ kiểm thử không phải nội dung triển khai.
 
 ## Tài liệu dự án
 
 - [`thesis/pdf/`](thesis/pdf/) và [`thesis/doc/`](thesis/doc/) — quyển báo cáo đồ án (PDF, Word).
 - [`progress-report/`](progress-report/) — báo cáo tiến độ.
 
-- [`docs/DOI_CHIEU_CHUC_NANG_05-11-2026.md`](docs/DOI_CHIEU_CHUC_NANG_05-11-2026.md) — đối chiếu chức năng website với đề cương.
+- [`docs/DOI_CHIEU_CHUC_NANG.md`](docs/DOI_CHIEU_CHUC_NANG.md) — đối chiếu chức năng website với đề cương.
 - [`docs/HINH_ANH.md`](docs/HINH_ANH.md) — logo, biểu tượng và hình minh họa.
 - [`docs/MO_TREN_DIEN_THOAI.md`](docs/MO_TREN_DIEN_THOAI.md) — hướng dẫn mở website trên điện thoại.
 
