@@ -66,16 +66,17 @@ globalThis.MayTheme = (() => {
     const el = document.querySelector(".sky-moon");
     if (!el) return;
     // Ảnh chụp thật mặt gần của Mặt Trăng (NASA LRO, public domain); phần được chiếu sáng theo pha thật với ranh giới
-    // sáng tối mềm. Như trăng thật: quầng sáng ấm chỉ tỏa từ phần được chiếu sáng; phần khuất là đĩa gần màu trời đêm che sao
-    // phía sau (không còn là quả cầu xám trong suốt), chỉ hơi hiện vân nhờ ánh sáng Trái Đất. Chuỗi chỉ gồm số do moonPath tạo.
+    // sáng tối sắc. Như trăng thật: quầng sáng ấm chỉ tỏa từ phần được chiếu sáng; phần sáng tăng độ sáng và tương phản cho rõ vân;
+    // phần khuất là đĩa tối che sao phía sau, hiện mờ vân và viền mảnh (ánh sáng Trái Đất) để ngày trăng lưỡi liềm vẫn thấy rõ cả
+    // hình tròn của trăng. Chuỗi chỉ gồm số do moonPath tạo.
     const lit = moonPath(moonPhase(Date.now()));
     el.innerHTML = `<svg viewBox="0 0 100 100" width="100" height="100" overflow="visible"><defs>
-      <filter id="mn-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.8"/></filter>
-      <filter id="mn-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="10"/></filter>
-      <filter id="mn-bright"><feComponentTransfer><feFuncR type="linear" slope="1.45" intercept=".04"/><feFuncG type="linear" slope="1.42" intercept=".03"/><feFuncB type="linear" slope="1.3"/></feComponentTransfer></filter>
+      <filter id="mn-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation=".8"/></filter>
+      <filter id="mn-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
+      <filter id="mn-bright"><feComponentTransfer><feFuncR type="linear" slope="1.75" intercept="-.06"/><feFuncG type="linear" slope="1.72" intercept="-.07"/><feFuncB type="linear" slope="1.6" intercept="-.08"/></feComponentTransfer></filter>
       <mask id="mn-lit"><rect width="100" height="100" fill="#000"/><g fill="#fff" filter="url(#mn-soft)">${lit}</g></mask></defs>
-      <g fill="#fff4d6" opacity=".7" filter="url(#mn-glow)">${lit}</g>
-      <circle cx="50" cy="50" r="49.5" fill="#171d38"/><image href="assets/moon.webp" width="100" height="100" opacity=".04"/>
+      <g fill="#fff4d6" opacity=".9" filter="url(#mn-glow)">${lit}</g>
+      <circle cx="50" cy="50" r="49.5" fill="#171d38" stroke="#dfe6ff" stroke-opacity=".22" stroke-width=".8"/><image href="assets/moon.webp" width="100" height="100" opacity=".16"/>
       <image href="assets/moon.webp" width="100" height="100" mask="url(#mn-lit)" filter="url(#mn-bright)"/></svg>`;
   }
   // night: xem ngày khác lúc trời tối — thời tiết tính theo cả ngày (có giờ nắng) nhưng nền là ban đêm.
