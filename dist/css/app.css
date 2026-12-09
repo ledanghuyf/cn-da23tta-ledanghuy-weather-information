@@ -1218,3 +1218,16 @@ body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="default
 .sky-moon { filter: none !important; } .sky-moon svg { overflow: visible; }
 @media (max-width: 760px) { .sky-moon { top: 180px; right: 10px; width: 54px; height: 54px; } } /* điện thoại: to hơn, cách dải mục một chút */
 .sky > :is(.sky-stars, .sky-twinkle) { z-index: -1; } /* sao nằm sau trăng: phần khuất của trăng che sao như thật */
+
+/* ---------- Chữ rõ trên nền trời sáng ----------
+   Đo tương phản (WCAG) chữ trắng trên mây trắng ban ngày chỉ đạt 1,8–2,9. Thêm lớp tối mềm sau khối hiện tại (ban ngày), bóng chữ đậm hơn,
+   bỏ làm nhạt chữ phụ, số nhiệt độ nét dày hơn, khung kính ban ngày đậm hơn. Mây, trăng, sao, mưa giữ nguyên. */
+body:not([data-phase="night"]) .hero-card::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 62% 78% at 50% 50%, rgba(6, 24, 52, .42), rgba(6, 24, 52, .2) 60%, transparent 82%); }
+body .hero-card :is(.location-heading, .temperature, .condition-line, .current-bottom, .place-line) { text-shadow: 0 1px 2px rgba(4, 22, 48, .55), 0 0 14px rgba(4, 22, 48, .38) !important; }
+.hero-card .place-line, .hero-card .current-bottom { opacity: 1; font-weight: 500; }
+.hero-card .temperature, .hero-card .degree { font-weight: 300; }
+.outfit-ticks b { color: rgba(255, 255, 255, .9); }
+.outfit-label { color: rgba(255, 255, 255, .95); }
+.glass-card, .metric, .daily-metric { --ink-faint: rgba(255, 255, 255, .92); }
+body:not([data-phase="night"]):is([data-weather="sunny"], [data-weather="partly"], [data-weather="default"]) :is(.glass-card, .metric, .daily-metric, .tiles-group .extra-metric, .tiles-group .sun-card) { background: rgba(12, 44, 86, .58); }
