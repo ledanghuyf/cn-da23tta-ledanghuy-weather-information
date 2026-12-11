@@ -11,7 +11,7 @@
 | Gọi REST API, xử lý JSON | Open-Meteo Forecast (mô hình ICON), Air Quality, Geocoding; Nominatim, Photon (OpenStreetMap); kiểm tra cấu trúc, đơn vị, không thay null bằng số 0 |
 | Nhập sai, không tìm thấy, mất kết nối và lỗi dịch vụ | Có trạng thái rõ ràng, thử lại, hủy phản hồi cũ khi đổi nơi nhanh; dịch vụ gọi tên vị trí lỗi thì dùng dịch vụ dự phòng |
 | Giao diện máy tính và điện thoại | Kiểm tra 320–1440 px; tìm kiếm thu gọn trên điện thoại, thao tác bằng bàn phím |
-| Kiểm thử và sửa lỗi | `npm test`: 26 kiểm thử logic, khởi chạy, tin tức; 72 kiểm thử trình duyệt; 15 kiểm thử bằng API thật. Thêm 81 kiểm tra tình huống lỗi (`npm run audit:errors`), kiểm tra giao diện điện thoại (`npm run test:mobile`) |
+| Kiểm thử và sửa lỗi | `npm test`: 26 kiểm thử logic, khởi chạy, tin tức; 57 kiểm thử trình duyệt; 15 kiểm thử bằng API thật. Thêm 81 kiểm tra tình huống lỗi (`npm run audit:errors`), kiểm tra giao diện điện thoại (`npm run test:mobile`) |
 
 ## Chức năng mở rộng đã có
 
