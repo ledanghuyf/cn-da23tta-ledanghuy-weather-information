@@ -80,6 +80,7 @@ Website đã triển khai trên Netlify tại liên kết ở trên. Khi cần c
 
 - [`thesis/pdf/`](thesis/pdf/) và [`thesis/doc/`](thesis/doc/) — quyển báo cáo đồ án (PDF, Word).
 - [`progress-report/`](progress-report/) — báo cáo tiến độ.
+- [`poster/`](poster/Poster_DoAnChuyenNganh_LeDangHuy_110123013_60x90cm.jpg) — poster đồ án khổ 60 × 90 cm (ảnh JPG 300 dpi).
 
 - [`docs/DOI_CHIEU_CHUC_NANG.md`](docs/DOI_CHIEU_CHUC_NANG.md) — đối chiếu chức năng website với đề cương.
 - [`docs/HINH_ANH.md`](docs/HINH_ANH.md) — logo, biểu tượng và hình minh họa.
