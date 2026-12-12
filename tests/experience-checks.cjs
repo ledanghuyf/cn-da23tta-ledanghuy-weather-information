@@ -5,7 +5,7 @@ const fixture=require('./weather-fixture.cjs');
 module.exports=async function({page,test,baseFixture,setForecast,json,ready,evidence}){
   const show=async data=>{setForecast(route=>json(route,data));await page.evaluate(()=>{void loadWeather(state.location);});await ready();};
   await test('36 Nóng (cao nhất > 35°C), lạnh (TB ngày < 15°C), mưa, giông: thẻ gợi ý đúng mức khí tượng, tiêu đề và 3 dòng có căn cứ',async()=>{
-    for(const [code,temp,hi,lo,level,title,items,weather] of [[0,33,36,27,'hot','Nóng · 33°',null,'sunny'],[3,12,16,10,'cold','Lạnh · 12°',null,'cloudy'],[61,25,30,24,'normal','Bình thường · 25°',/Đang mưa/,'rain'],[97,25,30,24,'normal','Bình thường · 25°',/dông/,'storm']]){
+    for(const [code,temp,hi,lo,level,title,items,weather] of [[0,33,36,27,'hot','Nóng · 33°',null,'sunny'],[3,12,16,10,'cold','Lạnh · 12°',null,'cloudy'],[61,25,30,24,'normal','Bình thường · 25°',/đang mưa/i,'rain'],[97,25,30,24,'normal','Bình thường · 25°',/dông/,'storm']]){
       const d=fixture(baseFixture);d.current.weather_code=code;d.current.is_day=1;d.current.temperature_2m=temp;d.current.apparent_temperature=temp;d.current.uv_index=0;d.daily.temperature_2m_max[0]=hi;d.daily.temperature_2m_min[0]=lo;
       await show(d);assert.equal(await page.locator('#outfit-card').getAttribute('data-level'),level,`mã ${code}`);assert.equal(await page.locator('#outfit-level').innerText(),title);
       assert.deepEqual(await page.locator('#outfit-list .outfit-label').allInnerTexts(),items?['TRANG PHỤC','VẬT DỤNG','HOẠT ĐỘNG']:['TRANG PHỤC','HOẠT ĐỘNG'],'không cần mang gì thì không có mục Vật dụng');
@@ -62,7 +62,7 @@ module.exports=async function({page,test,baseFixture,setForecast,json,ready,evid
     while(!pending)await new Promise(resolve=>setTimeout(resolve,10));
     await json(pending,{},500);await ready();assert.equal(await page.locator('body').getAttribute('data-weather'),'default');assert.match(await page.locator('#weather-status').innerText(),/Đang giữ thông tin đã tải/);
     const d=fixture(baseFixture);d.current.weather_code=61;setForecast(route=>json(route,d));
-    await pick(page,1);await ready();assert.equal(await page.locator('#place-name').innerText(),'Hà Nội');assert.equal(await page.locator('body').getAttribute('data-weather'),'rain');assert.match(await page.locator('#outfit-list [data-kind="items"]').innerText(),/Đang mưa/);
+    await pick(page,1);await ready();assert.equal(await page.locator('#place-name').innerText(),'Hà Nội');assert.equal(await page.locator('body').getAttribute('data-weather'),'rain');assert.match(await page.locator('#outfit-list [data-kind="items"]').innerText(),/đang mưa/i);
   });
   await test('44 Chọn ngày ở đầu trang đổi tổng quan, số liệu và gợi ý đúng ngày',async()=>{
     const d=fixture(baseFixture);

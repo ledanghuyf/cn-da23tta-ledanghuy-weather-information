@@ -22,10 +22,10 @@ globalThis.MayAdvice = (() => {
   function airAdvice(aqi) {
     if (!Number.isFinite(aqi) || aqi <= 100) return null;
     const v = fmt(Math.round(aqi));
-    if (aqi <= 150) return { severe: false, text: `Không khí kém với nhóm nhạy cảm (AQI ${v}): trẻ em, người lớn tuổi, người có bệnh hô hấp nên giảm vận động mạnh ngoài trời.` };
-    if (aqi <= 200) return { severe: true, head: `Không khí xấu (AQI ${v})`, text: `Không khí xấu (AQI ${v}): mọi người nên giảm vận động mạnh, kéo dài ngoài trời; nhóm nhạy cảm nên tránh.` };
-    if (aqi <= 300) return { severe: true, head: `Không khí rất xấu (AQI ${v})`, text: `Không khí rất xấu (AQI ${v}): tránh vận động kéo dài ngoài trời; nhóm nhạy cảm nên ở trong nhà.` };
-    return { severe: true, head: `Không khí nguy hại (AQI ${v})`, text: `Không khí nguy hại (AQI ${v}): mọi người tránh mọi hoạt động thể chất ngoài trời.` };
+    if (aqi <= 150) return { severe: false, text: `Không khí không tốt cho người nhạy cảm (AQI ${v}), trẻ nhỏ, người lớn tuổi và người có bệnh hô hấp nên bớt vận động mạnh ngoài trời.` };
+    if (aqi <= 200) return { severe: true, head: `Không khí xấu (AQI ${v})`, text: `Không khí xấu (AQI ${v}), mọi người nên bớt vận động mạnh và lâu ngoài trời; người nhạy cảm nên tránh hẳn.` };
+    if (aqi <= 300) return { severe: true, head: `Không khí rất xấu (AQI ${v})`, text: `Không khí rất xấu (AQI ${v}), đừng vận động lâu ngoài trời; người nhạy cảm nên ở trong nhà.` };
+    return { severe: true, head: `Không khí ở mức nguy hại (AQI ${v})`, text: `Không khí ở mức nguy hại (AQI ${v}), không nên vận động ngoài trời.` };
   }
 
   // Gợi ý theo thời tiết (trang phục, vật dụng, hoạt động) cho khoảng thời gian người dùng sắp ra ngoài, không chỉ lúc này:
@@ -92,59 +92,64 @@ globalThis.MayAdvice = (() => {
     const high = tmax ?? temp;
     const level = high > 35 ? "hot" : mean < 15 ? "cold" : "normal";
     const label = { cold: "Lạnh", normal: "Bình thường", hot: "Nóng" }[level];
-    const official = level === "hot" ? `Nắng nóng: cao nhất hôm nay ${deg(high)}` : level === "cold" ? `${mean < 13 ? "Rét hại" : "Rét đậm"}: trung bình hôm nay ${deg(mean)}` : "";
+    const official = level === "hot" ? `Nắng nóng, cao nhất hôm nay ${deg(high)}` : level === "cold" ? `${mean < 13 ? "Rét hại" : "Rét đậm"}, trung bình hôm nay ${deg(mean)}` : "";
     const humid = humidity !== null && humidity >= 75;
     const veryHot = f > 30 || level === "hot", chilly = level === "cold" || f < 20;
 
     // Trang phục: theo cảm nhận đại diện, rồi nhắc nếu trong ngày nóng lên hoặc mát đi rõ (chênh ≥ 6°).
-    let clothes = level === "cold" ? (mean < 13 ? "Áo khoác dày hoặc áo len, khăn quàng, găng tay và tất; giữ ấm khi ra ngoài." : "Áo ấm hoặc áo khoác dày, quần dài; giữ ấm cổ, tay chân.")
-      : veryHot ? "Đồ mỏng, sáng màu, vải cotton hoặc linen thấm hút; tránh đồ tối màu, bó sát."
-      : f < 20 ? "Áo khoác nhẹ hoặc áo len mỏng, quần dài; giữ ấm cổ khi ra ngoài."
-      : f < 23 ? "Áo dài tay mỏng, hoặc áo thun kèm áo khoác nhẹ; quần dài."
-      : f <= 26 ? "Áo thun hoặc sơ mi mỏng là vừa."
-      : humid ? "Áo thun cotton hoặc linen, quần thoáng; trời ẩm nên chọn vải thấm hút mồ hôi." : "Áo thun, quần thoáng, vải nhẹ là vừa.";
-    if (hot && hot.v - f >= 6 && hot.v >= 28) clothes += ` ${hourNow < 11 ? "Trưa" : "Lát nữa"} sẽ nóng hơn, cảm giác khoảng ${deg(hot.v)} lúc ${at(hot.i)}: mặc lớp mỏng để dễ cởi bớt.`;
-    else if (cool && f - cool.v >= 6 && cool.v < 24) clothes += ` ${Number(at(cool.i).slice(0, 2)) >= 18 ? "Tối" : "Lát nữa"} mát hơn, cảm giác khoảng ${deg(cool.v)} lúc ${at(cool.i)}: mang thêm áo khoác.`;
-    if (strongUV && level !== "cold") clothes += " Ra nắng thì mặc thêm áo khoác chống nắng.";
+    let clothes = level === "cold" ? (mean < 13 ? "Mặc áo khoác dày hoặc áo len, thêm khăn, găng tay và tất cho đủ ấm." : "Mặc áo ấm hoặc áo khoác dày với quần dài, nhớ giữ ấm cổ và tay chân.")
+      : veryHot ? "Mặc đồ mỏng, sáng màu, vải cotton hay linen cho thấm mồ hôi; đồ tối màu, bó sát sẽ nóng hơn."
+      : f < 20 ? "Mặc áo khoác nhẹ hoặc áo len mỏng với quần dài, ra ngoài nhớ giữ ấm cổ."
+      : f < 23 ? "Áo dài tay mỏng là vừa, hoặc áo thun khoác thêm một lớp mỏng bên ngoài."
+      : f <= 26 ? "Áo thun hay sơ mi mỏng là vừa."
+      : humid ? "Mặc áo thun cotton hoặc linen, quần thoáng; trời ẩm nên chọn vải thấm mồ hôi." : "Áo thun, quần thoáng là thoải mái.";
+    if (hot && hot.v - f >= 6 && hot.v >= 28) clothes += ` ${hourNow < 11 ? "Trưa nóng dần" : "Lát nữa nóng hơn"}, khoảng ${at(hot.i)} cảm giác tới ${deg(hot.v)}, nên mặc nhiều lớp mỏng để cởi bớt.`;
+    else if (cool && f - cool.v >= 6 && cool.v < 24) clothes += ` ${Number(at(cool.i).slice(0, 2)) >= 18 ? "Tối trời mát dần" : "Lát nữa trời mát hơn"}, khoảng ${at(cool.i)} cảm giác chỉ còn ${deg(cool.v)}, nhớ mang theo áo khoác.`;
+    if (strongUV && level !== "cold") clothes += " Ra nắng thì khoác thêm áo chống nắng.";
 
     // Vật dụng: điều gấp nhất trước.
-    const items = [], chance = peak !== null ? ` (khả năng ${fmt(peak)}%)` : "";
-    if (storm) items.push("Đang có dông: mang áo mưa, không dùng ô khi có sấm sét");
-    else if (stormAt !== null) items.push(`Có thể có dông lúc ${at(stormAt)}: mang áo mưa, tránh trú dưới cây cao`);
-    else if (raining) items.push({ light: "Đang mưa nhỏ: ô hoặc áo mưa mỏng là đủ", moderate: "Đang mưa vừa: mang áo mưa", heavy: "Đang mưa to: mặc áo mưa kín, tránh đường hay ngập" }[rainKind] || "Đang mưa: mang ô hoặc áo mưa");
+    // Giờ dự báo theo từng giờ nên nói "khoảng 17:00"; khả năng mưa lấy giờ có khả năng cao nhất.
+    const lead = when ? `Khoảng ${at(peakAt)}` : "Vài giờ tới", items = [];
+    if (storm) items.push("Đang có dông, mặc áo mưa và đừng dùng ô khi có sấm sét");
+    else if (stormAt !== null) items.push(`Khoảng ${at(stormAt)} có thể có dông, nhớ mang áo mưa và đừng trú dưới cây cao`);
+    else if (raining) items.push({ light: "Trời đang mưa nhỏ, ô hay áo mưa mỏng là đủ", moderate: "Trời đang mưa vừa, nhớ mặc áo mưa", heavy: "Trời đang mưa to, mặc áo mưa kín và tránh những đoạn đường hay ngập" }[rainKind] || "Trời đang mưa, nhớ mang ô hoặc áo mưa");
     else if (wetSoon) {
-      const may = likely ? "Nhiều khả năng mưa" : "Có thể mưa";
-      items.push({ light: `${may} nhỏ${when}${chance}: mang ô hoặc áo mưa mỏng`, moderate: `${may} vừa${when}${chance}: mang áo mưa`, heavy: `${may} to${when}${chance}: mang áo mưa, tránh đi xa` }[rainKind]
-        || `Mang ô hoặc áo mưa, khả năng mưa ${fmt(peak)}%${when}`);
+      const may = `${lead} ${likely ? "nhiều khả năng mưa" : "có thể mưa"}`, p = `(${fmt(peak)}%)`;
+      items.push({ light: `${may} nhỏ ${p}, mang ô hoặc áo mưa mỏng là đủ`, moderate: `${may} vừa ${p}, nhớ mang áo mưa`, heavy: `${may} to ${p}, mang áo mưa và hạn chế đi xa` }[rainKind]
+        || `${may} ${p}, nhớ mang ô hoặc áo mưa`);
     } else if (later) {
       const part = Number(at(later.i).slice(0, 2)) < 12 ? "Trưa nay" : Number(at(later.i).slice(0, 2)) < 18 ? "Chiều nay" : "Tối nay";
-      items.push(`${part} có thể mưa (khả năng ${fmt(later.p)}% lúc ${at(later.i)}): đi lâu thì mang theo ô`);
+      items.push(`${part} có thể mưa vào khoảng ${at(later.i)} (${fmt(later.p)}%), đi lâu thì mang theo ô`);
     }
-    if (strongUV) items.push(uvMax !== null ? `Che nắng: mũ rộng vành, kính râm, kem chống nắng SPF 50+ (UV cao nhất ${fmt(uvMax)}, ${uvSpan})` : `Che nắng: mũ rộng vành, kính râm, kem chống nắng SPF 50+ (UV ${fmt(uvNow)})`);
+    if (strongUV) items.push(uvMax !== null ? `Nắng gắt ${uvSpan} (UV cao nhất ${fmt(uvMax)}), ra ngoài nhớ đội mũ rộng vành, đeo kính râm và thoa kem chống nắng SPF 50+`
+      : `Nắng đang gắt (UV ${fmt(uvNow)}), ra ngoài nhớ đội mũ rộng vành, đeo kính râm và thoa kem chống nắng SPF 50+`);
 
     // Hoạt động.
     let activity;
-    if (storm || stormAt !== null) activity = "Ở trong nhà, tránh nơi trống trải và cây cao khi có sấm sét.";
-    else if (raining) activity = rainKind === "heavy" ? "Mưa to: ở trong nhà nếu có thể, đường dễ ngập và trơn; đồ phơi đem vào."
-      : night ? "Hạn chế ra ngoài tối nay, đường dễ trơn; đồ phơi nên đem vào." : "Không nên phơi đồ ngoài trời; ưu tiên hoạt động trong nhà.";
-    else if (wetSoon) activity = `Có thể mưa${when}: phơi đồ dưới mái che, đi dạo nhớ mang ô.`;
-    else if (night) activity = chilly ? "Tối lạnh: ra ngoài nhớ mặc ấm, tập trong nhà dễ chịu hơn."
-      : veryHot ? "Tối vẫn oi: đi dạo nhẹ và uống đủ nước." : "Buổi tối dễ chịu, hợp đi dạo hoặc tập nhẹ ngoài trời.";
-    else if (veryHot || strongUV) activity = `Tránh vận động ngoài trời ${uvSpan || "khoảng 10–15 giờ"}; đi dạo, tập luyện vào sáng sớm hoặc chiều mát. Nắng tốt để phơi đồ.`;
-    else activity = (chilly ? "Trời se lạnh, hợp đi bộ nhanh." : "Thời tiết hợp đi dạo, tập thể dục ngoài trời.")
-      + (humid ? ` Độ ẩm cao (${fmt(humidity)}%), đồ phơi lâu khô.` : " Trời khô ráo, phơi đồ nhanh khô.");
-    if (gust !== null && gust >= cfg.strongGust) activity += ` Gió giật mạnh (tới ${fmt(Math.round(gust))} km/h): cẩn thận khi đi xe máy, tránh đứng gần cây, biển quảng cáo.`;
-    else if (wind !== null && wind >= cfg.strongWind) activity += ` Gió mạnh (${fmt(wind)} km/h): cẩn thận khi đi xe máy.`;
+    if (storm || stormAt !== null) activity = "Nên ở trong nhà, tránh chỗ trống trải và cây cao khi có sấm sét.";
+    else if (raining) activity = rainKind === "heavy" ? "Không gấp thì nên ở nhà; đường dễ ngập và trơn, đồ phơi nhớ đem vào."
+      : night ? "Tối nay mưa, hạn chế ra đường vì dễ trơn; đồ phơi nhớ đem vào." : "Đừng phơi đồ ngoài trời, hôm nay hợp với việc trong nhà hơn.";
+    else if (wetSoon) activity = "Phơi đồ dưới mái che, đi dạo thì mang theo ô.";
+    else if (air?.severe) activity = ""; // không khí xấu: không khuyên ra ngoài, câu về không khí thêm ở dưới
+    else if (night) activity = chilly ? "Tối lạnh, ra ngoài nhớ mặc ấm; tập thể dục trong nhà sẽ dễ chịu hơn."
+      : veryHot ? "Tối vẫn oi, đi dạo nhẹ thôi và uống đủ nước." : "Buổi tối dễ chịu, hợp đi dạo hay tập nhẹ ngoài trời.";
+    else if (veryHot || strongUV) activity = `Tránh vận động ngoài trời ${uvSpan || "khoảng 10–15 giờ"}, tập vào sáng sớm hoặc chiều mát.${later ? "" : " Nắng thế này phơi đồ rất mau khô."}`;
+    else activity = (level === "cold" ? "Trời rét, ra ngoài nhớ mặc đủ ấm." : chilly ? "Trời se lạnh, hợp đi bộ nhanh." : "Thời tiết dễ chịu, hợp đi dạo hay tập thể dục ngoài trời.")
+      + (later ? "" : humid ? ` Độ ẩm cao (${fmt(humidity)}%) nên đồ phơi lâu khô.` : " Đồ phơi mau khô.");
+    if (later && !raining && !wetSoon) activity += ` Có phơi đồ thì nhớ cất trước khoảng ${at(later.i)}.`;
+    if (gust !== null && gust >= cfg.strongGust) activity += ` Gió giật mạnh, có lúc tới ${fmt(Math.round(gust))} km/h; đi xe máy cẩn thận, đừng đứng gần cây và biển quảng cáo.`;
+    else if (wind !== null && wind >= cfg.strongWind) activity += ` Gió khá mạnh (${fmt(wind)} km/h), đi xe máy nên cẩn thận.`;
     if (air) activity += ` ${air.text}`;
+    activity = activity.trim();
 
     // Điều quan trọng nhất lên đầu thẻ.
-    const alert = storm ? "Đang có dông" : stormAt !== null ? `Có thể có dông lúc ${at(stormAt)}`
-      : raining && rainKind === "heavy" ? "Đang mưa to" : wetSoon && rainKind === "heavy" ? `${likely ? "Nhiều khả năng mưa to" : "Có thể mưa to"}${when}`
+    const alert = storm ? "Đang có dông" : stormAt !== null ? `Khoảng ${at(stormAt)} có thể có dông`
+      : raining && rainKind === "heavy" ? "Đang mưa to" : wetSoon && rainKind === "heavy" ? `${lead} ${likely ? "nhiều khả năng mưa to" : "có thể mưa to"}`
       : air?.severe ? air.head : "";
     return {
       // scale: con số quyết định mức (cao nhất khi nóng, trung bình ngày khi lạnh/bình thường) để đặt chấm trên thang.
       level, feels: f, scale: level === "hot" ? high : mean, title: `${label} · ${deg(temp)}`,
-      detail: [alert, official].filter(Boolean).join("; "),
+      detail: [alert, official].filter(Boolean).join(". "),
       // Không có gì cần mang thì bỏ hẳn mục Vật dụng cho gọn.
       lines: [
         { kind: "clothes", icon: "i-shirt", label: "Trang phục", text: clothes },
