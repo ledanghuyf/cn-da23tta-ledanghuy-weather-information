@@ -22,7 +22,7 @@
 - Thời tiết hiện tại: nhiệt độ, tình trạng trời (ban ngày theo tỉ lệ nắng, ban đêm theo lượng mây che phủ), cao nhất, thấp nhất trong ngày.
 - Dự báo 24 giờ tới (ô từng giờ kèm khả năng mưa; biểu đồ nhiệt độ, khả năng mưa, gió, lượng mưa) và dự báo 7 ngày; chọn một ngày để xem tổng quan ngày đó.
 - Lưới ô chỉ số: độ ẩm, gió, cảm nhận, lượng mưa, mặt trời mọc, lặn, UV, tầm nhìn, mây, áp suất, hướng gió, gió giật; chất lượng không khí (US AQI, PM2.5, PM10, NO₂, O₃).
-- Gợi ý theo thời tiết: thang ba mức Lạnh, Bình thường, Nóng theo ngưỡng khí tượng Việt Nam (nắng nóng khi cao nhất ngày trên 35°C, rét đậm khi trung bình ngày dưới 15°C) và gợi ý trang phục, vật dụng (chỉ hiện khi cần mang), hoạt động dựa trên số liệu dự báo.
+- Gợi ý theo thời tiết: thang ba mức Lạnh, Bình thường, Nóng theo ngưỡng khí tượng Việt Nam (nắng nóng khi cao nhất ngày trên 35°C, rét đậm khi trung bình ngày dưới 15°C) và gợi ý trang phục, vật dụng (chỉ hiện khi cần mang), hoạt động cho phần còn lại của ngày, không chỉ lúc này: trưa nóng lên hay tối mát đi, mưa theo mức chắc chắn và cường độ (mm/giờ), mưa muộn hơn trong ngày, dông sắp tới, khung giờ UV cao, gió giật, chất lượng không khí (US AQI). Ngưỡng nhắc mang ô (30%) chọn bằng đối chiếu với quan trắc METAR của 5 sân bay (`node scripts/backtest-rain.cjs`).
 - Tin thời tiết – thiên tai mới nhất theo vùng của nơi đang xem (thời tiết vùng; bão, áp thấp; mặn, triều cường, lũ): tiêu đề và liên kết tới bài gốc, tổng hợp từ Google News trong 7 ngày gần nhất.
 - Nền trời và hiệu ứng động theo thời tiết thật (nắng, mây trôi theo gió, mưa phùn, mưa, dông có chớp, ban đêm có trăng đúng pha và sao); hiệu ứng luôn bật trên mọi thiết bị.
 - Giao diện kiểu ứng dụng Thời tiết trên điện thoại, thích ứng từ 320 px đến 1440 px; thông báo rõ khi lỗi mạng, dịch vụ chậm hoặc dữ liệu thiếu, không tự tạo dữ liệu thay thế.
@@ -68,6 +68,12 @@ Một số lệnh kiểm thử riêng:
 npm run test:logic
 npm run test:launch
 npm run test:mobile
+```
+
+Đối chiếu lời nhắc mang ô với quan trắc METAR (cần Internet; mặc định 27/11–11/12/2026):
+
+```powershell
+node scripts/backtest-rain.cjs 2026-11-27 2026-12-11
 ```
 
 Kiểm thử API thật cần Internet và có thể bị ảnh hưởng bởi tình trạng hoặc giới hạn của nhà cung cấp. Ảnh và dữ liệu mô phỏng trong thư mục kiểm thử chỉ phục vụ kiểm tra giao diện/lỗi, không được ứng dụng dùng làm thời tiết trực tiếp.
