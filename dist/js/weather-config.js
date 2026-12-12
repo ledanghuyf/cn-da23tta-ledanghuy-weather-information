@@ -3,7 +3,13 @@
 // Mã WMO: https://open-meteo.com/en/docs#weathervariables
 globalThis.MayWeatherConfig = Object.freeze({
   strongWind: 30,
+  // Gió giật từ cấp 6 thang Beaufort (39–49 km/h) trở lên thì nhắc người đi xe máy.
+  strongGust: 39,
   highUV: 6,
+  // Nhắc mang ô khi khả năng mưa ≥ 30%: chọn bằng đối chiếu với quan trắc METAR 5 sân bay (scripts/backtest-rain.cjs);
+  // từ 60% trở lên thì nói "nhiều khả năng mưa".
+  rainChance: 30,
+  rainLikely: 60,
   rainCodes: Object.freeze([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82]),
   stormCodes: Object.freeze([95, 96, 97, 99]),
   // Ban ngày, trời quang/ít mây/mây rải rác hiển thị như Thời tiết iPhone: "Nhiều nắng", mặt trời, nền xanh.

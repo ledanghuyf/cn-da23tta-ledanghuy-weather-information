@@ -68,6 +68,9 @@ test('Gợi ý theo thời tiết: mức theo ngưỡng khí tượng VN (nóng:
     d.daily = { time: ['2026-10-09'], temperature_2m_max: [31], temperature_2m_min: [25], ...Object.fromEntries(Object.entries(day).map(([k, v]) => [k, [v]])) };
     d.daily_units = { temperature_2m_max: '°C', temperature_2m_min: '°C', temperature_2m_mean: '°C' };
     d.hourly.precipitation_probability = d.hourly.precipitation_probability.map(() => 0);
+    // Mặc định cảm nhận các giờ tới bằng cảm nhận hiện tại, UV theo giờ bằng UV hiện tại (ca riêng tự đặt khác).
+    d.hourly.apparent_temperature = d.hourly.apparent_temperature.map(() => d.current.apparent_temperature);
+    d.hourly.uv_index = d.hourly.uv_index.map(() => d.current.uv_index);
     for (const [hour, p] of Object.entries(rain)) d.hourly.precipitation_probability[d.hourly.time.indexOf('2026-10-09T' + hour)] = p; return d;
   };
   const a = (patch, rain, day) => advice.outfitAdvice(make(patch, rain, day)); const line = (r, kind) => r.lines.find(l => l.kind === kind)?.text;
@@ -87,17 +90,63 @@ test('Gợi ý theo thời tiết: mức theo ngưỡng khí tượng VN (nóng:
   assert.match(line(a({ relative_humidity_2m: 85 }), 'clothes'), /thấm hút/); assert.match(line(a({ relative_humidity_2m: 85 }), 'activity'), /Độ ẩm cao \(85%\)/);
   assert.match(line(a({ temperature_2m: 22, apparent_temperature: 22 }), 'clothes'), /Áo dài tay mỏng/); assert.match(line(a({ temperature_2m: 18, apparent_temperature: 18, is_day: 0 }), 'activity'), /Tối lạnh/);
   // Cảm nhận trên 30° hoặc UV cao: tránh nắng giữa trưa; ban đêm không nhắc chống nắng
-  r = a({ temperature_2m: 33, apparent_temperature: 36, uv_index: 8.4 }); assert.match(line(r, 'items'), /kính râm.*UV 8,4/); assert.match(line(r, 'activity'), /10–15 giờ/);
+  r = a({ temperature_2m: 33, apparent_temperature: 36, uv_index: 8.4 }); assert.match(line(r, 'items'), /kính râm.*UV cao nhất 8,4/); assert.match(line(r, 'activity'), /Tránh vận động ngoài trời từ 15:00 đến/);
+  r = a({ temperature_2m: 33, apparent_temperature: 36, uv_index: 2 }); assert.match(line(r, 'activity'), /khoảng 10–15 giờ/, 'nóng mà không có giờ UV cao: khung giờ chung');
   r = a({ temperature_2m: 33, apparent_temperature: 36, is_day: 0, uv_index: 0 }); assert.doesNotMatch(JSON.stringify(r), /kem chống nắng|kính râm/); assert.match(line(r, 'activity'), /Tối vẫn oi/);
   assert.doesNotMatch(line(a({}), 'activity'), /10–15 giờ/, 'cảm nhận 27° chưa cần tránh nắng giữa trưa');
-  // Mưa: ≥ 40% (cả 3 giờ tới) → nhắc ô kèm giờ; 39% thì chưa; đang mưa/dông
+  // Mưa: ≥ 30% (cả 3 giờ tới, ngưỡng chọn bằng đối chiếu METAR) → nhắc ô kèm giờ; 29% thì chưa; đang mưa/dông
   assert.match(line(a({}, { '17:00': 65 }), 'items'), /Mang ô hoặc áo mưa, khả năng mưa 65% lúc 17:00/); assert.match(line(a({}, { '17:00': 65 }), 'activity'), /phơi đồ dưới mái che/);
-  assert.equal(line(a({ precipitation_probability: 39 }), 'items'), undefined); assert.match(line(a({ precipitation_probability: 40 }), 'items'), /khả năng mưa 40%\./);
-  assert.match(line(a({ weather_code: 61 }), 'items'), /Đang mưa/); assert.match(line(a({ weather_code: 61 }), 'activity'), /Không nên phơi đồ/);
+  assert.equal(line(a({ precipitation_probability: 29 }), 'items'), undefined); assert.match(line(a({ precipitation_probability: 30 }), 'items'), /khả năng mưa 30%\./);
+  assert.match(line(a({ weather_code: 61 }), 'items'), /Đang mưa nhỏ/); assert.match(line(a({ weather_code: 61 }), 'activity'), /Không nên phơi đồ/);
   r = a({ weather_code: 95 }); assert.match(line(r, 'items'), /dông/); assert.match(line(r, 'activity'), /sấm sét/);
   assert.match(line(a({ wind_speed_10m: 42 }), 'activity'), /Gió mạnh \(42 km\/h\)/); assert.match(line(a({ is_day: 0 }), 'activity'), /Buổi tối dễ chịu/);
   assert.equal(a({ temperature_2m: null }), null);
   for (const d of [make({}), make({ is_day: 0 })]) assert.doesNotMatch(JSON.stringify(advice.outfitAdvice(d)), /lý tưởng|tuyệt vời|hãy tận hưởng/);
+});
+test('Gợi ý theo cả ngày, không máy móc: cảm nhận trung bình 3 giờ, nóng lên/mát đi, cường độ mưa, mưa muộn, dông sắp tới, UV theo giờ, gió giật, AQI', () => {
+  const base = (time, patch = {}) => { const d = fixture(); Object.assign(d.current_units, { uv_index: '', apparent_temperature: '°C', relative_humidity_2m: '%', wind_gusts_10m: 'km/h' });
+    Object.assign(d.current, { time, weather_code: 1, is_day: 1, temperature_2m: 27, apparent_temperature: 27, relative_humidity_2m: 60, precipitation_probability: 0, wind_speed_10m: 5, wind_gusts_10m: 10, uv_index: 2 }, patch);
+    d.daily = { time: ['2026-10-09'], temperature_2m_max: [31], temperature_2m_min: [25] }; d.daily_units = { temperature_2m_max: '°C', temperature_2m_min: '°C' };
+    d.hourly_units.precipitation = 'mm'; d.hourly_units.wind_gusts_10m = 'km/h';
+    d.hourly.precipitation = d.hourly.time.map(() => 0); d.hourly.wind_gusts_10m = d.hourly.time.map(() => 10);
+    d.hourly.precipitation_probability = d.hourly.time.map(() => 0); d.hourly.apparent_temperature = d.hourly.time.map(() => d.current.apparent_temperature); d.hourly.uv_index = d.hourly.time.map(() => 2);
+    return d; };
+  const set = (d, key, hour, v) => { d.hourly[key][d.hourly.time.indexOf('2026-10-09T' + hour)] = v; return d; };
+  const line = (r, kind) => r.lines.find(l => l.kind === kind)?.text;
+  // Một giờ nóng đột ngột không làm đổi hẳn trang phục: 31° bây giờ, 27° hai giờ tới → trung bình 28°
+  let d = base('2026-10-09T15:15', { apparent_temperature: 31 }); set(d, 'apparent_temperature', '16:00', 27); set(d, 'apparent_temperature', '17:00', 27);
+  assert.doesNotMatch(line(advice.outfitAdvice(d), 'clothes'), /Đồ mỏng/); assert.equal(advice.outfitAdvice(d).feels, 28);
+  // Sáng mát, trưa nóng: nhắc mặc lớp mỏng; chiều nóng, tối mát: nhắc mang áo khoác
+  d = base('2026-10-09T07:15', { apparent_temperature: 22 }); set(d, 'apparent_temperature', '13:00', 34);
+  assert.match(line(advice.outfitAdvice(d), 'clothes'), /Trưa sẽ nóng hơn, cảm giác khoảng 34° lúc 13:00/);
+  d = base('2026-10-09T15:15', { apparent_temperature: 30 }); set(d, 'apparent_temperature', '21:00', 22);
+  assert.match(line(advice.outfitAdvice(d), 'clothes'), /Tối mát hơn, cảm giác khoảng 22° lúc 21:00: mang thêm áo khoác/);
+  // Cường độ mưa theo mm/giờ và mức chắc chắn theo khả năng mưa
+  d = set(set(base('2026-10-09T15:15'), 'precipitation_probability', '17:00', 65), 'precipitation', '17:00', 1.2);
+  assert.match(line(advice.outfitAdvice(d), 'items'), /^Nhiều khả năng mưa nhỏ lúc 17:00 \(khả năng 65%\): mang ô hoặc áo mưa mỏng/);
+  d = set(set(base('2026-10-09T15:15'), 'precipitation_probability', '17:00', 45), 'precipitation', '17:00', 9);
+  let r = advice.outfitAdvice(d); assert.match(line(r, 'items'), /^Có thể mưa to lúc 17:00 \(khả năng 45%\): mang áo mưa, tránh đi xa/); assert.equal(r.detail, 'Có thể mưa to lúc 17:00');
+  assert.match(line(advice.outfitAdvice(base('2026-10-09T15:15', { weather_code: 51 })), 'items'), /^Đang mưa nhỏ/);
+  r = advice.outfitAdvice(base('2026-10-09T15:15', { weather_code: 65 })); assert.match(line(r, 'items'), /^Đang mưa to/); assert.equal(r.detail, 'Đang mưa to'); assert.match(line(r, 'activity'), /đường dễ ngập/);
+  // Mưa muộn hơn trong ngày (ngoài 3 giờ tới): nhắc mang theo khi đi lâu, không coi là sắp mưa
+  r = advice.outfitAdvice(set(base('2026-10-09T15:15'), 'precipitation_probability', '20:00', 70));
+  assert.match(line(r, 'items'), /^Tối nay có thể mưa \(khả năng 70% lúc 20:00\): đi lâu thì mang theo ô/); assert.doesNotMatch(line(r, 'activity'), /phơi đồ dưới mái che/);
+  // Dông sắp tới lên đầu thẻ, kể cả khi đang nắng nóng
+  d = set(base('2026-10-09T15:15'), 'weather_code', '17:00', 95); d.daily.temperature_2m_max = [36];
+  r = advice.outfitAdvice(d); assert.equal(r.detail, 'Có thể có dông lúc 17:00; Nắng nóng: cao nhất hôm nay 36°'); assert.match(line(r, 'items'), /^Có thể có dông lúc 17:00/); assert.match(line(r, 'activity'), /sấm sét/);
+  // UV theo giờ: khung giờ UV cao còn lại trong ngày; ban đêm không nhắc
+  d = base('2026-10-09T09:15'); for (const hh of ['10:00', '11:00', '12:00', '13:00', '14:00']) set(d, 'uv_index', hh, 8);
+  r = advice.outfitAdvice(d); assert.match(line(r, 'items'), /UV cao nhất 8, từ 10:00 đến 14:00/); assert.match(line(r, 'activity'), /Tránh vận động ngoài trời từ 10:00 đến 14:00/);
+  d.current.is_day = 0; assert.doesNotMatch(JSON.stringify(advice.outfitAdvice(d)), /kem chống nắng/);
+  // Gió giật từ cấp 6 (39 km/h)
+  assert.match(line(advice.outfitAdvice(base('2026-10-09T15:15', { wind_gusts_10m: 45 })), 'activity'), /Gió giật mạnh \(tới 45 km\/h\)/);
+  assert.doesNotMatch(line(advice.outfitAdvice(base('2026-10-09T15:15', { wind_gusts_10m: 38 })), 'activity'), /Gió giật/);
+  // Không khí theo thang US AQI (US EPA): ≤ 100 không nhắc; 101–150 nhóm nhạy cảm; > 150 lên đầu thẻ
+  assert.doesNotMatch(JSON.stringify(advice.outfitAdvice(base('2026-10-09T15:15'), { aqi: 95 })), /AQI/);
+  assert.match(line(advice.outfitAdvice(base('2026-10-09T15:15'), { aqi: 120 }), 'activity'), /Không khí kém với nhóm nhạy cảm \(AQI 120\)/);
+  r = advice.outfitAdvice(base('2026-10-09T15:15'), { aqi: 165 }); assert.equal(r.detail, 'Không khí xấu (AQI 165)'); assert.match(line(r, 'activity'), /mọi người nên giảm vận động mạnh/);
+  // Ngày bình thường, không có gì đặc biệt: gọn, không có mục Vật dụng
+  r = advice.outfitAdvice(base('2026-10-09T15:15')); assert.equal(r.detail, ''); assert.equal(line(r, 'items'), undefined);
 });
 test('Nominatim: chuẩn hóa viết tắt, đổi kết quả sang địa điểm, tên tỉnh lỵ gần nhất khi không tra được', () => {
   const vn = context.MayVietnam;

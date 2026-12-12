@@ -366,7 +366,8 @@ async function main(){
     const response=[...liveResponses].reverse().find(r=>new URL(r.url).searchParams.has('hourly'));
     assert.ok(response);assert.equal(response.status,200);assert.ok(response.data.hourly.time.length>=24);
     assert.equal(response.data.hourly_units.uv_index,'');assert.ok('uv_index' in response.data.current);
-    const expected=await livePage.evaluate(data=>({theme:MayTheme.select(data.current),outfit:MayAdvice.outfitAdvice(data)}),response.data);
+    await livePage.waitForFunction(()=>document.getElementById('air-section').getAttribute('aria-busy')!=='true');
+    const expected=await livePage.evaluate(data=>({theme:MayTheme.select(data.current),outfit:MayAdvice.outfitAdvice(data,{aqi:outfitAQI})}),response.data);
     assert.equal(await livePage.locator('body').getAttribute('data-weather'),expected.theme.weather);
     assert.equal(await livePage.locator('body').getAttribute('data-phase'),expected.theme.phase);
     assert.ok(expected.outfit);assert.equal(await livePage.locator('#outfit-level').innerText(),expected.outfit.title);assert.equal(await livePage.locator('#outfit-card').getAttribute('data-level'),expected.outfit.level);

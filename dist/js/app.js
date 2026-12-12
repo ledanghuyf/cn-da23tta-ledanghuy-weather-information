@@ -370,13 +370,14 @@ function forecastURL(location, includeHourly = false) {
     temperature_unit: "celsius", wind_speed_unit: "kmh", precipitation_unit: "mm",
     timezone: "auto", forecast_days: "7", models: MODELS.join(","),
   });
-  if (includeHourly) url.searchParams.set("hourly", "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,is_day,uv_index,sunshine_duration,cloud_cover,visibility");
+  if (includeHourly) url.searchParams.set("hourly", "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,is_day,uv_index,sunshine_duration,cloud_cover,visibility");
   return url;
 }
 
 // 5. Lấy thời tiết hiện tại và dự báo 7 ngày bằng vĩ độ/kinh độ.
 async function loadWeather(location) {
   validateLocation(location);
+  outfitAQI = null;
   window.MayDashboard?.onLoading();
   window.MayLive?.onLoading();
   state.weatherController?.abort();
@@ -430,9 +431,16 @@ async function loadWeather(location) {
   }
 }
 
+// Chỉ số US AQI hiện tại của nơi đang xem; tải sau thời tiết nên thẻ gợi ý được vẽ lại khi có.
+let outfitAQI = null;
+function refreshOutfitAir(aqi) {
+  outfitAQI = Number.isFinite(aqi) ? aqi : null;
+  if (state.weather) renderOutfit(state.weather);
+}
+
 // Thẻ "Gợi ý theo thời tiết": mức nhiệt (màu viền) + 3 dòng trang phục, vật dụng, hoạt động.
 function renderOutfit(data) {
-  const advice = MayAdvice.outfitAdvice(data);
+  const advice = MayAdvice.outfitAdvice(data, { aqi: outfitAQI });
   $("outfit-card").hidden = !advice;
   if (!advice) return;
   $("outfit-card").dataset.level = advice.level; // màu theo mức khí tượng: lạnh/bình thường/nóng
