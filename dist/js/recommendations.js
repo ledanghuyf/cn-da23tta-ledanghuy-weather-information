@@ -134,7 +134,7 @@ globalThis.MayAdvice = (() => {
     else if (night) activity = chilly ? "Tối lạnh, ra ngoài nhớ mặc ấm; tập thể dục trong nhà sẽ dễ chịu hơn."
       : veryHot ? "Tối vẫn oi, đi dạo nhẹ thôi và uống đủ nước." : "Buổi tối dễ chịu, hợp đi dạo hay tập nhẹ ngoài trời.";
     else if (veryHot || strongUV) activity = `Tránh vận động ngoài trời ${uvSpan || "khoảng 10–15 giờ"}, tập vào sáng sớm hoặc chiều mát.${later ? "" : " Nắng thế này phơi đồ rất mau khô."}`;
-    else activity = (level === "cold" ? "Trời rét, ra ngoài nhớ mặc đủ ấm." : chilly ? "Trời se lạnh, hợp đi bộ nhanh." : "Thời tiết dễ chịu, hợp đi dạo hay tập thể dục ngoài trời.")
+    else activity = (level === "cold" ? "Trời rét, tập thể dục trong nhà sẽ dễ chịu hơn." : chilly ? "Trời se lạnh, hợp đi bộ nhanh." : "Thời tiết dễ chịu, hợp đi dạo hay tập thể dục ngoài trời.")
       + (later ? "" : humid ? ` Độ ẩm cao (${fmt(humidity)}%) nên đồ phơi lâu khô.` : " Đồ phơi mau khô.");
     if (later && !raining && !wetSoon) activity += ` Có phơi đồ thì nhớ cất trước khoảng ${at(later.i)}.`;
     if (gust !== null && gust >= cfg.strongGust) activity += ` Gió giật mạnh, có lúc tới ${fmt(Math.round(gust))} km/h; đi xe máy cẩn thận, đừng đứng gần cây và biển quảng cáo.`;
