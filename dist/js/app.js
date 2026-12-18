@@ -214,13 +214,16 @@ async function searchLocations(rawQuery) {
 }
 
 // Photon (OSM) tìm được đến xã/phường, có dấu hoặc không dấu, cả khi mới gõ một phần. Lỗi hay không có kết quả → Open-Meteo.
+// Photon không kết nối được (máy chủ sập, hết giờ chờ) thì 5 phút sau đó tìm thẳng bằng Open-Meteo, khỏi chờ 8 giây mỗi lần gõ.
+let photonDownUntil = 0;
 async function findPlaces(query, signal) {
   const started = Date.now();
-  try {
+  if (Date.now() >= photonDownUntil) try {
     const places = await searchPhoton(query, signal);
     if (places.length) return places;
   } catch (error) {
     if (signal.aborted) throw error;
+    if (!/giới hạn|cấu trúc|định dạng|không hợp lệ/.test(error.message)) photonDownUntil = Date.now() + 5 * 60000; // lỗi mạng, không phải lỗi dữ liệu
   }
   // Tổng thời gian chờ vẫn khoảng 15 giây kể cả khi Photon chậm rồi mới chuyển nguồn.
   return searchOpenMeteo(query, signal, Math.max(5000, 15000 - (Date.now() - started)));
@@ -296,7 +299,11 @@ async function searchOpenMeteo(query, signal, timeout) {
   if (data.results?.length && !valid.length) {
     throw new Error("Dịch vụ trả về địa điểm thiếu thông tin tọa độ. Vui lòng thử lại.");
   }
-  return valid.filter(inVietnam);
+  // GeoNames ghi tỉnh không dấu, tên cũ hoặc tiếng Anh ("Vinh Long", "Hanoi", "Lao Cai"): đổi sang tỉnh hiện hành có dấu như các nguồn khác.
+  return valid.filter(inVietnam).map(item => {
+    const admin1 = MayVietnam.currentProvince(item.admin1);
+    return admin1 ? { ...item, admin1, country: "" } : item;
+  });
 }
 
 // Ứng dụng chỉ hỗ trợ địa điểm ở Việt Nam: nhờ dịch vụ lọc sẵn (countryCode) và tự kiểm tra lại từng kết quả.

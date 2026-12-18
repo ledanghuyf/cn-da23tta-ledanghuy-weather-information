@@ -61,6 +61,10 @@ test('Ranh giới Việt Nam: nhận cả miền Bắc, biên giới, đảo; lo
   assert.equal(vn.nearest(10.01, 105.08).admin1, 'An Giang');
   // Dòng phụ chỉ ghi tỉnh như các kết quả khác, không thêm ", Việt Nam"
   assert.equal(vn.province('kien giang').country, ''); assert.equal(vn.nearest(10.01, 105.08).country, '');
+  // Tỉnh kiểu GeoNames (nguồn dự phòng khi Photon lỗi) → tỉnh hiện hành có dấu
+  for (const [raw, now] of [['Vinh Long', 'Vĩnh Long'], ['Hanoi', 'Hà Nội'], ['Ho Chi Minh City', 'Hồ Chí Minh'], ['Lao Cai', 'Lào Cai'], ['Kien Giang', 'An Giang'], ['Dak Lak', 'Đắk Lắk'], ['Tinh Ben Tre', 'Vĩnh Long']])
+    assert.equal(vn.currentProvince(raw), now, raw);
+  assert.equal(vn.currentProvince('Paris'), null); assert.equal(vn.currentProvince(undefined), null);
 });
 test('Gợi ý theo thời tiết: mức theo ngưỡng khí tượng VN, trang phục theo nhiệt độ mặc đồ (NWS), câu ngắn', () => {
   // Giờ hiện tại 15:15 (đã quá giờ phơi đồ), hôm nay 25–31°C; các giờ tới giống giờ hiện tại trừ khi đặt riêng.

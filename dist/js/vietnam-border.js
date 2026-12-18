@@ -84,6 +84,10 @@ globalThis.MayVietnam = (() => {
     const p = byKey.get(key(query));
     return p ? { name: p[1], admin1: current(p[0]), country: "", country_code: "VN", latitude: p[2], longitude: p[3] } : null; // dòng phụ chỉ ghi tỉnh
   }
+  // Tên tỉnh từ nguồn khác (GeoNames: "Vinh Long", "Hanoi", "Ho Chi Minh City") → tỉnh hiện hành có dấu; không nhận ra thì null.
+  const bare = s => key(s).replace(/\s+(city|province)$/, "").replace(/ /g, "");
+  const byBare = new Map([...byKey].map(([k, p]) => [k.replace(/ /g, ""), p]));
+  const currentProvince = name => { const p = byBare.get(bare(name || "")); return p ? current(p[0]) : null; };
   // Tỉnh lỵ gần nhất: tên dự phòng khi không tra được tên xã/phường (không bao giờ hiện tọa độ thô).
   function nearest(lat, lon) {
     let best = null, bestD = Infinity;
@@ -184,5 +188,5 @@ globalThis.MayVietnam = (() => {
       .filter((r, _, all) => wantAddress || !r.p.addr || all.filter(o => o.p.addr).indexOf(r) < 3) // tìm địa danh: kèm tối đa 3 địa chỉ
       .map(({ p }) => { const { kind, addr, ...place } = p; return place; });
   }
-  return { contains, province, nearest, expand, fromOSM, splitQuery, rankPlaces, addressQuery, isCommune, fromPhotonReverse };
+  return { contains, province, currentProvince, nearest, expand, fromOSM, splitQuery, rankPlaces, addressQuery, isCommune, fromPhotonReverse };
 })();

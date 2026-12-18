@@ -131,7 +131,7 @@ async function main(){
     }
     assert.equal(calls,0);assert.doesNotMatch(await page.content(),/2 đến 120/);geocoding=r=>json(r,{results:locations});
   });
-  await test('04 Không tìm thấy địa điểm',async()=>{geocoding=r=>json(r,{});await search('khongtontai');assert.match(await page.locator('#search-status').innerText(),/Không tìm thấy/);});
+  await test('04 Không tìm thấy địa điểm; Photon lỗi mạng thì lần tìm sau đi thẳng Open-Meteo',async()=>{await reset();let pc=0;photon=r=>{pc++;return r.abort();};geocoding=r=>json(r,{});await search('khongtontai');assert.match(await page.locator('#search-status').innerText(),/Không tìm thấy/);const first=pc;await search('khongtontai nua');assert.match(await page.locator('#search-status').innerText(),/Không tìm thấy/);assert.ok(first>0,'lần đầu có hỏi Photon');assert.equal(pc,first,'Photon vừa lỗi mạng thì không chờ Photon lại');});
   await test('04c Gõ tên tỉnh dịch vụ không có (Gia Lai, nghe an) vẫn ra tỉnh lỵ',async()=>{
     geocoding=r=>json(r,{});
     for(const [query,town,province] of [['Gia Lai','Pleiku','Gia Lai'],['nghe an','Vinh','Nghệ An']]){
@@ -140,6 +140,7 @@ async function main(){
     }
   });
   await test('04d Photon: gõ là có kết quả (không cần Enter), "X. đông hải" gửi "đông hải" và ưu tiên tên có "Xã", bỏ nơi ngoài Việt Nam và bản trùng; chọn thì hiện đúng tên',async()=>{
+    await reset(); // trang mới: chưa ghi nhận Photon lỗi ở các test trước
     let asked,addrAsked;const pf=(name,state,lat,lon,cc='VN',extra={})=>({type:'Feature',geometry:{type:'Point',coordinates:[lon,lat]},properties:{name,state,countrycode:cc,osm_key:'boundary',osm_value:'administrative',...extra}});
     photon=r=>{const u=new URL(r.request().url());if(u.searchParams.getAll('osm_tag').length)asked=u;else addrAsked=u;return json(r,{features:[pf('Xã Đông Hải','Cà Mau',9.179,105.532),pf('Xã Đông Hải','Vĩnh Long',9.565,106.45),pf('Xã Đông Hải','Vĩnh Long',9.565,106.45),pf('Ban Dong Hai','Savannakhet',16.5,104.7,'LA'),pf('Quảng trường Đông Hải','Cà Mau',9.18,105.53,'VN',{osm_value:'square'})]});};
     const sent=page.waitForRequest(/photon.komoot.io/,{timeout:5000}); // chỉ gõ, không bấm Enter
