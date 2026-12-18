@@ -82,7 +82,7 @@ globalThis.MayVietnam = (() => {
   const current = old => MERGED[old] || old;
   function province(query) {
     const p = byKey.get(key(query));
-    return p ? { name: p[1], admin1: current(p[0]), country: "Việt Nam", country_code: "VN", latitude: p[2], longitude: p[3] } : null;
+    return p ? { name: p[1], admin1: current(p[0]), country: "", country_code: "VN", latitude: p[2], longitude: p[3] } : null; // dòng phụ chỉ ghi tỉnh
   }
   // Tỉnh lỵ gần nhất: tên dự phòng khi không tra được tên xã/phường (không bao giờ hiện tọa độ thô).
   function nearest(lat, lon) {
@@ -91,7 +91,7 @@ globalThis.MayVietnam = (() => {
       const d = (p[2] - lat) ** 2 + ((p[3] - lon) * Math.cos(lat * Math.PI / 180)) ** 2;
       if (d < bestD) { bestD = d; best = p; }
     }
-    return best && { name: `Gần ${best[1]}`, admin1: current(best[0]), country: "Việt Nam", country_code: "VN", latitude: lat, longitude: lon };
+    return best && { name: `Gần ${best[1]}`, admin1: current(best[0]), country: "", country_code: "VN", latitude: lat, longitude: lon };
   }
   // "X. đông hải" → "Xã đông hải", "TP.HCM" → "Thành phố HCM": Nominatim cần tên cấp hành chính đầy đủ.
   const ABBR = { tp: "Thành phố", tx: "Thị xã", tt: "Thị trấn", x: "Xã", p: "Phường", h: "Huyện", q: "Quận" };

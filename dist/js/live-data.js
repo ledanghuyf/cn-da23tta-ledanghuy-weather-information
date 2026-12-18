@@ -82,7 +82,9 @@ if (typeof document !== "undefined") (() => {
   $("air-retry").onclick=()=>{if(record && !busy) void loadAir(record.location);};
   // Chỉ cập nhật nhãn thời gian của dữ liệu không khí đã nhận.
   function tick() {
-    if (airRecord) text("air-status",`${airRecord.location.name} · ${airRecord.response.current.time.replace("T"," · ")} giờ địa phương.${tools.freshness(airRecord.response).text}`);
+    if (!airRecord) return;
+    const t = airRecord.response.current.time; // cùng dạng với lúc vừa tải: dd/mm/yyyy · hh:mm
+    text("air-status",`${airRecord.location.name} · ${t.slice(8,10)}/${t.slice(5,7)}/${t.slice(0,4)} · ${t.slice(11,16)} giờ địa phương. ${tools.freshness(airRecord.response).text}`);
   }
   setInterval(tick,60000); document.addEventListener("visibilitychange",tick);
   window.MayLive={onLoading,onLoaded,onError};

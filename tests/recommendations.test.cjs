@@ -59,6 +59,8 @@ test('Ranh giới Việt Nam: nhận cả miền Bắc, biên giới, đảo; lo
   for (const [query, now] of [['Kiên Giang', 'An Giang'], ['Trà Vinh', 'Vĩnh Long'], ['Bình Dương', 'Hồ Chí Minh'], ['Quảng Nam', 'Đà Nẵng'], ['Thừa Thiên Huế', 'Huế'], ['Nghệ An', 'Nghệ An']])
     assert.equal(vn.province(query)?.admin1, now, query);
   assert.equal(vn.nearest(10.01, 105.08).admin1, 'An Giang');
+  // Dòng phụ chỉ ghi tỉnh như các kết quả khác, không thêm ", Việt Nam"
+  assert.equal(vn.province('kien giang').country, ''); assert.equal(vn.nearest(10.01, 105.08).country, '');
 });
 test('Gợi ý theo thời tiết: mức theo ngưỡng khí tượng VN, trang phục theo nhiệt độ mặc đồ (NWS), câu ngắn', () => {
   // Giờ hiện tại 15:15 (đã quá giờ phơi đồ), hôm nay 25–31°C; các giờ tới giống giờ hiện tại trừ khi đặt riêng.
