@@ -35,7 +35,7 @@ globalThis.MayAdvice = (() => {
     if (air <= 10 && wind !== null && wind >= 4.8) return Math.min(air, windChill(air, wind));
     return air;
   }
-  // Cường độ mưa theo giờ (Glossary of Meteorology, AMS): nhỏ < 2,5 mm/h; vừa 2,5–7,6 mm/h; to > 7,6 mm/h.
+  // Cường độ mưa theo giờ (bảng thuật ngữ JetStream của NWS/NOAA): nhỏ ≤ 2,5 mm/h; vừa đến 7,6 mm/h; to > 7,6 mm/h.
   const rainByMm = mm => (mm === null ? null : mm > 7.6 ? "heavy" : mm >= 2.5 ? "moderate" : "light");
   // Cường độ theo mã thời tiết WMO đang diễn ra: mưa phùn, mưa nhẹ, mưa rào nhẹ là nhỏ; 63/81 vừa; 65/67/82 to.
   const rainByCode = code => ([51, 53, 55, 56, 57, 61, 66, 80].includes(code) ? "light" : [63, 81].includes(code) ? "moderate" : [65, 67, 82].includes(code) ? "heavy" : null);
@@ -57,7 +57,7 @@ globalThis.MayAdvice = (() => {
   //   - Không nói điều đã qua (khung giờ nắng đã hết) hay không còn ích (phơi đồ lúc chiều tối).
   // Mức Lạnh/Bình thường/Nóng theo ngưỡng khí tượng Việt Nam, dùng số liệu cả ngày hôm nay:
   //   Nóng: nhiệt độ cao nhất trong ngày > 35°C ("nắng nóng" — Quyết định 18/2021/QĐ-TTg, Điều 5 khoản 21).
-  //   Lạnh: nhiệt độ trung bình ngày < 15°C ("rét đậm" — Thông tư 41/2016/TT-BTNMT); < 13°C là "rét hại" (QĐ 18/2021, khoản 18).
+  //   Lạnh: nhiệt độ trung bình ngày < 15°C ("rét đậm" — Thông tư 25/2022/TT-BTNMT, Điều 3 khoản 6); < 13°C là "rét hại" (QĐ 18/2021, khoản 18).
   // Trả { level, title, detail, lines }; detail là điều quan trọng nhất, trống nếu không có. Thiếu nhiệt độ thì null (không đoán).
   function outfitAdvice(data, extra = {}) {
     const current = data?.current || {}, code = current.weather_code, night = current.is_day === 0;
