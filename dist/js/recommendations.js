@@ -35,7 +35,7 @@ globalThis.MayAdvice = (() => {
     if (air <= 10 && wind !== null && wind >= 4.8) return Math.min(air, windChill(air, wind));
     return air;
   }
-  // Cường độ mưa theo giờ (bảng thuật ngữ JetStream của NWS/NOAA): nhỏ ≤ 2,5 mm/h; vừa đến 7,6 mm/h; to > 7,6 mm/h.
+  // Cường độ mưa theo giờ (bảng thuật ngữ JetStream của NWS/NOAA): nhỏ < 2,5 mm/h; vừa 2,5–7,6 mm/h; to > 7,6 mm/h.
   const rainByMm = mm => (mm === null ? null : mm > 7.6 ? "heavy" : mm >= 2.5 ? "moderate" : "light");
   // Cường độ theo mã thời tiết WMO đang diễn ra: mưa phùn, mưa nhẹ, mưa rào nhẹ là nhỏ; 63/81 vừa; 65/67/82 to.
   const rainByCode = code => ([51, 53, 55, 56, 57, 61, 66, 80].includes(code) ? "light" : [63, 81].includes(code) ? "moderate" : [65, 67, 82].includes(code) ? "heavy" : null);
