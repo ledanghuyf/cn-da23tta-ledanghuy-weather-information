@@ -88,6 +88,10 @@ globalThis.MayVietnam = (() => {
   const bare = s => key(s).replace(/\s+(city|province)$/, "").replace(/ /g, "");
   const byBare = new Map([...byKey].map(([k, p]) => [k.replace(/ /g, ""), p]));
   const currentProvince = name => { const p = byBare.get(bare(name || "")); return p ? current(p[0]) : null; };
+  // Kết quả thiếu tỉnh: tên là tỉnh cũ đã sáp nhập → tỉnh hiện hành ("Hà Giang" → Tuyên Quang); tên chính là tỉnh/thành hiện hành
+  // ("Huế", "Thành phố Hồ Chí Minh") → "" (dòng phụ ghi Việt Nam); nơi khác → tỉnh gần nhất theo tọa độ.
+  const provinceFor = (name, lat, lon) => { const own = currentProvince(String(name).replace(/^(Tỉnh|Thành phố|TP\.) /, ""));
+    return own ? (bare(own) === bare(String(name).replace(/^(Tỉnh|Thành phố|TP\.) /, "")) ? "" : own) : nearest(lat, lon)?.admin1 || ""; };
   // Tỉnh lỵ gần nhất: tên dự phòng khi không tra được tên xã/phường (không bao giờ hiện tọa độ thô).
   function nearest(lat, lon) {
     let best = null, bestD = Infinity;
@@ -121,7 +125,7 @@ globalThis.MayVietnam = (() => {
     const name = String((reverse ? local.find(v => COMMUNE.test(v)) || local.find(v => !dissolved(v)) : item.name || String(item.display_name || "").split(",")[0]) || "").trim();
     if (!name) return null;
     const commune = ["town", "suburb", "village", "city"].map(k => a[k]).find(v => v && COMMUNE.test(v) && v !== name);
-    const admin1 = [...new Set([commune, provinceOf(a.state, a.city)].filter(v => v && v !== name))].join(", ");
+    const admin1 = [...new Set([commune, provinceOf(a.state, a.city) || provinceFor(name, latitude, longitude)].filter(v => v && v !== name))].join(", ");
     return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
   }
   // Tìm khi gõ (Photon): tách chữ chỉ cấp hành chính ở đầu ("xã", "phường"…) vì chúng làm Photon xếp lệch kết quả,
@@ -153,7 +157,7 @@ globalThis.MayVietnam = (() => {
     if (place && dissolved(name)) return null;
     // giữ khu vực nhỏ (district: khu phố/phường) và tên có tiền tố xã/phường; bỏ huyện/thị xã cũ
     const local = [p.district, ...[p.city, p.county].filter(v => COMMUNE.test(String(v || "")))];
-    const admin1 = [...new Set([place || name.includes(street) ? "" : street, ...local, provinceOf(p.state, p.city)].map(v => String(v || "").trim()).filter(v => v && v !== name))].join(", ");
+    const admin1 = [...new Set([place || name.includes(street) ? "" : street, ...local, provinceOf(p.state, p.city) || provinceFor(name, latitude, longitude)].map(v => String(v || "").trim()).filter(v => v && v !== name))].join(", ");
     return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude, kind: p.osm_value, addr: place ? 0 : 1 };
   }
   const isCommune = name => COMMUNE.test(String(name || "")) && !dissolved(String(name));

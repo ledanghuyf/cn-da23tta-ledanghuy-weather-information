@@ -307,7 +307,7 @@ async function searchOpenMeteo(query, signal, timeout) {
   return valid.filter(inVietnam).map(item => {
     const admin1 = MayVietnam.currentProvince(item.admin1), name = item.name.replace(/Ð/g, "Đ");
     return admin1 ? { ...item, name, admin1, country: "" } : { ...item, name };
-  });
+  }).filter((item, i, all) => all.findIndex(o => o.name === item.name && o.admin1 === item.admin1) === i); // thành phố và tỉnh cũ cùng tên → một dòng
 }
 
 // Ứng dụng chỉ hỗ trợ địa điểm ở Việt Nam: nhờ dịch vụ lọc sẵn (countryCode) và tự kiểm tra lại từng kết quả.
