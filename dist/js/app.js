@@ -303,9 +303,10 @@ async function searchOpenMeteo(query, signal, timeout) {
     throw new Error("Dịch vụ trả về địa điểm thiếu thông tin tọa độ. Vui lòng thử lại.");
   }
   // GeoNames ghi tỉnh không dấu, tên cũ hoặc tiếng Anh ("Vinh Long", "Hanoi", "Lao Cai"): đổi sang tỉnh hiện hành có dấu như các nguồn khác.
+  // GeoNames có khi ghi "Ðà Lạt" bằng Ð (U+00D0, chữ Iceland) thay vì Đ (U+0110).
   return valid.filter(inVietnam).map(item => {
-    const admin1 = MayVietnam.currentProvince(item.admin1);
-    return admin1 ? { ...item, admin1, country: "" } : item;
+    const admin1 = MayVietnam.currentProvince(item.admin1), name = item.name.replace(/Ð/g, "Đ");
+    return admin1 ? { ...item, name, admin1, country: "" } : { ...item, name };
   });
 }
 
