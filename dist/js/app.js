@@ -213,20 +213,23 @@ async function searchLocations(rawQuery) {
   }
 }
 
-// Photon (OSM) tìm được đến xã/phường, có dấu hoặc không dấu, cả khi mới gõ một phần. Lỗi hay không có kết quả → Open-Meteo.
-// Photon không kết nối được (máy chủ sập, hết giờ chờ) thì 5 phút sau đó tìm thẳng bằng Open-Meteo, khỏi chờ 8 giây mỗi lần gõ.
+// Photon (OSM) tìm được đến xã/phường, có dấu hoặc không dấu, cả khi mới gõ một phần. Lỗi, chậm hay không có kết quả → Open-Meteo.
+// Open-Meteo chạy song song ngay từ đầu: Photon quá 3 giây (chậm hoặc sập) mà Open-Meteo đã có kết quả thì hiện luôn, khỏi chờ.
+// Photon lỗi mạng thì 5 phút sau đó tìm thẳng bằng Open-Meteo.
 let photonDownUntil = 0;
 async function findPlaces(query, signal) {
-  const started = Date.now();
-  if (Date.now() >= photonDownUntil) try {
-    const places = await searchPhoton(query, signal);
-    if (places.length) return places;
-  } catch (error) {
-    if (signal.aborted) throw error;
-    if (!/giới hạn|cấu trúc|định dạng|không hợp lệ/.test(error.message)) photonDownUntil = Date.now() + 5 * 60000; // lỗi mạng, không phải lỗi dữ liệu
-  }
-  // Tổng thời gian chờ vẫn khoảng 15 giây kể cả khi Photon chậm rồi mới chuyển nguồn.
-  return searchOpenMeteo(query, signal, Math.max(5000, 15000 - (Date.now() - started)));
+  const meteo = searchOpenMeteo(query, signal, 15000);
+  meteo.catch(() => {}); // Photon đã có kết quả thì không cần Open-Meteo
+  if (Date.now() < photonDownUntil) return meteo;
+  const photon = searchPhoton(query, signal).catch(error => {
+    if (!signal.aborted && !/giới hạn|cấu trúc|định dạng|không hợp lệ/.test(error.message)) photonDownUntil = Date.now() + 5 * 60000; // lỗi mạng, không phải lỗi dữ liệu
+    return [];
+  });
+  const first = await Promise.race([photon, new Promise(resolve => setTimeout(resolve, 3000, null))]);
+  if (first?.length) return first;
+  if (first === null) { const quick = await meteo.catch(() => []); if (quick.length) return quick; }
+  const late = await photon; // Open-Meteo không có (vd. tên xã, số nhà): chờ Photon thêm
+  return late.length ? late : meteo;
 }
 
 // Hàng đợi Nominatim: các lần gọi (tìm kiếm, tên vị trí, gợi ý lân cận) chạy lần lượt, cách nhau ít nhất 1 giây
