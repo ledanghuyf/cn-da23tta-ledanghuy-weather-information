@@ -1,0 +1,17 @@
+Cần Thơ: 194 giờ ban ngày, 25 giờ có mưa trong 4 giờ tới
+Tân Sơn Nhất: 194 giờ ban ngày, 69 giờ có mưa trong 4 giờ tới
+Phú Quốc: 194 giờ ban ngày, 8 giờ có mưa trong 4 giờ tới
+Đà Nẵng: 194 giờ ban ngày, 62 giờ có mưa trong 4 giờ tới
+Nội Bài: 194 giờ ban ngày, 19 giờ có mưa trong 4 giờ tới
+
+Tổng 970 giờ ban ngày, 2026-11-27 đến 2026-12-11 (căn chỉnh 1 giờ). Nhắc mang ô khi khả năng mưa cao nhất (giờ này + 3 giờ tới) ≥ ngưỡng:
+ngưỡng  trúng  nhắc nhầm  bỏ sót  đúng khi không nhắc  POD   FAR   CSI   PSS
+20%       139        196      44                  591  0.76  0.59  0.37  0.51
+30%       121        159      62                  628  0.66  0.57  0.35  0.46
+40%       109        134      74                  653  0.60  0.55  0.34  0.43
+50%        96        101      87                  686  0.52  0.51  0.34  0.40
+60%        74         69     109                  718  0.40  0.48  0.29  0.32
+70%        65         34     118                  753  0.36  0.34  0.30  0.31
+80%        47         31     136                  756  0.26  0.40  0.22  0.22
+
+Ngưỡng có điểm Peirce (PSS = tỉ lệ trúng − tỉ lệ báo nhầm) cao nhất: 20%

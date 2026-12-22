@@ -76,6 +76,15 @@ npm run test:mobile
 node scripts/backtest-rain.cjs 2026-11-27 2026-12-11
 ```
 
+Cùng phép đối chiếu nhưng dời dự báo 1 giờ cho khớp khoảng quan trắc (khả năng mưa ở mốc t là của giờ trước mốc đó), và so hai mô hình ICON, best_match với METAR (báo mưa theo giờ, sai số nhiệt độ):
+
+```powershell
+node scripts/backtest-rain.cjs 2026-11-27 2026-12-11 --can-chinh
+node scripts/so-mo-hinh.cjs 2026-11-27 2026-12-11
+```
+
+Kết quả các lần chạy dùng trong báo cáo lưu ở [`docs/thuc-nghiem/`](docs/thuc-nghiem/).
+
 Kiểm thử API thật cần Internet và có thể bị ảnh hưởng bởi tình trạng hoặc giới hạn của nhà cung cấp. Ảnh và dữ liệu mô phỏng trong thư mục kiểm thử chỉ phục vụ kiểm tra giao diện/lỗi, không được ứng dụng dùng làm thời tiết trực tiếp.
 
 ## Triển khai website

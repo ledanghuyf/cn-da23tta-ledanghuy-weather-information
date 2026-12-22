@@ -1,0 +1,15 @@
+Giai đoạn 2026-11-27 đến 2026-12-11, giờ ban ngày 06–17 (mốc 07–18), 5 sân bay
+
+icon_seamless: 900 giờ có cả dự báo và quan trắc mưa; phân loại đúng 772 (85.8 %); trúng 38, nhắc nhầm 82, bỏ sót 46; MAE nhiệt độ 0.94 °C trên 900 giờ
+  Cần Thơ: đúng 150/180 (83.3 %), MAE 1.05 °C (180 giờ)
+  Tân Sơn Nhất: đúng 153/180 (85.0 %), MAE 1.06 °C (180 giờ)
+  Phú Quốc: đúng 173/180 (96.1 %), MAE 0.68 °C (180 giờ)
+  Đà Nẵng: đúng 130/180 (72.2 %), MAE 1.06 °C (180 giờ)
+  Nội Bài: đúng 166/180 (92.2 %), MAE 0.83 °C (180 giờ)
+
+best_match: 900 giờ có cả dự báo và quan trắc mưa; phân loại đúng 620 (68.9 %); trúng 63, nhắc nhầm 259, bỏ sót 21; MAE nhiệt độ 0.92 °C trên 900 giờ
+  Cần Thơ: đúng 98/180 (54.4 %), MAE 0.91 °C (180 giờ)
+  Tân Sơn Nhất: đúng 127/180 (70.6 %), MAE 0.81 °C (180 giờ)
+  Phú Quốc: đúng 135/180 (75.0 %), MAE 0.88 °C (180 giờ)
+  Đà Nẵng: đúng 125/180 (69.4 %), MAE 0.99 °C (180 giờ)
+  Nội Bài: đúng 135/180 (75.0 %), MAE 1.01 °C (180 giờ)
