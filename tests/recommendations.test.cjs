@@ -238,6 +238,7 @@ test('Tra ngược ở cấp xã/phường (mức 10): lấy tên xã, phường
   assert.equal(at({ village: 'Ấp Long Hòa', town: 'Xã Song Lộc', state: 'Tỉnh Vĩnh Long' }).name, 'Xã Song Lộc', 'bỏ ấp, lấy xã');
   assert.equal(at({ county: 'Huyện Châu Thành', village: 'Xã Long Đức', state: 'Tỉnh Vĩnh Long' }).name, 'Xã Long Đức', 'bỏ huyện đã giải thể');
   assert.equal(at({ city: 'Đặc khu Phú Quốc', state: 'An Giang' }).name, 'Đặc khu Phú Quốc');
+  assert.equal(at({ suburb: 'Tổ dân phố 4', city: 'Buôn Ma Thuột', state: 'Tỉnh Đắk Lắk' }).name, 'Buôn Ma Thuột', 'không lấy tổ dân phố (dữ liệu thật ở Buôn Ma Thuột)');
   assert.equal(at({ suburb: 'Phường Đạo Thạnh', state: 'Tiền Giang' }).admin1, 'Đồng Tháp', 'tỉnh cũ trong dữ liệu bản đồ');
   assert.equal(vn.isCommune(at({ road: 'Đường số 1', state: 'Tỉnh Vĩnh Long' }).name), false, 'chỉ có đường: không phải tên xã, phải hỏi lại');
 });

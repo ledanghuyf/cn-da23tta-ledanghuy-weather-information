@@ -108,6 +108,8 @@ globalThis.MayVietnam = (() => {
   // dòng phụ: huyện/thị xã/thành phố, tỉnh. Ngoài Việt Nam hoặc thiếu tọa độ → null.
   const LOCAL = ["village", "suburb", "quarter", "town", "city_district", "county", "city", "state"];
   const COMMUNE = /^(Xã|Phường|Thị trấn|Đặc khu) /;
+  // ấp/khóm/tổ dân phố/khu phố, hoặc tên bắt đầu bằng số; không gồm "Buôn", "Sóc" vì có trong tên phường (Buôn Ma Thuột, Sóc Trăng)
+  const SUBUNIT = /^((Ấp|Khóm|Thôn|Xóm|Tổ|Khu phố|Khu|Đội|Cụm) |\d)/;
   // Chính quyền 2 cấp từ 1/7/2025: không còn huyện/quận/thị xã/thành phố thuộc tỉnh. Dữ liệu bản đồ còn giữ các cấp này (vd "Huyện Đầm Dơi",
   // "Thành phố Vĩnh Long") nên bỏ đi; chỉ giữ tỉnh/thành phố trực thuộc trung ương.
   // cấp tỉnh: state; thiếu state thì "Thành phố …" đứng ở vị trí cấp tỉnh (thành phố trực thuộc TW, vd Hồ Chí Minh, Đồng Nai)
@@ -121,8 +123,8 @@ globalThis.MayVietnam = (() => {
     if (String(a.country_code || "").toLowerCase() !== "vn" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
     // Định vị: ưu tiên cấp xã/phường/thị trấn/đặc khu (bản đồ hay có thôn/ấp ở cấp thấp hơn, vd "Ấp Lý Lịch" thay cho "Xã Phú Lý").
     const local = LOCAL.map(k => a[k]).filter(Boolean);
-    // thiếu xã/phường thì lấy cấp kế tiếp còn tồn tại (bỏ huyện/thị xã đã giải thể), thường là tỉnh
-    const name = String((reverse ? local.find(v => COMMUNE.test(v)) || local.find(v => !dissolved(v)) : item.name || String(item.display_name || "").split(",")[0]) || "").trim();
+    // thiếu xã/phường thì lấy cấp kế tiếp còn tồn tại (bỏ huyện/thị xã đã giải thể, bỏ tổ dân phố/ấp/khóm), thường là tên phường trơn hoặc tỉnh
+    const name = String((reverse ? local.find(v => COMMUNE.test(v)) || local.find(v => !dissolved(v) && !SUBUNIT.test(v)) : item.name || String(item.display_name || "").split(",")[0]) || "").trim();
     if (!name) return null;
     const commune = ["town", "suburb", "village", "city"].map(k => a[k]).find(v => v && COMMUNE.test(v) && v !== name);
     const admin1 = [...new Set([commune, provinceOf(a.state, a.city) || provinceFor(name, latitude, longitude)].filter(v => v && v !== name))].join(", ");

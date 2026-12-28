@@ -1,0 +1,31 @@
+Gọi tên vị trí bằng nameCoordinates (Nominatim mức 18, thiếu tên xã thì mức 10), 2026-12-28T17:53 UTC
+XÃ  | Trung tâm Hà Nội (thành phố; 21.0285, 105.8542) → Phường Hoàn Kiếm · Hà Nội
+XÃ  | Trung tâm TP. Hồ Chí Minh (thành phố; 10.7769, 106.7009) → Phường Sài Gòn · Thành phố Hồ Chí Minh
+XÃ  | Trung tâm Đà Nẵng (thành phố; 16.0544, 108.2022) → Phường Hòa Cường · Thành phố Đà Nẵng
+XÃ  | Trung tâm Huế (thành phố; 16.4637, 107.5909) → Phường Thuận Hoá · Thành phố Huế
+XÃ  | Trung tâm Hải Phòng (thành phố; 20.8449, 106.6881) → Phường Lê Chân · Thành phố Hải Phòng
+XÃ  | Trung tâm Cần Thơ (thành phố; 10.0341, 105.788) → Phường Ninh Kiều · Thành phố Cần Thơ
+XÃ  | Trung tâm Vinh (thành phố; 18.6796, 105.6813) → Phường Thành Vinh · Tỉnh Nghệ An
+XÃ  | Trung tâm Quy Nhơn (thành phố; 13.782, 109.219) → Phường Quy Nhơn · Tỉnh Gia Lai
+KHÁC | Trung tâm Nha Trang (thành phố; 12.2388, 109.1967) → Phước Hòa · Khánh Hòa
+KHÁC | Trung tâm Buôn Ma Thuột (thành phố; 12.6667, 108.05) → Buôn Ma Thuột · Tỉnh Đắk Lắk
+XÃ  | Trung tâm Đà Lạt (thành phố; 11.9404, 108.4583) → Phường Xuân Hương - Đà Lạt · Tỉnh Lâm Đồng
+XÃ  | Trung tâm Trà Vinh (thành phố; 9.9347, 106.3453) → Phường Hòa Thuận · Tỉnh Vĩnh Long
+XÃ  | Trung tâm TP. Vĩnh Long cũ (thành phố; 10.2537, 105.9722) → Phường Long Châu · Tỉnh Vĩnh Long
+XÃ  | Mỹ Tho (thành phố; 10.36, 106.36) → Phường Đạo Thạnh · Tỉnh Đồng Tháp
+XÃ  | Nông thôn Châu Thành, Trà Vinh cũ (nông thôn; 9.873, 106.403) → Xã Hưng Mỹ · Tỉnh Vĩnh Long
+XÃ  | Ba Vì, Hà Nội (nông thôn; 21.13, 105.39) → Xã Suối Hai · Hà Nội
+XÃ  | Mù Cang Chải (nông thôn; 21.853, 104.088) → Xã Mù Cang Chải · Tỉnh Lào Cai
+XÃ  | Sa Pa (nông thôn; 22.3364, 103.8438) → Phường Sa Pa · Tỉnh Lào Cai
+XÃ  | Đất Mũi, Cà Mau (nông thôn; 8.606, 104.727) → Xã Đất Mũi · Tỉnh Cà Mau
+XÃ  | Tam Nông, Đồng Tháp (nông thôn; 10.73, 105.52) → Xã Tam Nông · Tỉnh Đồng Tháp
+XÃ  | Lý Sơn (đảo; 15.3796, 109.1196) → Đặc khu Lý Sơn · Tỉnh Quảng Ngãi
+XÃ  | Phú Quốc (đảo; 10.227, 103.964) → Đặc khu Phú Quốc · Tỉnh An Giang
+XÃ  | Côn Đảo (đảo; 8.6827, 106.607) → Đặc khu Côn Đảo · Thành phố Hồ Chí Minh
+XÃ  | Cát Bà (đảo; 20.7272, 107.0485) → Đặc khu Cát Hải · Thành phố Hải Phòng
+XÃ  | Lũng Cú (biên giới; 23.3636, 105.3163) → Xã Lũng Cú · Tuyên Quang
+XÃ  | Móng Cái (biên giới; 21.524, 107.966) → Phường Móng Cái 1 · Quảng Ninh
+XÃ  | Châu Đốc (biên giới; 10.7, 105.1167) → Phường Châu Đốc · Tỉnh An Giang
+XÃ  | Điện Biên Phủ (biên giới; 21.386, 103.023) → Phường Điện Biên Phủ · Tỉnh Điện Biên
+
+Ra tên cấp xã, phường, đặc khu: 26/28
