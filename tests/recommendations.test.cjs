@@ -91,8 +91,10 @@ test('Gợi ý theo thời tiết: mức theo ngưỡng khí tượng VN, trang 
   let r = a({}); assert.equal(r.title, 'Bình thường · 25°'); assert.equal(r.detail, ''); assert.equal(r.scale, 28);
   assert.deepEqual(Array.from(r.lines, l => [l.kind, l.icon]), [['clothes', 'i-shirt'], ['activity', 'i-walk']], 'không cần mang gì thì bỏ mục Vật dụng');
   assert.deepEqual(Array.from(a({ weather_code: 61 }).lines, l => l.kind), ['clothes', 'items', 'activity']);
-  r = a({ temperature_2m: 34, apparent_temperature: 39, relative_humidity_2m: 50 }, {}, { temperature_2m_max: 36.4 }); assert.equal(r.title, 'Nóng · 34°'); assert.equal(r.detail, 'Nắng nóng, cao nhất 36°'); assert.equal(r.scale, 36.4); assert.equal(line(r, 'clothes'), 'Đồ mỏng, sáng màu, thấm mồ hôi.');
+  r = a({ temperature_2m: 34, apparent_temperature: 39, relative_humidity_2m: 50 }, {}, { temperature_2m_max: 36.4 }); assert.equal(r.title, 'Nóng · 34°'); assert.equal(r.detail, 'Nắng nóng, cao nhất 36,4°'); assert.equal(r.scale, 36.4); assert.equal(line(r, 'clothes'), 'Đồ mỏng, sáng màu, thấm mồ hôi.');
   r = a({ temperature_2m: 13, apparent_temperature: 12 }, {}, { temperature_2m_mean: 14 }); assert.equal(r.title, 'Lạnh · 13°'); assert.equal(r.detail, 'Rét đậm, trung bình 14°'); assert.equal(line(r, 'clothes'), 'Áo ấm, áo khoác dày.');
+  r = a({ temperature_2m: 14, apparent_temperature: 13 }, {}, { temperature_2m_mean: 14.96 }); assert.equal(r.detail, 'Rét đậm, trung bình 14,9°');
+  r = a({ temperature_2m: 33, apparent_temperature: 36 }, {}, { temperature_2m_max: 35.04 }); assert.equal(r.detail, 'Nắng nóng, cao nhất 35,1°');
   r = a({ temperature_2m: 10, apparent_temperature: 8 }, {}, { temperature_2m_mean: 11 }); assert.match(r.detail, /^Rét hại/); assert.equal(line(r, 'clothes'), 'Áo khoác dày, khăn, găng tay.');
   const noDaily = make({}); delete noDaily.daily; assert.equal(advice.outfitAdvice(noDaily).level, 'normal');
   // Trang phục theo nhiệt độ mặc đồ: nhiệt độ không khí; chỉ số nóng bức (NWS) khi từ 27 °C; không dùng chỉ số cảm nhận bị thổi lên do ẩm

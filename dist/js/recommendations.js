@@ -115,7 +115,9 @@ globalThis.MayAdvice = (() => {
     const high = tmax ?? temp;
     const level = high > 35 ? "hot" : mean < 15 ? "cold" : "normal";
     const label = { cold: "Lạnh", normal: "Bình thường", hot: "Nóng" }[level];
-    const official = level === "hot" ? `Nắng nóng, cao nhất ${deg(high)}` : level === "cold" ? `${mean < 13 ? "Rét hại" : "Rét đậm"}, trung bình ${deg(mean)}` : "";
+    // Câu theo ngưỡng giữ 1 chữ số thập phân, làm tròn về phía ngưỡng đúng: 14,96 °C không thành "rét đậm, trung bình 15°"
+    const tenth = (value, round) => `${fmt(round(value * 10 + (round === Math.floor ? 1e-9 : -1e-9)) / 10)}°`;
+    const official = level === "hot" ? `Nắng nóng, cao nhất ${tenth(high, Math.ceil)}` : level === "cold" ? `${mean < 13 ? "Rét hại" : "Rét đậm"}, trung bình ${tenth(mean, Math.floor)}` : "";
     const humid = humidity !== null && humidity >= 75;
     const veryHot = f > 31 || level === "hot", chilly = level === "cold" || f < 20;
     const daylight = !night && hourNow < 15; // còn đủ nắng để phơi đồ
