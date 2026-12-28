@@ -1,0 +1,9 @@
+Đo thời gian mở trang, Chrome 159.0.8154.113, 2026-12-28T18:30 UTC, mỗi kích thước 3 lần
+máy tính, lần 1: 1275 ms (Phường Hòa Thuận)
+máy tính, lần 2: 1131 ms (Phường Hòa Thuận)
+máy tính, lần 3: 1114 ms (Phường Hòa Thuận)
+máy tính: 1275, 1131, 1114 ms, trung bình 1.17 giây
+điện thoại giả lập, lần 1: 1140 ms (Phường Hòa Thuận)
+điện thoại giả lập, lần 2: 1142 ms (Phường Hòa Thuận)
+điện thoại giả lập, lần 3: 1122 ms (Phường Hòa Thuận)
+điện thoại giả lập: 1140, 1142, 1122 ms, trung bình 1.13 giây
