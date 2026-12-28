@@ -32,15 +32,13 @@ const server = http.createServer((req,res)=>{
   });
 });
 let browser, context, page, base;
-let forecast, geocoding, nominatim, photon;
+let forecast, geocoding, nominatim, photonCalls = 0;
 // Nominatim mặc định: tìm kiếm bị chặn (như một số mạng ở Việt Nam) → dùng Open-Meteo; tra ngược vị trí trả về Vĩnh Long.
 const HERE = {latitude:10.2537,longitude:105.9722};
 const hereOSM = {lat:'10.2537',lon:'105.9722',name:'',address:{city:'Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'}};
 const defaultNominatim = r => new URL(r.request().url()).pathname==='/reverse' ? json(r,hereOSM) : r.abort();
 nominatim = defaultNominatim;
-// Photon (tìm khi gõ) mặc định bị chặn → dùng Open-Meteo, để các test cũ giữ nguyên dữ liệu giả lập.
-const defaultPhoton = r => r.abort();
-photon = defaultPhoton;
+// Ứng dụng không còn gọi Photon (máy chủ công cộng chỉ dành cho lượt tìm rất thỉnh thoảng): mọi yêu cầu tới Photon bị đếm và chặn.
 const errors = [];
 const json = (route, value, status=200) => route.fulfill({status,contentType:'application/json',body:JSON.stringify(value)});
 async function ready(){await page.waitForFunction(()=>document.getElementById('weather-content').getAttribute('aria-busy')==='false');}
@@ -53,7 +51,6 @@ async function reset(){
   geocoding = route=>json(route,{results:locations});
   await context.setOffline(false);
   nominatim = defaultNominatim;
-  photon = defaultPhoton;
   await page.goto(base);
   await ready();
   await openDrawer();
@@ -74,7 +71,7 @@ async function main(){
   await context.route('https://api.open-meteo.com/**',r=>forecast(r));
   await context.route('https://geocoding-api.open-meteo.com/**',r=>geocoding(r));
   await context.route('https://nominatim.openstreetmap.org/**',r=>nominatim(r));
-  await context.route('https://photon.komoot.io/**',r=>photon(r));
+  await context.route('https://photon.komoot.io/**',r=>{photonCalls++;return r.abort();});
   await test('01 Tải mặc định và đối chiếu giá trị JSON',async()=>{
     await reset();assert.equal(await page.locator('#place-name').innerText(),'Vĩnh Long');
     assert.equal(await page.locator('#temperature').innerText(),'30');assert.equal(await page.locator('#humidity').innerText(),'78');
@@ -103,8 +100,9 @@ async function main(){
   });
   await test('G2 Gợi ý gần bạn: tải sẵn sau khi có thời tiết (không tự bật bảng), bấm vào ô là có đủ danh sách cùng lúc; nhớ trên máy cho lần sau',async()=>{
     const names=['Xã Tân Hạnh','Phường Long Châu','Xã Tân Hạnh','Vĩnh Long','Xã Thanh Đức','Phường Phước Hậu'];let call=0,zooms=[];
-    nominatim=r=>{const u=new URL(r.request().url());if(u.pathname!=='/reverse')return r.abort();zooms.push(u.searchParams.get('zoom'));
-      if(u.searchParams.get('zoom')==='18')return json(r,hereOSM);
+    nominatim=r=>{const u=new URL(r.request().url());if(u.pathname!=='/reverse')return r.abort();
+      // gọi tên nơi đang đứng (mức 18, rồi hỏi lại mức 10 vì dữ liệu giả lập không có tên xã) không tính vào 6 điểm lân cận
+      if(u.searchParams.get('zoom')==='18'||u.searchParams.get('lat')===String(HERE.latitude))return json(r,hereOSM);zooms.push(u.searchParams.get('zoom'));
       const n=names[call++%names.length];return json(r,{lat:u.searchParams.get('lat'),lon:u.searchParams.get('lon'),address:{county:n,state:'Tỉnh Vĩnh Long',country_code:'vn'}});};
     await page.evaluate(()=>localStorage.removeItem('may.nearby.v1'));await page.goto(base);await ready();await openDrawer();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('may.nearby.v1')||'null')?.places?.length===4,null,{timeout:15000});
@@ -131,7 +129,7 @@ async function main(){
     }
     assert.equal(calls,0);assert.doesNotMatch(await page.content(),/2 đến 120/);geocoding=r=>json(r,{results:locations});
   });
-  await test('04 Không tìm thấy địa điểm; Photon lỗi mạng thì lần tìm sau đi thẳng Open-Meteo, Photon treo thì 3 giây đã có kết quả',async()=>{await reset();let pc=0;photon=r=>{pc++;return r.abort();};geocoding=r=>json(r,{});await search('khongtontai');assert.match(await page.locator('#search-status').innerText(),/Không tìm thấy/);const first=pc;await search('khongtontai nua');assert.match(await page.locator('#search-status').innerText(),/Không tìm thấy/);assert.ok(first>0,'lần đầu có hỏi Photon');assert.equal(pc,first,'Photon vừa lỗi mạng thì không chờ Photon lại');await reset();photon=()=>{};geocoding=r=>json(r,{results:[{...locations[0],name:'Ðà Lạt'},{...locations[0],name:'Đà Lạt'}]});const t0=Date.now();await search('da lat');assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Đà Lạt'],'Ð (chữ Iceland) đổi thành Đ, bỏ bản trùng');assert.ok(await page.locator('.result-button').count()>0);assert.ok(Date.now()-t0<5000,`Photon treo vẫn ra kết quả Open-Meteo sau ${Date.now()-t0} ms`);});
+  await test('04 Không tìm thấy địa điểm; tìm qua Open-Meteo, không gọi Photon; Ð (chữ Iceland) đổi thành Đ, bỏ bản trùng',async()=>{await reset();geocoding=r=>json(r,{});await search('khongtontai');assert.match(await page.locator('#search-status').innerText(),/Không tìm thấy/);geocoding=r=>json(r,{results:[{...locations[0],name:'Ðà Lạt'},{...locations[0],name:'Đà Lạt'}]});await search('da lat');assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Đà Lạt']);assert.equal(photonCalls,0,'không gọi Photon');});
   await test('04c Gõ tên tỉnh dịch vụ không có (Gia Lai, nghe an) vẫn ra tỉnh lỵ',async()=>{
     geocoding=r=>json(r,{});
     for(const [query,town,province] of [['Gia Lai','Pleiku','Gia Lai'],['nghe an','Vinh','Nghệ An']]){
@@ -139,23 +137,20 @@ async function main(){
       assert.match(await page.locator('.result-button').first().innerText(),new RegExp(`${town}[\\s\\S]*${province}`));
     }
   });
-  await test('04d Photon: gõ là có kết quả (không cần Enter), "X. đông hải" gửi "đông hải" và ưu tiên tên có "Xã", bỏ nơi ngoài Việt Nam và bản trùng; chọn thì hiện đúng tên',async()=>{
-    await reset(); // trang mới: chưa ghi nhận Photon lỗi ở các test trước
-    let asked,addrAsked;const pf=(name,state,lat,lon,cc='VN',extra={})=>({type:'Feature',geometry:{type:'Point',coordinates:[lon,lat]},properties:{name,state,countrycode:cc,osm_key:'boundary',osm_value:'administrative',...extra}});
-    photon=r=>{const u=new URL(r.request().url());if(u.searchParams.getAll('osm_tag').length)asked=u;else addrAsked=u;return json(r,{features:[pf('Xã Đông Hải','Cà Mau',9.179,105.532),pf('Xã Đông Hải','Vĩnh Long',9.565,106.45),pf('Xã Đông Hải','Vĩnh Long',9.565,106.45),pf('Ban Dong Hai','Savannakhet',16.5,104.7,'LA'),pf('Quảng trường Đông Hải','Cà Mau',9.18,105.53,'VN',{osm_value:'square'})]});};
-    const sent=page.waitForRequest(/photon.komoot.io/,{timeout:5000}); // chỉ gõ, không bấm Enter
+  await test('04d Gõ là có kết quả (không cần Enter); "X. đông hải" gửi "đông hải" tới Open-Meteo; chọn thì hiện đúng tên',async()=>{
+    await reset();let asked;
+    const dh=(admin1,latitude,longitude)=>({name:'Đông Hải',admin1,country:'Việt Nam',country_code:'VN',latitude,longitude});
+    geocoding=r=>{asked=new URL(r.request().url());return json(r,{results:[dh('Cà Mau',9.179,105.532),dh('Vĩnh Long',9.565,106.45),dh('Vĩnh Long',9.565,106.45)]});};
+    const sent=page.waitForRequest(/geocoding-api.open-meteo.com/,{timeout:5000}); // chỉ gõ, không bấm Enter
     await page.locator('#location-input').fill('X. đông hải');await sent;
     await page.waitForFunction(()=>!document.getElementById('search-form').hasAttribute('aria-busy'));
-    assert.equal(asked.searchParams.get('q'),'đông hải');assert.equal(asked.searchParams.get('lang'),'default');assert.deepEqual(asked.searchParams.getAll('osm_tag'),['place','boundary:administrative']);
-    assert.equal(addrAsked.searchParams.get('q'),'Xã đông hải','truy vấn địa chỉ (số nhà, đường, ấp) gửi nguyên câu, không lọc loại');
-    assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Xã Đông Hải','Xã Đông Hải']);
+    assert.equal(asked.searchParams.get('name'),'đông hải','bỏ chữ chỉ cấp vì tên GeoNames không kèm "Xã"');
+    assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Đông Hải','Đông Hải'],'bỏ bản trùng');
     assert.deepEqual(await page.locator('.result-region').allInnerTexts(),['Cà Mau','Vĩnh Long']);
     let lat;forecast=r=>{lat=new URL(r.request().url()).searchParams.get('latitude');return json(r,fixture);};
     await page.locator('.result-button').nth(1).click();await ready();
-    assert.equal(await page.locator('#place-name').innerText(),'Xã Đông Hải');assert.equal(await page.locator('#place-region').innerText(),'Vĩnh Long');assert.equal(lat,'9.565');
-    // Photon lỗi hoặc rỗng → vẫn tìm qua Open-Meteo
-    photon=r=>json(r,{features:[]});geocoding=r=>json(r,{results:locations});await search('Ha');assert.ok(await page.locator('.result-button').count()>0);
-    photon=defaultPhoton;forecast=r=>json(r,fixture);
+    assert.equal(await page.locator('#place-name').innerText(),'Đông Hải');assert.equal(await page.locator('#place-region').innerText(),'Vĩnh Long');assert.equal(lat,'9.565');
+    assert.equal(photonCalls,0,'không gọi Photon');forecast=r=>json(r,fixture);geocoding=r=>json(r,{results:locations});
   });
   await test('04b Chỉ hiện địa điểm ở Việt Nam và yêu cầu dịch vụ lọc countryCode=VN',async()=>{
     const tokyo={name:'Tokyo',admin1:'Tokyo',country:'Nhật Bản',country_code:'JP',latitude:35.6895,longitude:139.6917};let asked;

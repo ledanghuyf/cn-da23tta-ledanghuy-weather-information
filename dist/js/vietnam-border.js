@@ -128,9 +128,7 @@ globalThis.MayVietnam = (() => {
     const admin1 = [...new Set([commune, provinceOf(a.state, a.city) || provinceFor(name, latitude, longitude)].filter(v => v && v !== name))].join(", ");
     return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
   }
-  // Tìm khi gõ (Photon): tách chữ chỉ cấp hành chính ở đầu ("xã", "phường"…) vì chúng làm Photon xếp lệch kết quả,
-  // rồi tự sắp lại: tên chứa đủ các chữ đã gõ trước, khớp cấp đã gõ trước, thôn/ấp/đảo nhỏ xuống sau; còn lại giữ thứ tự của Photon
-  // (đã ưu tiên nơi gần vị trí người dùng).
+  // Tìm theo tên: tách chữ chỉ cấp hành chính ở đầu ("xã", "phường"…) vì tên trong GeoNames không kèm cấp ("Đông Hải", không "Xã Đông Hải").
   const fold = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/\s+/g, " ").trim();
   const LEVEL = /^(xa|phuong|thi tran|thi xa|dac khu|tinh|thanh pho|quan|huyen)( |$)/;
   function splitQuery(query) {
@@ -138,59 +136,10 @@ globalThis.MayVietnam = (() => {
     const core = level ? full.split(" ").slice(level.split(" ").length).join(" ") : full;
     return { level, core: core || full };
   }
-  const SMALL = new Set(["village", "hamlet", "isolated_dwelling", "neighbourhood", "islet", "locality"]);
-  // Gõ số (số nhà) hoặc chữ chỉ đường/hẻm/ấp/thôn… là đang tìm địa chỉ: kết quả địa chỉ, đường, ấp lên trước địa danh hành chính.
-  const ADDRESS = /(\d|(^| )(duong|hem|ngo|ngach|kiet|so nha|ap|thon|xom|ban|khom|to dan pho|khu pho|cho|cau)( |$))/;
-  const addressQuery = query => ADDRESS.test(fold(expand(query)));
   // Đơn vị hành chính đã giải thể từ 1/7/2025 nhưng OSM còn giữ (tỉnh cũ, huyện, quận, thị xã, thị trấn, thành phố thuộc tỉnh): không đưa vào kết quả.
   const CENTRAL = /^Thành phố (Hà Nội|Hồ Chí Minh|Hải Phòng|Đà Nẵng|Cần Thơ|Huế|Đồng Nai)$/;
   const dissolved = name => /^(Huyện|Quận|Thị xã|Thị trấn) /.test(name) || (/^Tỉnh /.test(name) && name.slice(5) in MERGED)
     || (/^Thành phố /.test(name) && !CENTRAL.test(name));
-  const NOISE = new Set(["bus_stop", "platform", "path", "footway", "track", "steps", "cycleway", "bridleway", "elevator"]);
-  function fromPhoton(f) {
-    const p = f?.properties || {}, [longitude, latitude] = f?.geometry?.coordinates || [];
-    const street = String(p.street || "").trim(), number = String(p.housenumber || "").trim();
-    // nhà có số nhưng không tên → "123 Đường Nguyễn Trãi"; tên chỉ là số (nhà) → ghép với đường
-    const raw = String(p.name || "").trim(), name = (!raw || /^\d[\w/-]*$/.test(raw)) && street ? `${number || raw} ${street}`.trim() : raw;
-    if (p.countrycode !== "VN" || !name || p.osm_value === "square" || NOISE.has(p.osm_value) || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-    const place = !p.osm_key || p.osm_key === "place" || p.osm_key === "boundary"; // không rõ loại: coi là địa danh
-    if (place && dissolved(name)) return null;
-    // giữ khu vực nhỏ (district: khu phố/phường) và tên có tiền tố xã/phường; bỏ huyện/thị xã cũ
-    const local = [p.district, ...[p.city, p.county].filter(v => COMMUNE.test(String(v || "")))];
-    const admin1 = [...new Set([place || name.includes(street) ? "" : street, ...local, provinceOf(p.state, p.city) || provinceFor(name, latitude, longitude)].map(v => String(v || "").trim()).filter(v => v && v !== name))].join(", ");
-    return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude, kind: p.osm_value, addr: place ? 0 : 1 };
-  }
   const isCommune = name => COMMUNE.test(String(name || "")) && !dissolved(String(name));
-  // Photon tra ngược (dự phòng khi Nominatim lỗi/thiếu tên xã). Trường địa chỉ (district/locality/city/county) là vùng CHỨA điểm nên
-  // xét trước; tên đối tượng (ranh giới gần nhất) xét sau. Nhiều nơi Photon chỉ ghi tên trơn không có "Phường/Xã" (vd locality
-  // "Long Châu", district "Hoàn Kiếm") → dùng đúng tên trơn đó (vẫn cụ thể, không đoán phường hay xã); bỏ ấp/khóm/tổ dân phố, tên trùng tỉnh.
-  const clean = v => String(v || "").trim();
-  // ấp/khóm/tổ dân phố/khu phố, hoặc tên bắt đầu bằng số ("3 Dương Đông"); không gồm "Buôn", "Sóc" vì có trong tên phường (Buôn Ma Thuột, Sóc Trăng)
-  const SUBUNIT = /^((Ấp|Khóm|Thôn|Xóm|Tổ|Khu phố|Khu|Đội|Cụm) |\d)/;
-  const named = (name, p, latitude, longitude) => { const admin1 = provinceOf(p.state, p.city), same = admin1 === name;
-    return { name, admin1: same ? "" : admin1, country: admin1 && !same ? "" : "Việt Nam", country_code: "VN", latitude, longitude }; };
-  function fromPhotonReverse(features, latitude, longitude) {
-    const vn = (features || []).map(f => f?.properties || {}).filter(p => p.countrycode === "VN");
-    const fields = p => [p.district, p.locality, p.city, p.county].map(clean);
-    const full = vn.flatMap(fields).find(isCommune) || vn.map(p => clean(p.name)).find(isCommune);
-    if (full) return named(full, vn[0], latitude, longitude);
-    for (const p of vn) {
-      const province = provinceOf(p.state, p.city);
-      const bare = fields(p).find(v => v && !SUBUNIT.test(v) && !dissolved(v) && !COMMUNE.test(v) && v !== province && !province.endsWith(" " + v));
-      if (bare) return named(bare, p, latitude, longitude);
-    }
-    return null;
-  }
-  function rankPlaces(query, features) {
-    const { level, core } = splitQuery(query), words = fold(core).split(" ").filter(Boolean), seen = new Set(), wantAddress = addressQuery(query);
-    return (features || []).map(fromPhoton).filter(p => p && !seen.has(`${p.name}|${p.admin1}`) && seen.add(`${p.name}|${p.admin1}`))
-      .map((p, i) => { const n = fold(p.name), nw = n.replace(LEVEL, "").split(" "); // "p" không khớp nhầm chữ "Phường"
-        // tìm địa chỉ: địa chỉ/đường/ấp lên trước; tìm địa danh: hành chính trước, thôn/ấp và địa chỉ xuống sau
-        return { p, i, all: words.every(w => nw.some(x => x.startsWith(w))) ? 0 : 1, lvl: level && n.startsWith(level) ? 0 : 1,
-          rank: wantAddress ? (p.addr || SMALL.has(p.kind) ? 0 : 1) : (SMALL.has(p.kind) || p.addr ? 1 : 0) }; })
-      .sort((a, b) => a.all - b.all || a.lvl - b.lvl || a.rank - b.rank || a.i - b.i)
-      .filter((r, _, all) => wantAddress || !r.p.addr || all.filter(o => o.p.addr).indexOf(r) < 3) // tìm địa danh: kèm tối đa 3 địa chỉ
-      .map(({ p }) => { const { kind, addr, ...place } = p; return place; });
-  }
-  return { contains, province, currentProvince, nearest, expand, fromOSM, splitQuery, rankPlaces, addressQuery, isCommune, fromPhotonReverse };
+  return { contains, province, currentProvince, nearest, expand, fromOSM, splitQuery, isCommune };
 })();

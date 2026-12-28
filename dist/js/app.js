@@ -3,7 +3,6 @@
 // 1. Cấu hình: không lưu khóa API hay dữ liệu thời tiết giả trong mã nguồn.
 const API = {
   nominatim: "https://nominatim.openstreetmap.org", // OSM: tên nơi theo tọa độ (tra ngược); dữ liệu © OpenStreetMap (ODbL)
-  photon: "https://photon.komoot.io/api/", // OSM: tìm theo tên khi đang gõ, đến cấp xã/phường (Nominatim công cộng cấm tìm-khi-gõ)
   geocoding: "https://geocoding-api.open-meteo.com/v1/search",
   forecast: "https://api.open-meteo.com/v1/forecast",
 };
@@ -213,23 +212,11 @@ async function searchLocations(rawQuery) {
   }
 }
 
-// Photon (OSM) tìm được đến xã/phường, có dấu hoặc không dấu, cả khi mới gõ một phần. Lỗi, chậm hay không có kết quả → Open-Meteo.
-// Open-Meteo chạy song song ngay từ đầu: Photon quá 3 giây (chậm hoặc sập) mà Open-Meteo đã có kết quả thì hiện luôn, khỏi chờ.
-// Photon lỗi mạng thì 5 phút sau đó tìm thẳng bằng Open-Meteo.
-let photonDownUntil = 0;
-async function findPlaces(query, signal) {
-  const meteo = searchOpenMeteo(query, signal, 15000);
-  meteo.catch(() => {}); // Photon đã có kết quả thì không cần Open-Meteo
-  if (Date.now() < photonDownUntil) return meteo;
-  const photon = searchPhoton(query, signal).catch(error => {
-    if (!signal.aborted && !/giới hạn|cấu trúc|định dạng|không hợp lệ/.test(error.message)) photonDownUntil = Date.now() + 5 * 60000; // lỗi mạng, không phải lỗi dữ liệu
-    return [];
-  });
-  const first = await Promise.race([photon, new Promise(resolve => setTimeout(resolve, 3000, null))]);
-  if (first?.length) return first;
-  if (first === null) { const quick = await meteo.catch(() => []); if (quick.length) return quick; }
-  const late = await photon; // Open-Meteo không có (vd. tên xã, số nhà): chờ Photon thêm
-  return late.length ? late : meteo;
+// Tìm theo tên bằng Open-Meteo Geocoding (dữ liệu GeoNames): tới cấp xã, phường, thị trấn; không có số nhà, tên đường.
+// Không dùng máy chủ Photon công cộng: komoot chỉ cho dùng khi tìm "rất thỉnh thoảng", và máy chủ đã từ chối yêu cầu từ trang này (403).
+// Nominatim công cộng thì cấm tìm khi đang gõ.
+function findPlaces(query, signal) {
+  return searchOpenMeteo(MayVietnam.splitQuery(query).core, signal, 15000);
 }
 
 // Hàng đợi Nominatim: các lần gọi (tìm kiếm, tên vị trí, gợi ý lân cận) chạy lần lượt, cách nhau ít nhất 1 giây
@@ -249,45 +236,24 @@ function nominatimJSON(path, params, signal) {
   return run;
 }
 
-// Chỉ lấy địa danh (nơi, đơn vị hành chính) trong khung Việt Nam, tên tiếng Việt gốc (lang=default, không theo ngôn ngữ trình duyệt);
-// sắp lại và bỏ trùng bằng MayVietnam.rankPlaces. Tên hiển thị đúng như tên trong kết quả.
-// Hai truy vấn song song: địa danh (xã/phường/tỉnh…) và địa chỉ chi tiết (số nhà, đường, hẻm, ấp/thôn, chợ, trường…, không lọc loại).
-// Nguồn địa chỉ lỗi thì vẫn dùng kết quả địa danh. Dữ liệu số nhà/ấp là của OpenStreetMap nên có nơi chưa có.
-async function searchPhoton(query, signal) {
-  const ask = (q, tags, limit) => {
-    const url = new URL(API.photon);
-    url.search = new URLSearchParams([["q", q], ["lang", "default"], ["limit", String(limit)], ["bbox", "102.1,8.1,109.6,23.5"], ...tags.map(t => ["osm_tag", t])]);
-    // Ưu tiên nơi gần người dùng khi nhiều nơi trùng tên (vd. "long châu" ở Vĩnh Long trước Hải Phòng)
-    if (state.here) { url.searchParams.set("lat", state.here.latitude.toFixed(3)); url.searchParams.set("lon", state.here.longitude.toFixed(3)); }
-    return fetchJSON(url, signal, { timeout: 8000 });
-  };
-  const [places, addresses] = await Promise.allSettled([ask(MayVietnam.splitQuery(query).core, ["place", "boundary:administrative"], 15), ask(MayVietnam.expand(query), [], 10)]);
-  if (places.status === "rejected" && addresses.status === "rejected") throw places.reason;
-  const features = [places, addresses].flatMap(r => r.status === "fulfilled" && Array.isArray(r.value?.features) ? r.value.features : []);
-  if (!features.length && places.status === "fulfilled" && !Array.isArray(places.value?.features)) throw new Error("Danh sách địa điểm trả về không hợp lệ. Vui lòng thử lại.");
-  return MayVietnam.rankPlaces(query, features).slice(0, 10);
-}
-
-// Tên xã/phường cho tọa độ định vị (giữ tọa độ GPS gốc). Nominatim lỗi hoặc không có tên xã → hỏi Photon (máy chủ OSM khác);
-// chỉ khi cả hai đều không được mới ghi "Gần <tỉnh lỵ>". Không bao giờ hiện tọa độ thô.
+// Tên xã/phường cho tọa độ định vị (giữ tọa độ GPS gốc). Nominatim ở mức chi tiết 18 (mức nhà) không có tên xã thì hỏi lại ở mức 10
+// (cấp xã/phường, như danh sách “Gần bạn”); vẫn không được mới ghi "Gần <tỉnh lỵ>". Không bao giờ hiện tọa độ thô.
 async function nameCoordinates(latitude, longitude) {
+  const at = { lat: String(latitude), lon: String(longitude) };
   let place = null;
   for (let attempt = 0; attempt < 2; attempt++) { // thử lại một lần: Nominatim đôi khi tạm từ chối khi nhiều lượt gọi
     try {
-      const data = await nominatimJSON("reverse", { lat: String(latitude), lon: String(longitude), zoom: "18" }, new AbortController().signal);
-      place = MayVietnam.fromOSM({ ...data, lat: latitude, lon: longitude }, true);
+      place = MayVietnam.fromOSM({ ...await nominatimJSON("reverse", { ...at, zoom: "18" }, new AbortController().signal), lat: latitude, lon: longitude }, true);
       break; // trả lời được (có hay không có tên xã): không cần thử lại
     } catch { /* bị chặn hoặc lỗi mạng */ }
   }
   if (place && MayVietnam.isCommune(place.name)) return place;
-  try {
-    const signal = new AbortController().signal, at = { lat: String(latitude), lon: String(longitude) };
-    const url = new URL("../reverse", API.photon); // https://photon.komoot.io/reverse
-    url.search = new URLSearchParams({ ...at, radius: "5", limit: "10", lang: "default" });
-    const features = (await fetchJSON(url, signal, { timeout: 6000 }))?.features;
-    const commune = MayVietnam.fromPhotonReverse(features, latitude, longitude);
-    if (commune) return commune;
-  } catch { /* Photon cũng lỗi */ }
+  if (place) { // mức 18 trả về nhưng thiếu tên xã (ví dụ chỉ có ấp, đường): hỏi lại ở cấp xã/phường
+    try {
+      const commune = MayVietnam.fromOSM({ ...await nominatimJSON("reverse", { ...at, zoom: "10" }, new AbortController().signal), lat: latitude, lon: longitude }, true);
+      if (commune && MayVietnam.isCommune(commune.name)) return commune;
+    } catch { /* giữ kết quả mức 18 */ }
+  }
   return place || MayVietnam.nearest(latitude, longitude);
 }
 

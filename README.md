@@ -17,7 +17,7 @@
 
 ## Chức năng
 
-- Khi mở trang, ứng dụng xin quyền vị trí và hiển thị thời tiết nơi người dùng đang đứng, gọi tên như ứng dụng Thời tiết trên iPhone: nhãn "Vị trí của tôi", tên lớn là xã, phường, đặc khu; dòng dưới là tỉnh, thành (không ghi đường, ấp). Tên lấy từ Nominatim, lỗi thì hỏi Photon; vị trí ước lượng (sai số trên 200 m) ghi kèm sai số. Vị trí là bắt buộc: chưa cho phép, hết thời gian chờ hoặc ở ngoài Việt Nam thì không hiển thị thời tiết, khóa ô tìm kiếm và có nút Thử lại.
+- Khi mở trang, ứng dụng xin quyền vị trí và hiển thị thời tiết nơi người dùng đang đứng, gọi tên như ứng dụng Thời tiết trên iPhone: nhãn "Vị trí của tôi", tên lớn là xã, phường, đặc khu; dòng dưới là tỉnh, thành (không ghi đường, ấp). Tên lấy từ Nominatim (mức chi tiết 18, thiếu tên xã thì hỏi lại ở cấp xã, phường); vị trí ước lượng (sai số trên 200 m) ghi kèm sai số. Vị trí là bắt buộc: chưa cho phép, hết thời gian chờ hoặc ở ngoài Việt Nam thì không hiển thị thời tiết, khóa ô tìm kiếm và có nút Thử lại.
 - Tìm địa điểm ở Việt Nam theo tên có dấu, không dấu, viết tắt (X., P., TT., H., Q., TP., TX.) hoặc tới số nhà, tên đường; bấm vào ô tìm kiếm là hiện ngay các xã, phường gần bạn. Địa danh theo 34 tỉnh, thành sau sắp xếp 1/7/2025: gõ tên tỉnh cũ (vd Kiên Giang) vẫn tìm được nhưng hiển thị tỉnh hiện hành (An Giang); không hiện huyện, quận, thị xã đã giải thể. Có thể mở địa điểm từ đường dẫn chia sẻ (`?lat=&lon=&place=`).
 - Thời tiết hiện tại: nhiệt độ, tình trạng trời (ban ngày theo tỉ lệ nắng, ban đêm theo lượng mây che phủ), cao nhất, thấp nhất trong ngày.
 - Dự báo 24 giờ tới (ô từng giờ kèm khả năng mưa; biểu đồ nhiệt độ, khả năng mưa, gió, lượng mưa) và dự báo 7 ngày; chọn một ngày để xem tổng quan ngày đó.
@@ -31,7 +31,7 @@
 
 - HTML5, CSS3, JavaScript thuần và Bootstrap 5.3.3; hiệu ứng mây, trăng, chớp bằng SVG, ảnh và Canvas (mưa).
 - Ứng dụng web tĩnh, phiên bản 3.1.0; máy chủ Node.js nhỏ được dùng để phục vụ ứng dụng khi chạy tại máy.
-- Dữ liệu OpenStreetMap: Photon để tìm địa điểm khi gõ và dự phòng gọi tên vị trí; Nominatim để gọi tên vị trí theo tọa độ, tối đa 1 yêu cầu mỗi giây. Open-Meteo Geocoding API làm nguồn dự phòng khi tìm kiếm.
+- Dữ liệu OpenStreetMap: Nominatim để gọi tên vị trí theo tọa độ, tối đa 1 yêu cầu mỗi giây. Tìm địa điểm theo tên dùng Open-Meteo Geocoding API (tới cấp xã, phường, không tìm theo số nhà, tên đường). Ứng dụng không dùng máy chủ Photon công cộng vì máy chủ này chỉ dành cho lượt tìm rất thỉnh thoảng.
 - Open-Meteo Forecast API cho thời tiết (mô hình ICON của DWD, thiếu chỉ số thì bổ sung từ best_match); Open-Meteo Air Quality API cho chất lượng không khí.
 - Tin tức: Google News RSS, đọc qua một hàm serverless nhỏ (Netlify Functions, `netlify/functions/news.js`; chạy tại máy thì do `scripts/serve.cjs` phục vụ) vì trình duyệt không đọc trực tiếp được RSS; lưu đệm 15 phút.
 - Giao tiếp qua HTTP GET, kiểm tra trạng thái phản hồi và phân tích JSON ở phía trình duyệt.

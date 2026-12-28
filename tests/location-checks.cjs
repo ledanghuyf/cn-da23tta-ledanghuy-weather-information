@@ -42,15 +42,14 @@ module.exports=async({open,test,baseFixture,setForecast,json,evidence})=>{
     assert.equal(asked.searchParams.get('latitude'),String(VL.latitude),'dùng tọa độ chính xác nhất');assert.equal(await p.evaluate(()=>window.cleared),7,'dừng theo dõi');assert.equal(await p.evaluate(()=>window.watchOpts?.enableHighAccuracy),true,'tinh chỉnh ở độ chính xác cao');
     await p.close();setForecast(r=>json(r,baseFixture));
   });
-  await test('53h Nông thôn: chỉ xã + tỉnh, không ghi ấp/khóm OSM (Google Maps thường không có), không hỏi Photon',async()=>{
-    let photon=0;const p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>json(r,{lat:'9.887',lon:'106.274',address:{hamlet:'Ấp Long Hòa',suburb:'Xã Song Lộc',state:'Tỉnh Vĩnh Long',country_code:'vn'}}));
-      await p.route('https://photon.komoot.io/reverse**',r=>{photon++;return json(r,{features:[]});});}});
-    await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Xã Song Lộc');assert.equal(await p.locator('#place-region').innerText(),'Tỉnh Vĩnh Long');assert.equal(photon,0);await p.close();
+  await test('53h Nông thôn: chỉ xã + tỉnh, không ghi ấp/khóm OSM (Google Maps thường không có), có tên xã thì không hỏi lại',async()=>{
+    let calls=0;const p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>{calls++;return json(r,{lat:'9.887',lon:'106.274',address:{hamlet:'Ấp Long Hòa',suburb:'Xã Song Lộc',state:'Tỉnh Vĩnh Long',country_code:'vn'}});});}});
+    await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Xã Song Lộc');assert.equal(await p.locator('#place-region').innerText(),'Tỉnh Vĩnh Long');assert.equal(calls,1,'một lần tra ngược là đủ');await p.close();
   });
   await test('53i Vị trí ước lượng (sai số 1,5 km, như iPhone tắt Vị trí chính xác): chỉ gọi tên phường, không đoán đường, ghi sai số',async()=>{
-    let photon=0;const p=await open({init:geo,arg:{coords:{...VL,accuracy:1500}},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>json(r,{lat:'10.2531',lon:'105.9721',address:{road:'Đường Phạm Thái Bường',quarter:'Phường 4',state:'Tỉnh Vĩnh Long',country_code:'vn'}}));await p.route('https://photon.komoot.io/reverse**',r=>{photon++;return json(r,{features:[]});});}});
+    let calls=0;const p=await open({init:geo,arg:{coords:{...VL,accuracy:1500}},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>{calls++;return json(r,{lat:'10.2531',lon:'105.9721',address:{road:'Đường Phạm Thái Bường',quarter:'Phường 4',state:'Tỉnh Vĩnh Long',country_code:'vn'}});});}});
     await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Phường 4');assert.equal(await p.locator('#place-region').innerText(),'Tỉnh Vĩnh Long');
-    assert.match(await p.locator('#place-mine').innerText(),/±1,5 km/);assert.equal(photon,0);await p.close();
+    assert.match(await p.locator('#place-mine').innerText(),/±1,5 km/);assert.equal(calls,1);await p.close();
   });
   await test('53c Miền Bắc (API gán múi giờ Asia/Bangkok) vẫn được nhận khi định vị',async()=>{
     const north=structuredClone(baseFixture);north.timezone='Asia/Bangkok';setForecast(route=>json(route,north));
@@ -60,20 +59,21 @@ module.exports=async({open,test,baseFixture,setForecast,json,evidence})=>{
   });
   await test('53d Tên vị trí như iPhone: tên lớn phường/xã, nhãn Vị trí của tôi, dòng phụ tỉnh, không ghi đường; bị chặn thì "Gần <tỉnh lỵ>"; không hiện tọa độ',async()=>{
     let asked;
-    let p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://photon.komoot.io/reverse**',r=>json(r,{features:[{properties:{name:'Đường số 1',osm_key:'highway',osm_value:'residential',countrycode:'VN'}}]}));await p.route('https://nominatim.openstreetmap.org/**',r=>{asked=new URL(r.request().url());return json(r,{lat:'10.2531',lon:'105.9721',name:'Đường Phạm Thái Bường',address:{road:'Đường Phạm Thái Bường',quarter:'Phường 4',city:'Thành phố Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'}});});}});
+    let p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>{asked=new URL(r.request().url());return json(r,{lat:'10.2531',lon:'105.9721',name:'Đường Phạm Thái Bường',address:{road:'Đường Phạm Thái Bường',quarter:'Phường 4',city:'Thành phố Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'}});});}});
     await idle(p);assert.equal(asked.pathname,'/reverse');assert.equal(asked.searchParams.get('zoom'),'18');assert.equal(asked.searchParams.get('accept-language'),'vi');
-    assert.equal(await p.locator('#place-name').innerText(),'Phường 4','tên lớn là phường như iPhone');assert.equal(await p.locator('#place-region').innerText(),'Tỉnh Vĩnh Long','không ghi tên đường (Nominatim hay Photon) dưới tên phường');
+    assert.equal(await p.locator('#place-name').innerText(),'Phường 4','tên lớn là phường như iPhone');assert.equal(await p.locator('#place-region').innerText(),'Tỉnh Vĩnh Long','không ghi tên đường dưới tên phường');
     assert.match(await p.locator('#place-mine').innerText(),/^vị trí của tôi$/i);
     await p.locator('#location-input').fill('Hà Nội');await p.waitForSelector('#search-results .result-button');await p.locator('#search-results .result-button').first().click();await idle(p);
     assert.equal(await p.locator('#place-mine').isVisible(),false,'nơi tìm kiếm không có nhãn Vị trí của tôi');await p.close();
-    // Nominatim bị chặn: thử lại một lần, rồi hỏi Photon → vẫn ra tên phường cụ thể (không "Gần …")
-    let tries=0;p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>{tries++;return r.abort();});
-      await p.route('https://photon.komoot.io/reverse**',r=>json(r,{features:[{properties:{name:'Đường số 1',osm_key:'highway',countrycode:'VN',district:'Phường Thanh Đức',city:'Thành phố Vĩnh Long',state:'Tỉnh Vĩnh Long'}}]}));}});
+    // Mức 18 chỉ có đường, ấp (không có tên xã): hỏi lại Nominatim ở mức 10 (cấp xã/phường) → vẫn ra tên phường cụ thể
+    const zooms=[];p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>{const z=new URL(r.request().url()).searchParams.get('zoom');zooms.push(z);
+      return json(r,z==='18'?{lat:'10.2531',lon:'105.9721',address:{road:'Đường số 1',hamlet:'Khóm 2',state:'Tỉnh Vĩnh Long',country_code:'vn'}}:{lat:'10.2531',lon:'105.9721',address:{suburb:'Phường Thanh Đức',state:'Tỉnh Vĩnh Long',country_code:'vn'}});});}});
     await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Phường Thanh Đức');assert.equal(await p.locator('#place-region').innerText(),'Tỉnh Vĩnh Long');
-    assert.equal(tries,2,'lỗi thì thử lại một lần rồi mới hỏi Photon');await p.close();
-    // Cả hai dịch vụ đều lỗi (mất mạng): mới dùng tên dự phòng "Gần <tỉnh lỵ>", không hiện tọa độ
-    p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>r.abort());await p.route('https://photon.komoot.io/reverse**',r=>r.abort());}});
-    await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Gần Vĩnh Long');assert.doesNotMatch(await p.locator('#place-region').innerText(),/\d/);await p.close();
+    assert.deepEqual(zooms.slice(0,2),['18','10'],'thiếu tên xã thì hỏi lại ở cấp xã/phường');await p.close();
+    // Nominatim bị chặn (mất mạng): thử lại một lần rồi dùng tên dự phòng "Gần <tỉnh lỵ>", không hiện tọa độ
+    let tries=0;p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>{tries++;return r.abort();});}});
+    await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Gần Vĩnh Long');assert.doesNotMatch(await p.locator('#place-region').innerText(),/\d/);
+    assert.equal(tries>=2,true,'lỗi thì thử lại một lần');await p.close();
   });
   await test('53e Link chia sẻ: vẫn cần vị trí, có vị trí thì mở nơi trong link; link ra nước ngoài thì về nơi đang đứng',async()=>{
     let p=await open({init:geo,arg:{coords:VL},query:'?lat=21.0245&lon=105.84117&place=H%C3%A0%20N%E1%BB%99i'});await idle(p);

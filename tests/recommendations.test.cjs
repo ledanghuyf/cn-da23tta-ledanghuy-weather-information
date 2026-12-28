@@ -61,14 +61,13 @@ test('Ranh giới Việt Nam: nhận cả miền Bắc, biên giới, đảo; lo
   assert.equal(vn.nearest(10.01, 105.08).admin1, 'An Giang');
   // Dòng phụ chỉ ghi tỉnh như các kết quả khác, không thêm ", Việt Nam"
   assert.equal(vn.province('kien giang').country, ''); assert.equal(vn.nearest(10.01, 105.08).country, '');
-  // Tỉnh kiểu GeoNames (nguồn dự phòng khi Photon lỗi) → tỉnh hiện hành có dấu
+  // Tỉnh kiểu GeoNames (Open-Meteo Geocoding) → tỉnh hiện hành có dấu
   for (const [raw, now] of [['Vinh Long', 'Vĩnh Long'], ['Hanoi', 'Hà Nội'], ['Ho Chi Minh City', 'Hồ Chí Minh'], ['Lao Cai', 'Lào Cai'], ['Kien Giang', 'An Giang'], ['Dak Lak', 'Đắk Lắk'], ['Tinh Ben Tre', 'Vĩnh Long']])
     assert.equal(vn.currentProvince(raw), now, raw);
   assert.equal(vn.currentProvince('Paris'), null); assert.equal(vn.currentProvince(undefined), null);
-  // Kết quả Photon thiếu tỉnh: tỉnh cũ → tỉnh hiện hành, tỉnh/thành hiện hành → Việt Nam, nơi khác → tỉnh gần nhất
-  const pf = (name, lat, lon) => ({ geometry: { coordinates: [lon, lat] }, properties: { name, countrycode: 'VN', osm_key: 'boundary', osm_value: 'administrative' } });
+  // Kết quả thiếu tỉnh: tỉnh cũ → tỉnh hiện hành, tỉnh/thành hiện hành → Việt Nam, nơi khác → tỉnh gần nhất
   for (const [name, lat, lon, region] of [['Hà Giang', 22.82, 104.98, 'Tuyên Quang'], ['Huế', 16.46, 107.59, 'Việt Nam'], ['Phường Hòa Thuận', 9.93, 106.35, 'Vĩnh Long']]) {
-    const r = vn.rankPlaces(name, [pf(name, lat, lon)])[0]; assert.equal(r.admin1 || r.country, region, name);
+    const r = vn.fromOSM({ name, lat, lon, address: { country_code: 'vn' } }); assert.equal(r.admin1 || r.country, region, name);
   }
 });
 test('Gợi ý theo thời tiết: mức theo ngưỡng khí tượng VN, trang phục theo nhiệt độ mặc đồ (NWS), câu ngắn', () => {
@@ -198,19 +197,6 @@ test('Nominatim: chuẩn hóa viết tắt, đổi kết quả sang địa đi�
   assert.equal(vn.fromOSM({ lat: 1, lon: 1, address: { country_code: 'vn' } }, true), null);
   assert.equal(vn.nearest(10.2538, 105.9722).name, 'Gần Vĩnh Long'); assert.equal(vn.nearest(21.03, 105.85).name, 'Gần Hà Nội');
   assert.equal(vn.nearest(8.97, 105.38).latitude, 8.97);
-  // Photon tra ngược (dự phòng khi Nominatim lỗi): ưu tiên tên xã/phường đầy đủ trong trường địa chỉ; ngoài VN thì bỏ qua
-  const ph = (props) => vn.fromPhotonReverse([{ properties: { countrycode: 'VN', ...props } }], 9.93, 106.34);
-  assert.deepEqual([ph({ name: 'Ấp 1', district: 'Phường Hòa Thuận', city: 'Thành phố Trà Vinh', state: 'Tỉnh Vĩnh Long' }).name, ph({ district: 'Phường Hòa Thuận', state: 'Tỉnh Vĩnh Long' }).admin1], ['Phường Hòa Thuận', 'Tỉnh Vĩnh Long']);
-  assert.equal(ph({ name: 'Xã Long Đức', county: 'Huyện Châu Thành', state: 'Tỉnh Vĩnh Long' }).name, 'Xã Long Đức');
-  // Chỉ có tên trơn (dữ liệu thật: locality "Long Châu" ở TP Vĩnh Long, district "Hoàn Kiếm" ở Hà Nội): dùng đúng tên đó, không đoán phường/xã
-  assert.deepEqual([ph({ name: 'Thanh tra tỉnh', city: 'Vĩnh Long', locality: 'Long Châu', state: 'Vĩnh Long' }).name, ph({ city: 'Vĩnh Long', locality: 'Long Châu', state: 'Vĩnh Long' }).admin1], ['Long Châu', 'Vĩnh Long']);
-  assert.equal(ph({ district: 'Hoàn Kiếm', city: 'Hà Nội', locality: 'Tổ dân phố Lý Thái Tổ 2' }).name, 'Hoàn Kiếm');
-  assert.equal(ph({ district: 'Sài Gòn', city: 'Thành phố Hồ Chí Minh', locality: 'Khu phố 3' }).admin1, 'Thành phố Hồ Chí Minh');
-  assert.equal(ph({ name: 'Đường 1', county: 'Huyện Châu Thành', state: 'Tỉnh Vĩnh Long' }), null, 'chỉ có huyện cũ thì không đoán');
-  assert.equal(ph({ district: 'Sóc Trăng', city: 'Cần Thơ', locality: 'Đồng Tiến' }).name, 'Sóc Trăng', 'tên phường bắt đầu bằng Sóc/Buôn không bị coi là ấp');
-  assert.equal(ph({ locality: '3 Dương Đông', city: 'Phú Quốc', state: 'An Giang' }).name, 'Phú Quốc', 'khu phố đánh số không làm tên vị trí');
-  assert.equal(ph({ district: 'Phường Đạo Thạnh', state: 'Tiền Giang' }).admin1, 'Đồng Tháp', 'tên tỉnh cũ trong dữ liệu → tỉnh hiện hành');
-  assert.equal(vn.fromPhotonReverse([{ properties: { countrycode: 'KH', district: 'Phường X' } }], 1, 1), null);
   assert.equal(vn.isCommune('Thị trấn Cái Nhum'), false); assert.equal(vn.isCommune('Đặc khu Phú Quốc'), true);
 });
 test('Ban đêm gọi tên theo mây che phủ: Song Lộc mã 2 + mây 62% → Nhiều mây; ban ngày và mưa giữ nguyên mã', () => {
@@ -240,36 +226,18 @@ test('Pha Mặt Trăng theo ngày thật: trăng tròn 03/01/2026, trăng mới 
   assert.match(theme.moonPath(0.4), / 0 0 1 50 0Z/, 'trăng gần tròn');
   assert.ok(theme.moonPath(0.9).includes('matrix(-1 0 0 1 100 0)'), 'cuối tháng: sáng bên trái');
 });
-test('Tìm khi gõ: tách chữ cấp hành chính, sắp tên khớp và cấp lớn lên trước, bỏ trùng và nơi ngoài Việt Nam', () => {
+test('Tìm theo tên: bỏ chữ chỉ cấp hành chính ở đầu vì tên GeoNames không kèm cấp', () => {
   const vn = context.MayVietnam;
   assert.deepEqual({ ...vn.splitQuery('X. đông hải') }, { level: 'xa', core: 'đông hải' }); assert.deepEqual({ ...vn.splitQuery('phường long châu') }, { level: 'phuong', core: 'long châu' });
   assert.deepEqual({ ...vn.splitQuery('Hà Nội') }, { level: '', core: 'Hà Nội' }); assert.deepEqual({ ...vn.splitQuery('Xã') }, { level: 'xa', core: 'Xã' });
-  const f = (name, kind, state, lat = 10, lon = 106, cc = 'VN') => ({ geometry: { coordinates: [lon, lat] }, properties: { name, osm_value: kind, state, countrycode: cc } });
-  const names = (q, list) => Array.from(vn.rankPlaces(q, list), p => p.name + '|' + p.admin1);
-  assert.deepEqual(names('lý sơn', [f('Lý Sơn', 'village', 'Thành phố Hồ Chí Minh'), f('Đảo Lý Sơn', 'island', 'Quảng Ngãi'), f('Đặc khu Lý Sơn', 'administrative', 'Quảng Ngãi'), f('Xã Nhân Lý', 'administrative', 'Lạng Sơn')]),
-    ['Đảo Lý Sơn|Quảng Ngãi', 'Đặc khu Lý Sơn|Quảng Ngãi', 'Lý Sơn|Thành phố Hồ Chí Minh', 'Xã Nhân Lý|Lạng Sơn']);
-  assert.deepEqual(names('xã đông hải', [f('Đông Hải', 'suburb', 'Hải Phòng'), f('Xã Đông Hải', 'administrative', 'Cà Mau'), f('Xã Đông Hải', 'administrative', 'Cà Mau'), f('Dong Hai', 'city', 'Savannakhet', 16, 104, 'LA'), f('Quảng trường', 'square', 'Cà Mau')]),
-    ['Xã Đông Hải|Cà Mau', 'Đông Hải|Hải Phòng']);
-  assert.deepEqual(names('sa p', [f('Phường Sa Đéc', 'administrative', 'Đồng Tháp'), f('Sa Pa', 'city', 'Lào Cai')]), ['Sa Pa|Lào Cai', 'Phường Sa Đéc|Đồng Tháp'], 'chữ đang gõ không khớp nhầm cấp hành chính');
-  assert.deepEqual(names('vinh lo', [f('Trà Vinh', 'city', 'Vĩnh Long'), f('Vĩnh Long', 'state', '')]), ['Vĩnh Long|', 'Trà Vinh|Vĩnh Long'], 'gõ một phần, không dấu');
-  const p = vn.rankPlaces('sa pa', [f('Sa Pa', 'city', 'Lào Cai', 22.333, 103.843)])[0]; assert.equal(p.latitude, 22.333); assert.equal(p.longitude, 103.843); assert.equal('kind' in p, false);
 });
 
-test('Tìm tới số nhà, đường, ấp: ghép tên nhà không tên, gõ địa chỉ thì địa chỉ lên trước, gõ địa danh thì kèm tối đa 3 địa chỉ', () => {
-  const vn = context.MayVietnam, F = (name, key, value, extra = {}) => ({ properties: { name, osm_key: key, osm_value: value, countrycode: 'VN', state: 'Vĩnh Long', ...extra }, geometry: { coordinates: [106, 10] } });
-  const house = F(undefined, 'place', 'house', { housenumber: '123', street: 'Đường Nguyễn Trãi', district: 'Bến Thành' });
-  assert.equal(vn.rankPlaces('123 nguyễn trãi', [house])[0].name, '123 Đường Nguyễn Trãi');
-  const shop = F('Bon Bon', 'shop', 'clothes', { street: 'Đường Nguyễn Trãi' }); assert.match(vn.rankPlaces('bon bon', [shop])[0].admin1, /^Đường Nguyễn Trãi/);
-  assert.equal(vn.rankPlaces('bến xe', [F('Bến xe', 'highway', 'bus_stop')]).length, 0, 'bỏ trạm xe buýt, lối mòn');
-  // Đơn vị đã giải thể 1/7/2025 không hiện; tỉnh/thành hiện hành, xã/phường và địa điểm (POI) mang tên cũ vẫn giữ
-  const gone = ['Tỉnh Kiên Giang', 'Thành phố Trà Vinh', 'Huyện Đầm Dơi', 'Quận 1', 'Thị xã Bình Minh', 'Thị trấn Cái Nhum'].map(n => F(n, 'boundary', 'administrative'));
-  assert.equal(vn.rankPlaces('x', gone).length, 0);
-  assert.deepEqual(Array.from(vn.rankPlaces('x', [F('Tỉnh Vĩnh Long', 'boundary', 'administrative'), F('Thành phố Cần Thơ', 'place', 'city'), F('Phường Trà Vinh', 'boundary', 'administrative'), F('Bệnh viện tỉnh Kiên Giang', 'amenity', 'hospital')]), p => p.name),
-    ['Tỉnh Vĩnh Long', 'Thành phố Cần Thơ', 'Phường Trà Vinh', 'Bệnh viện tỉnh Kiên Giang']);
-  const list = [F('Ấp Long Hòa', 'place', 'hamlet'), F('Xã Long Hòa', 'boundary', 'administrative'), F('Đường Long Hòa', 'highway', 'residential')];
-  assert.deepEqual(Array.from(vn.rankPlaces('ấp long hòa', list), p => p.name).slice(0, 1), ['Ấp Long Hòa']);
-  assert.equal(vn.rankPlaces('long hòa', list)[0].name, 'Xã Long Hòa');
-  const many = [F('Xã Hà', 'boundary', 'administrative'), ...[1, 2, 3, 4, 5].map(i => F('Quán Hà ' + i, 'amenity', 'cafe'))];
-  assert.equal(vn.rankPlaces('hà', many).length, 4, 'địa danh + tối đa 3 địa chỉ'); assert.equal(vn.rankPlaces('số 5 hà', many).length, 6);
-  assert.equal(vn.addressQuery('12 Lê Lợi'), true); assert.equal(vn.addressQuery('hẻm 59'), true); assert.equal(vn.addressQuery('Song Lộc'), false);
+test('Tra ngược ở cấp xã/phường (mức 10): lấy tên xã, phường, đặc khu; bỏ ấp, đường và huyện cũ; tên tỉnh cũ đổi sang tỉnh hiện hành', () => {
+  const vn = context.MayVietnam, at = address => vn.fromOSM({ lat: 10.25, lon: 105.97, address: { country_code: 'vn', ...address } }, true);
+  assert.equal(at({ suburb: 'Phường Thanh Đức', state: 'Tỉnh Vĩnh Long' }).name, 'Phường Thanh Đức');
+  assert.equal(at({ village: 'Ấp Long Hòa', town: 'Xã Song Lộc', state: 'Tỉnh Vĩnh Long' }).name, 'Xã Song Lộc', 'bỏ ấp, lấy xã');
+  assert.equal(at({ county: 'Huyện Châu Thành', village: 'Xã Long Đức', state: 'Tỉnh Vĩnh Long' }).name, 'Xã Long Đức', 'bỏ huyện đã giải thể');
+  assert.equal(at({ city: 'Đặc khu Phú Quốc', state: 'An Giang' }).name, 'Đặc khu Phú Quốc');
+  assert.equal(at({ suburb: 'Phường Đạo Thạnh', state: 'Tiền Giang' }).admin1, 'Đồng Tháp', 'tỉnh cũ trong dữ liệu bản đồ');
+  assert.equal(vn.isCommune(at({ road: 'Đường số 1', state: 'Tỉnh Vĩnh Long' }).name), false, 'chỉ có đường: không phải tên xã, phải hỏi lại');
 });
