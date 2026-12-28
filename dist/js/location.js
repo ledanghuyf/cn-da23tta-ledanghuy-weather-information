@@ -29,8 +29,9 @@
     $("weather-content").setAttribute("aria-busy", "false");
     retry.hidden = false;
   }
-  // Lần đầu thiết bị hay trả vị trí thô (theo Wi-Fi/IP, sai số hàng trăm mét đến vài km) rồi mới bắt được GPS: nếu sai số > 100 m,
-  // theo dõi thêm tối đa 6 giây và lấy kết quả chính xác nhất (dừng sớm khi ≤ 50 m) để gọi đúng tên xã/phường.
+  // Lần đầu xin vị trí ở chế độ thường để có ngay vị trí thô (Wi-Fi/IP); chế độ độ chính xác cao ở lần đầu có thể chờ hàng chục giây
+  // trên máy tính. Nếu sai số > 100 m, theo dõi thêm tối đa 6 giây ở độ chính xác cao và lấy kết quả chính xác nhất (dừng sớm khi
+  // ≤ 50 m) để gọi đúng tên xã/phường.
   function refine(first) {
     const acc = first?.coords?.accuracy, geo = navigator.geolocation;
     if (!(acc > 100) || typeof geo?.watchPosition !== "function") return Promise.resolve(first);
@@ -78,7 +79,7 @@
       if (!(shared && (await loadWeather({ ...shared, vietnamOnly: true }) || !state.lastError?.outside))) await loadWeather({ ...here, vietnamOnly: true });
       if (token === serial) void loadNearby(); // tải sẵn gợi ý lân cận để bấm vào ô tìm kiếm là có ngay
     };
-    try { navigator.geolocation.getCurrentPosition(onPosition, onError, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }); }
+    try { navigator.geolocation.getCurrentPosition(onPosition, onError, { enableHighAccuracy: false, timeout: 30000, maximumAge: 0 }); }
     catch (error) { onError({ code: error?.name === "SecurityError" ? 1 : 0 }); }
   }
   retry.addEventListener("click", locate);

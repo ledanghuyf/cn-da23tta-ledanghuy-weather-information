@@ -19,7 +19,7 @@ module.exports=async({open,test,baseFixture,setForecast,json,evidence})=>{
   await test('53 Từ chối, không có tọa độ, hết giờ: không hiện thời tiết, khóa tìm kiếm; Thử lại có vị trí thì hiện',async()=>{
     for(const [code,text] of [[1,/chưa cho phép/],[2,/chưa lấy được vị trí/],[3,/quá lâu/]]){
       const p=await open({init:geo,arg:{code}});await gate(p,text);
-      const options=await p.evaluate(()=>window.geoOptions);assert.equal(options.timeout,30000);assert.equal(options.maximumAge,0);assert.equal(options.enableHighAccuracy,true);
+      const options=await p.evaluate(()=>window.geoOptions);assert.equal(options.timeout,30000);assert.equal(options.maximumAge,0);assert.equal(options.enableHighAccuracy,false,'lần đầu lấy vị trí thô cho nhanh');
       if(code===1){
         await p.screenshot({path:path.join(evidence,'can-vi-tri.png')});
         await p.evaluate(c=>{window.__geo={coords:c};},VL);await p.locator('#locate-retry').click();await idle(p);
@@ -35,11 +35,11 @@ module.exports=async({open,test,baseFixture,setForecast,json,evidence})=>{
   await test('53g Vị trí thô (sai số 3 km) được tinh chỉnh bằng watchPosition, lấy kết quả chính xác nhất rồi dừng theo dõi',async()=>{
     const fine=init=>{Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
       getCurrentPosition:ok=>ok({coords:{latitude:10.30,longitude:105.90,accuracy:3000}}),
-      watchPosition:ok=>{setTimeout(()=>ok({coords:{latitude:10.27,longitude:105.95,accuracy:400}}),50);setTimeout(()=>ok({coords:{...init,accuracy:30}}),100);return 7;},
+      watchPosition:(ok,no,o)=>{window.watchOpts=o;setTimeout(()=>ok({coords:{latitude:10.27,longitude:105.95,accuracy:400}}),50);setTimeout(()=>ok({coords:{...init,accuracy:30}}),100);return 7;},
       clearWatch:id=>{window.cleared=id;}}});};
     let asked;setForecast(r=>{asked=new URL(r.request().url());return json(r,baseFixture);});
     const p=await open({init:fine,arg:VL});await idle(p);
-    assert.equal(asked.searchParams.get('latitude'),String(VL.latitude),'dùng tọa độ chính xác nhất');assert.equal(await p.evaluate(()=>window.cleared),7,'dừng theo dõi');
+    assert.equal(asked.searchParams.get('latitude'),String(VL.latitude),'dùng tọa độ chính xác nhất');assert.equal(await p.evaluate(()=>window.cleared),7,'dừng theo dõi');assert.equal(await p.evaluate(()=>window.watchOpts?.enableHighAccuracy),true,'tinh chỉnh ở độ chính xác cao');
     await p.close();setForecast(r=>json(r,baseFixture));
   });
   await test('53h Nông thôn: chỉ xã + tỉnh, không ghi ấp/khóm OSM (Google Maps thường không có), không hỏi Photon',async()=>{
