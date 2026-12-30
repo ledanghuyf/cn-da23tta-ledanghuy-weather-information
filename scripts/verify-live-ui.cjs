@@ -10,7 +10,7 @@ const ALL = [["Hà Nội",21.0245,105.84117],["Hải Phòng",20.8449,106.6881],[
 const PLACES = args.includes('--all') ? ALL : SAMPLE;
 
 // ---- Quy tắc hiển thị (đặc tả), viết lại độc lập ----
-const NAMES = {0:"Trời quang",1:"Ít mây",2:"Mây rải rác",3:"Nhiều mây",45:"Sương mù",48:"Sương mù đóng băng",51:"Mưa phùn nhẹ",53:"Mưa phùn vừa",55:"Mưa phùn dày",56:"Mưa phùn đóng băng nhẹ",57:"Mưa phùn đóng băng dày",61:"Mưa nhẹ",63:"Mưa vừa",65:"Mưa to",66:"Mưa đóng băng nhẹ",67:"Mưa đóng băng mạnh",71:"Tuyết nhẹ",73:"Tuyết vừa",75:"Tuyết dày",77:"Hạt tuyết",80:"Mưa rào nhẹ",81:"Mưa rào vừa",82:"Mưa rào mạnh",85:"Mưa tuyết nhẹ",86:"Mưa tuyết mạnh",95:"Dông",96:"Dông, mưa đá nhẹ",97:"Dông mạnh",99:"Dông, mưa đá mạnh"};
+const NAMES = {0:"Trời quang",1:"Ít mây",2:"Mây rải rác",3:"Nhiều mây",45:"Có thể có sương mù",48:"Có thể có sương mù đóng băng",51:"Mưa phùn nhẹ",53:"Mưa phùn vừa",55:"Mưa phùn dày",56:"Mưa phùn đóng băng nhẹ",57:"Mưa phùn đóng băng dày",61:"Mưa nhẹ",63:"Mưa vừa",65:"Mưa to",66:"Mưa đóng băng nhẹ",67:"Mưa đóng băng mạnh",71:"Tuyết nhẹ",73:"Tuyết vừa",75:"Tuyết dày",77:"Hạt tuyết",80:"Mưa rào nhẹ",81:"Mưa rào vừa",82:"Mưa rào mạnh",85:"Mưa tuyết nhẹ",86:"Mưa tuyết mạnh",95:"Dông",96:"Dông, mưa đá nhẹ",97:"Dông mạnh",99:"Dông, mưa đá mạnh"};
 const RAIN = [51,53,55,56,57,61,63,65,66,67,80,81,82], STORM = [95,96,97,99];
 // Gộp phản hồi 2 mô hình (viết lại độc lập từ đặc tả ở mục 3.4.5–3.4.6 của báo cáo): ưu tiên icon_seamless, thiếu thì best_match;
 // giờ mưa khi best_match ≥ 0,5 mm, ICON mưa mà best_match dông thì dông; khả năng mưa trung bình; nhiệt độ trung bình (0,1 °C);

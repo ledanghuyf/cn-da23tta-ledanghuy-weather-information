@@ -9,7 +9,8 @@ const API = {
 const WEATHER_CODES = {
   0: ["Trời quang", "☀️"], 1: ["Ít mây", "🌤️"],
   2: ["Mây rải rác", "⛅"], 3: ["Nhiều mây", "☁️"],
-  45: ["Sương mù", "🌫️"], 48: ["Sương mù đóng băng", "🌫️"],
+  // Mã 45, 48 của mô hình: đối chiếu METAR 19 sân bay (27/11–28/12/2026) chưa lần nào là sương mù thật (tầm nhìn < 1 km) nên ghi "Có thể"
+  45: ["Có thể có sương mù", "🌫️"], 48: ["Có thể có sương mù đóng băng", "🌫️"],
   51: ["Mưa phùn nhẹ", "🌦️"], 53: ["Mưa phùn vừa", "🌦️"],
   55: ["Mưa phùn dày", "🌧️"], 56: ["Mưa phùn đóng băng nhẹ", "🌧️"],
   57: ["Mưa phùn đóng băng dày", "🌧️"],
