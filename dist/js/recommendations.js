@@ -72,8 +72,8 @@ globalThis.MayAdvice = (() => {
     const start = times.findIndex(time => String(time).slice(0, 13) === String(current.time || "").slice(0, 13));
     const today = String(current.time || "").slice(0, 10), hourNow = Number(String(current.time || "").slice(11, 13));
     const at = i => times[i].slice(11, 16), hourOf = i => Number(times[i].slice(11, 13)), h = (key, unit, i) => number(data, "hourly", key, unit, i);
-    const rest = [], soon = []; // các giờ còn lại trong ngày (tối đa 12 giờ) và 3 giờ tới
-    if (start >= 0) for (let i = start; i < Math.min(start + 13, times.length) && times[i].startsWith(today); i++) { rest.push(i); if (i <= start + 3) soon.push(i); }
+    const rest = [], soon = []; // các giờ còn lại trong ngày (tối đa 12 giờ) và 3 giờ tới (kể cả qua nửa đêm, để 22 giờ vẫn nhắc mưa lúc 0 giờ)
+    if (start >= 0) for (let i = start; i < Math.min(start + 13, times.length); i++) { if (times[i].startsWith(today)) rest.push(i); if (i <= start + 3) soon.push(i); }
     const wearAt = i => { const a = h("temperature_2m", "°C", i), f = h("apparent_temperature", "°C", i);
       return a === null && f === null ? null : wearTemp(a, h("relative_humidity_2m", "%", i), h("wind_speed_10m", "km/h", i), f); };
 
@@ -90,14 +90,16 @@ globalThis.MayAdvice = (() => {
       const chance = h("precipitation_probability", "%", i), mm = h("precipitation", "mm", i), c = h("weather_code", "wmo code", i);
       if (chance !== null && (peak === null || chance > peak)) { peak = chance; peakAt = i; }
       if (mm !== null && (soonMm === null || mm > soonMm)) soonMm = mm;
-      if (stormAt === null && i > start && cfg.stormCodes.includes(c)) stormAt = i;
-      if (rainAt === null && i > start && (cfg.rainCodes.includes(c) || cfg.stormCodes.includes(c))) rainAt = i; // giờ được gọi là mưa thì luôn nhắc
+      // Tính cả giờ đang diễn ra: ô "Bây giờ" của dải theo giờ vẽ mã của giờ này, có thể là mưa dù khối hiện tại (15 phút) chưa mưa.
+      if (stormAt === null && cfg.stormCodes.includes(c)) stormAt = i;
+      if (rainAt === null && (cfg.rainCodes.includes(c) || cfg.stormCodes.includes(c))) rainAt = i; // giờ được gọi là mưa thì luôn nhắc
     }
     let later = null; // mưa muộn hơn trong ngày (sau 3 giờ tới)
     for (const i of rest) if (i > start + 3) { const chance = h("precipitation_probability", "%", i); if (chance !== null && chance >= cfg.rainChance && (!later || chance > later.p)) later = { p: chance, i }; }
     const wetSoon = raining || rainAt !== null || (peak !== null && peak >= cfg.rainChance);
     const whenAt = peak !== null && peak >= cfg.rainChance ? peakAt : rainAt ?? peakAt;
     const soonAt = whenAt !== null && whenAt > start ? `lúc ${at(whenAt)}` : "trong vài giờ tới";
+    const stormWhen = stormAt === null ? "" : stormAt > start ? `lúc ${at(stormAt)}` : "trong giờ này";
     const rainKind = raining ? rainByCode(code) : wetSoon ? rainByMm(soonMm) : null;
     const likely = peak !== null && peak >= cfg.rainLikely;
 
@@ -139,7 +141,7 @@ globalThis.MayAdvice = (() => {
     // Vật dụng: chỉ khi cần mang.
     const items = [];
     if (storm) items.push("Áo mưa; đang có dông, đừng dùng ô");
-    else if (stormAt !== null) items.push(`Áo mưa, có thể dông lúc ${at(stormAt)}`);
+    else if (stormAt !== null) items.push(`Áo mưa, có thể dông ${stormWhen}`);
     else if (raining) items.push({ light: "Ô hoặc áo mưa mỏng, đang mưa nhỏ", moderate: "Áo mưa, đang mưa vừa", heavy: "Áo mưa kín, đang mưa to" }[rainKind] || "Ô hoặc áo mưa, đang mưa");
     else if (wetSoon) {
       const gear = rainKind === "heavy" ? "áo mưa" : "ô", what = rainWord[rainKind] || "mưa";
@@ -166,7 +168,7 @@ globalThis.MayAdvice = (() => {
     if (air && !air.severe) activity += ` ${air.text}`;
 
     // Điều quan trọng nhất lên đầu thẻ.
-    const alert = storm ? "Đang có dông" : stormAt !== null ? `Có thể dông lúc ${at(stormAt)}`
+    const alert = storm ? "Đang có dông" : stormAt !== null ? `Có thể dông ${stormWhen}`
       : raining && rainKind === "heavy" ? "Đang mưa to" : wetSoon && rainKind === "heavy" ? `${likely ? "Mưa to" : "Có thể mưa to"} ${soonAt}`
       : air?.severe ? air.head : "";
     return {

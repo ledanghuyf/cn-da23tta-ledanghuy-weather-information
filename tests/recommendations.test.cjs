@@ -154,6 +154,14 @@ test('Gợi ý theo cả ngày, sát thực tế: sáng mát trưa nóng, tối 
   // Dông sắp tới lên đầu thẻ, kể cả khi đang nắng nóng
   d = set(base('2026-10-09T15:15'), 'weather_code', '17:00', 95); d.daily.temperature_2m_max = [36];
   r = advice.outfitAdvice(d); assert.equal(r.detail, 'Có thể dông lúc 17:00. Nắng nóng, cao nhất 36°'); assert.equal(line(r, 'items'), 'Áo mưa, có thể dông lúc 17:00.'); assert.equal(line(r, 'activity'), 'Ở trong nhà khi có sấm sét.');
+  // Ô "Bây giờ" (mã của giờ đang diễn ra) là mưa/dông dù khối hiện tại chưa mưa: vẫn nhắc, không khuyên đi dạo
+  r = advice.outfitAdvice(set(set(base('2026-10-09T15:15'), 'weather_code', '15:00', 61), 'precipitation_probability', '15:00', 35));
+  assert.equal(line(r, 'items'), 'Mang ô phòng mưa nhỏ trong vài giờ tới (35%).'); assert.equal(line(r, 'activity'), 'Cất đồ phơi, đi đâu nhớ mang ô.');
+  r = advice.outfitAdvice(set(base('2026-10-09T15:15'), 'weather_code', '15:00', 95));
+  assert.equal(r.detail, 'Có thể dông trong giờ này'); assert.equal(line(r, 'activity'), 'Ở trong nhà khi có sấm sét.');
+  // 22 giờ: mưa lúc 0 giờ hôm sau vẫn nằm trong 3 giờ tới
+  d = base('2026-10-09T22:15', { is_day: 0 }); d.hourly.precipitation_probability[d.hourly.time.indexOf('2026-10-10T00:00')] = 70;
+  r = advice.outfitAdvice(d); assert.equal(line(r, 'items'), 'Mang ô, mưa nhỏ lúc 00:00 (70%).'); assert.equal(line(r, 'activity'), 'Xong việc ngoài trời trước 00:00, cất đồ phơi.');
   // UV theo giờ: khung nắng gắt kết thúc ở đầu giờ kế tiếp; đang trong khung thì "đến …"; ban đêm không nhắc
   d = base('2026-10-09T09:15'); for (const hh of ['10:00', '11:00', '12:00', '13:00', '14:00']) set(d, 'uv_index', hh, 8);
   r = advice.outfitAdvice(d); assert.equal(line(r, 'items'), 'Mũ, kính râm, kem chống nắng (UV 8, 10:00–15:00).'); assert.match(line(r, 'activity'), /^Tránh nắng 10:00–15:00, tập sáng sớm hoặc chiều mát\./);
