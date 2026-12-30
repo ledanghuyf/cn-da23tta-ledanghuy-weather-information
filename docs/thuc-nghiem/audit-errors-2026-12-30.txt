@@ -1,5 +1,4 @@
-npm run audit:errors, 2026-12-30T10:13Z, commit bdeced1
-
+npm run audit:errors, 2026-12-30T13:25Z, commit 602b067
 
 ✓ Mở trang khi mất mạng: báo chưa tải được
 ✓ Mở trang khi mất mạng: thông báo nói rõ do kết nối
@@ -84,4 +83,3 @@ npm run audit:errors, 2026-12-30T10:13Z, commit bdeced1
 ✓ Không có lỗi JavaScript trong suốt quá trình
 
 81 kiểm tra: 81 đạt, 0 lỗi.
-exit=0
