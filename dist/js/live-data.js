@@ -13,7 +13,7 @@ globalThis.WeatherDataTools = (() => {
     if (stamp === null) return {kind:"unknown", text:"Chưa xác định được độ mới của dữ liệu."};
     const minutes = Math.floor((now - stamp) / 60000);
     if (minutes < -30) return {kind:"warning",text:"Giờ trên thiết bị có vẻ chưa đúng. Hãy kiểm tra ngày giờ máy."};
-    return {kind:minutes > 90 ? "warning" : "recent", text:minutes > 90 ? `Dữ liệu đã cũ ${minutes} phút. Hãy bấm Cập nhật trước khi dùng.` : `Cập nhật khoảng ${Math.max(0,minutes)} phút trước.`};
+    return {kind:minutes > 90 ? "warning" : "recent", text:minutes > 90 ? `Dữ liệu đã cũ ${minutes} phút. Hãy tải lại trang trước khi dùng.` : `Cập nhật khoảng ${Math.max(0,minutes)} phút trước.`};
   }
   function airValue(data, key) {
     const expected = key === "us_aqi" ? "USAQI" : "μg/m³";
