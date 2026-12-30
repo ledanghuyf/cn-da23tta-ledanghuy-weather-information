@@ -1,0 +1,23 @@
+Tổng 67173 địa danh, 67147 được nhận là trong Việt Nam.
+  nhóm H: 5896 địa danh, 9 bị loại
+  nhóm A: 11437 địa danh, 0 bị loại
+  nhóm U: 16 địa danh, 14 bị loại
+  nhóm T: 5319 địa danh, 1 bị loại
+  nhóm P: 41980 địa danh, 1 bị loại
+  nhóm L: 417 địa danh, 0 bị loại
+  nhóm S: 2074 địa danh, 1 bị loại
+  nhóm R: 30 địa danh, 0 bị loại
+  nhóm V: 4 địa danh, 0 bị loại
+Các điểm bị loại (trừ nhóm U):
+  H | SHOL | Banc du Soirap | 10.25 | 106.95
+  H | RF | Banc de Britto | 10.5 | 107.83333
+  H | BNK | Banc Hollandais | 10.65 | 108.68333
+  P | PPL | South East Asia | 11.0059 | 109.16
+  H | SEA | South China Sea | 15 | 115
+  H | SHOL | Banc de Cù Lao | 15.29972 | 109.13222
+  H | SHOL | Banc du Volta | 15.55 | 109
+  T | MTS | Annamite Mountains | 17 | 106
+  H | RF | Roche des Pêcheurs | 18.83333 | 105.93333
+  S | RSRT | Cuixmala | 19.40842 | -104.96942
+  H | CNLN | Sông Lơi Nong | 19.45 | 107.66667
+  H | RF | Pak Son Kon

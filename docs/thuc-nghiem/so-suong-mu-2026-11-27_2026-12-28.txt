@@ -1,0 +1,6 @@
+Giai đoạn 2026-11-27 – 2026-12-28: hỏi 19 sân bay, 9 sân bay có số liệu (VVCT, VVTS, VVPQ, VVDN, VVNB, VVCI, VVPB, VVCR, VVDL), 6901 cặp trạm–giờ.
+Giờ có sương mù (FG hoặc tầm nhìn < 1 km): 2.
+ICON                 báo mã 45/48:  243 giờ | trùng sương mù: 0 | có mù nhẹ trở lên: 56 (23 %) | bỏ sót: 2/2
+best_match           báo mã 45/48:  141 giờ | trùng sương mù: 0 | có mù nhẹ trở lên: 26 (18 %) | bỏ sót: 2/2
+Cả hai mô hình       báo mã 45/48:   53 giờ | trùng sương mù: 0 | có mù nhẹ trở lên: 16 (30 %) | bỏ sót: 2/2
+Ít nhất một mô hình  báo mã 45/48:  331 giờ | trùng sương mù: 0 | có mù nhẹ trở lên: 66 (20 %) | bỏ sót: 2/2
