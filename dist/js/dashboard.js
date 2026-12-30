@@ -196,12 +196,13 @@ globalThis.MayDashboardData = (() => {
       return card;
     }));
   }
-  // Câu giải thích ngắn cho người đọc (ngưỡng UV theo WHO, tầm nhìn theo WMO: sương mù < 1 km).
+  // Câu giải thích ngắn cho người đọc (ngưỡng UV theo WHO, tầm nhìn theo WMO: sương mù < 1 km). Tầm nhìn là số của mô hình: đối chiếu METAR
+  // (30/12/2026) có giờ mô hình báo 180–960 m mà sân bay đo 6–8 km, nên dưới 1 km chỉ ghi "có thể có sương mù".
   function extraHint(key, n, direction) {
     if (n === null) return "";
     const pick = bands => bands.find(([limit]) => n < limit)[1];
     if (key === "uv_index") return pick([[3, "Không cần che nắng"], [6, "Nên đội mũ, bôi kem chống nắng"], [8, "Hạn chế ra nắng 10–15 giờ"], [Infinity, "Tránh ra nắng giữa trưa"]]);
-    if (key === "visibility") return pick([[1000, "Sương mù, tầm nhìn rất kém"], [5000, "Tầm nhìn kém, đi đường cẩn thận"], [10000, "Tầm nhìn khá"], [Infinity, "Tầm nhìn tốt"]]);
+    if (key === "visibility") return pick([[1000, "Mô hình báo tầm nhìn rất kém, có thể có sương mù"], [5000, "Tầm nhìn kém, đi đường cẩn thận"], [10000, "Tầm nhìn khá"], [Infinity, "Tầm nhìn tốt"]]);
     // Số mây 15 phút gần nhất; tên trời ở thẻ chính theo cả giờ (model-merge.js current.sky) nên ô này ghi thời điểm, không gọi tên thứ hai
     if (key === "cloud_cover") return `Số liệu lúc ${source.current.time.slice(11, 16)}`;
     if (key === "surface_pressure") return n < 960 ? `Thấp vì nơi này ở độ cao ~${Math.round((source.elevation ?? 0) / 10) * 10} m` : "Áp suất không khí tại mặt đất";
