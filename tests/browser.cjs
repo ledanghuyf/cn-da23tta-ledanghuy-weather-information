@@ -35,7 +35,7 @@ let browser, context, page, base;
 let forecast, geocoding, nominatim, photonCalls = 0;
 // Nominatim mặc định: tìm kiếm bị chặn (như một số mạng ở Việt Nam) → dùng Open-Meteo; tra ngược vị trí trả về Vĩnh Long.
 const HERE = {latitude:10.2537,longitude:105.9722};
-const hereOSM = {lat:'10.2537',lon:'105.9722',name:'',address:{city:'Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'}};
+const hereOSM = {lat:'10.2537',lon:'105.9722',name:'',address:{suburb:'Phường Thanh Đức',city:'Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'}};
 const defaultNominatim = r => new URL(r.request().url()).pathname==='/reverse' ? json(r,hereOSM) : r.abort();
 nominatim = defaultNominatim;
 // Ứng dụng không còn gọi Photon (máy chủ công cộng chỉ dành cho lượt tìm rất thỉnh thoảng): mọi yêu cầu tới Photon bị đếm và chặn.
@@ -73,7 +73,7 @@ async function main(){
   await context.route('https://nominatim.openstreetmap.org/**',r=>nominatim(r));
   await context.route('https://photon.komoot.io/**',r=>{photonCalls++;return r.abort();});
   await test('01 Tải mặc định và đối chiếu giá trị JSON',async()=>{
-    await reset();assert.equal(await page.locator('#place-name').innerText(),'Vĩnh Long');
+    await reset();assert.equal(await page.locator('#place-name').innerText(),'Phường Thanh Đức');
     assert.equal(await page.locator('#temperature').innerText(),'30');assert.equal(await page.locator('#humidity').innerText(),'78');
     assert.equal(await page.locator('#wind').innerText(),'12,3');assert.equal(await page.locator('#condition').innerText(),'Mưa nhẹ');
     assert.equal(await page.locator('.forecast-day').count(),7);
@@ -92,7 +92,7 @@ async function main(){
   await test('G1 Mở trang tự định vị: thời tiết nơi đang đứng; không còn Gần tôi, Bản đồ, Đã lưu',async()=>{
     let asked;forecast=r=>{asked=new URL(r.request().url());return json(r,fixture);};
     await page.goto(base);await ready();
-    assert.equal(await page.locator('#place-name').innerText(),'Vĩnh Long');assert.equal(await page.locator('#place-region').innerText(),'Tỉnh Vĩnh Long');
+    assert.equal(await page.locator('#place-name').innerText(),'Phường Thanh Đức');assert.equal(await page.locator('#place-region').innerText(),'Tỉnh Vĩnh Long');
     assert.equal(asked.searchParams.get('latitude'),String(HERE.latitude));assert.equal(asked.searchParams.get('longitude'),String(HERE.longitude));
     assert.equal(await page.locator('#locate-button, #place-map, .personal-section, #save-location, .location-tools').count(),0);
     assert.equal(await page.locator('#location-input').isEnabled(),true);
@@ -101,14 +101,14 @@ async function main(){
   await test('G2 Gợi ý gần bạn: tải sẵn sau khi có thời tiết (không tự bật bảng), bấm vào ô là có đủ danh sách cùng lúc; nhớ trên máy cho lần sau',async()=>{
     const names=['Xã Tân Hạnh','Phường Long Châu','Xã Tân Hạnh','Vĩnh Long','Xã Thanh Đức','Phường Phước Hậu'];let call=0,zooms=[];
     nominatim=r=>{const u=new URL(r.request().url());if(u.pathname!=='/reverse')return r.abort();
-      // gọi tên nơi đang đứng (mức 18, rồi hỏi lại mức 10 vì dữ liệu giả lập không có tên xã) không tính vào 6 điểm lân cận
+      // gọi tên nơi đang đứng (mức 18) không tính vào 6 điểm lân cận; tên trơn "Vĩnh Long" trong danh sách bị bỏ vì không có chữ Xã/Phường
       if(u.searchParams.get('zoom')==='18'||u.searchParams.get('lat')===String(HERE.latitude))return json(r,hereOSM);zooms.push(u.searchParams.get('zoom'));
       const n=names[call++%names.length];return json(r,{lat:u.searchParams.get('lat'),lon:u.searchParams.get('lon'),address:{county:n,state:'Tỉnh Vĩnh Long',country_code:'vn'}});};
     await page.evaluate(()=>localStorage.removeItem('may.nearby.v1'));await page.goto(base);await ready();await openDrawer();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('may.nearby.v1')||'null')?.places?.length===4,null,{timeout:15000});
     assert.equal(zooms.filter(z=>z==='10').length,6,'tải sẵn 6 điểm quanh vị trí mà chưa cần bấm');
     assert.equal(await page.locator('#nearby').isVisible(),false,'tải sẵn không tự bật bảng gợi ý');
-    const expected=['Vị trí của tôi · Vĩnh Long','Xã Tân Hạnh','Phường Long Châu','Xã Thanh Đức','Phường Phước Hậu'];
+    const expected=['Vị trí của tôi · Phường Thanh Đức','Xã Tân Hạnh','Phường Long Châu','Xã Thanh Đức','Phường Phước Hậu'];
     await page.locator('#location-input').click();
     assert.deepEqual(await page.locator('#nearby-list .result-name').allInnerTexts(),expected,'bấm vào là có đủ ngay');
     assert.equal(await page.locator('#nearby-status').innerText(),'');
@@ -167,7 +167,7 @@ async function main(){
   await test('06 Chuỗi HTML trong tên chỉ hiển thị như văn bản',async()=>{geocoding=r=>json(r,{results:[{...locations[0],name:'<img src=x onerror=alert(1)>'}]});await search('abc');assert.equal(await page.locator('#search-results img').count(),0);assert.match(await page.locator('.result-name').innerText(),/<img/);});
   await test('07 HTTP 429 giữ dữ liệu cũ và thử lại đúng địa điểm',async()=>{
     await reset();await search('Hà Nội');forecast=r=>json(r,{},429);await page.locator('.result-button').first().click();await statusHas('giới hạn');
-    assert.equal(await page.locator('#place-name').innerText(),'Vĩnh Long');assert.match(await page.locator('#weather-status').innerText(),/Đang giữ thông tin/);
+    assert.equal(await page.locator('#place-name').innerText(),'Phường Thanh Đức');assert.match(await page.locator('#weather-status').innerText(),/Đang giữ thông tin/);
     await page.screenshot({path:path.join(evidence,'loi-api.png'),fullPage:true});
     forecast=r=>json(r,fixture);await page.locator('#retry-button').click();await statusHas('Đã cập nhật thời tiết Hà Nội');
   });
@@ -263,7 +263,7 @@ async function main(){
   await test('34 Trình duyệt chặn lưu trữ vẫn định vị, xem và tìm thời tiết được',async()=>{
     await page.evaluate(()=>localStorage.clear());
     await page.addInitScript(()=>{Storage.prototype.setItem=function(){throw new DOMException('Blocked','SecurityError');};});
-    await reset();assert.equal(await page.locator('#weather-view').isVisible(),true);assert.equal(await page.locator('#place-name').innerText(),'Vĩnh Long');
+    await reset();assert.equal(await page.locator('#weather-view').isVisible(),true);assert.equal(await page.locator('#place-name').innerText(),'Phường Thanh Đức');
     await pick(page,1);await ready();assert.equal(await page.locator('#place-name').innerText(),'Hà Nội');
   });
   await require('./experience-checks.cjs')({page,test,baseFixture:fixture,setForecast:handler=>{forecast=handler;},json,ready,evidence});

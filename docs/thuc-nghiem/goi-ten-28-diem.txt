@@ -1,4 +1,4 @@
-Gọi tên vị trí bằng nameCoordinates (Nominatim mức 18, thiếu tên xã thì mức 10), 2026-12-28T17:53 UTC
+Gọi tên vị trí bằng nameCoordinates (Nominatim mức 18, thiếu tên xã thì mức 10), 2026-12-29T07:01 UTC
 XÃ  | Trung tâm Hà Nội (thành phố; 21.0285, 105.8542) → Phường Hoàn Kiếm · Hà Nội
 XÃ  | Trung tâm TP. Hồ Chí Minh (thành phố; 10.7769, 106.7009) → Phường Sài Gòn · Thành phố Hồ Chí Minh
 XÃ  | Trung tâm Đà Nẵng (thành phố; 16.0544, 108.2022) → Phường Hòa Cường · Thành phố Đà Nẵng
@@ -7,8 +7,8 @@ XÃ  | Trung tâm Hải Phòng (thành phố; 20.8449, 106.6881) → Phường L
 XÃ  | Trung tâm Cần Thơ (thành phố; 10.0341, 105.788) → Phường Ninh Kiều · Thành phố Cần Thơ
 XÃ  | Trung tâm Vinh (thành phố; 18.6796, 105.6813) → Phường Thành Vinh · Tỉnh Nghệ An
 XÃ  | Trung tâm Quy Nhơn (thành phố; 13.782, 109.219) → Phường Quy Nhơn · Tỉnh Gia Lai
-KHÁC | Trung tâm Nha Trang (thành phố; 12.2388, 109.1967) → Phước Hòa · Khánh Hòa
-KHÁC | Trung tâm Buôn Ma Thuột (thành phố; 12.6667, 108.05) → Buôn Ma Thuột · Tỉnh Đắk Lắk
+KHÁC | Trung tâm Nha Trang (thành phố; 12.2388, 109.1967) → Gần Nha Trang · Khánh Hòa
+KHÁC | Trung tâm Buôn Ma Thuột (thành phố; 12.6667, 108.05) → Gần Buôn Ma Thuột · Đắk Lắk
 XÃ  | Trung tâm Đà Lạt (thành phố; 11.9404, 108.4583) → Phường Xuân Hương - Đà Lạt · Tỉnh Lâm Đồng
 XÃ  | Trung tâm Trà Vinh (thành phố; 9.9347, 106.3453) → Phường Hòa Thuận · Tỉnh Vĩnh Long
 XÃ  | Trung tâm TP. Vĩnh Long cũ (thành phố; 10.2537, 105.9722) → Phường Long Châu · Tỉnh Vĩnh Long

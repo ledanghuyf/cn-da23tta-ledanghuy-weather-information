@@ -252,9 +252,10 @@ async function nameCoordinates(latitude, longitude) {
     try {
       const commune = MayVietnam.fromOSM({ ...await nominatimJSON("reverse", { ...at, zoom: "10" }, new AbortController().signal), lat: latitude, lon: longitude }, true);
       if (commune && MayVietnam.isCommune(commune.name)) return commune;
-    } catch { /* giữ kết quả mức 18 */ }
+    } catch { /* bỏ qua, dùng tỉnh lỵ gần nhất */ }
   }
-  return place || MayVietnam.nearest(latitude, longitude);
+  // Không dùng tên trơn (thiếu chữ Xã/Phường): OSM còn giữ tên phường cũ đã sáp nhập (vd "Phước Hòa" nay thuộc Phường Nha Trang).
+  return MayVietnam.nearest(latitude, longitude);
 }
 
 async function searchOpenMeteo(query, signal, timeout) {

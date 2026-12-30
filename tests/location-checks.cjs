@@ -74,13 +74,16 @@ module.exports=async({open,test,baseFixture,setForecast,json,evidence})=>{
     let tries=0;p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>{tries++;return r.abort();});}});
     await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Gần Vĩnh Long');assert.doesNotMatch(await p.locator('#place-region').innerText(),/\d/);
     assert.equal(tries>=2,true,'lỗi thì thử lại một lần');await p.close();
+    // Hai mức đều chỉ có tên trơn (OSM còn tên phường cũ "Phước Hòa", thành phố cũ "Vĩnh Long"): không dùng, ghi "Gần <tỉnh lỵ>"
+    p=await open({init:geo,arg:{coords:VL},before:async p=>{await p.route('https://nominatim.openstreetmap.org/**',r=>json(r,{lat:'10.2531',lon:'105.9721',address:{road:'Trần Phú',suburb:'Phước Hòa',city:'Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'}}));}});
+    await idle(p);assert.equal(await p.locator('#place-name').innerText(),'Gần Vĩnh Long','tên trơn có thể là phường cũ đã sáp nhập');await p.close();
   });
   await test('53e Link chia sẻ: vẫn cần vị trí, có vị trí thì mở nơi trong link; link ra nước ngoài thì về nơi đang đứng',async()=>{
     let p=await open({init:geo,arg:{coords:VL},query:'?lat=21.0245&lon=105.84117&place=H%C3%A0%20N%E1%BB%99i'});await idle(p);
     assert.equal(await p.locator('#place-name').innerText(),'Hà Nội');await p.close();
     p=await open({init:geo,arg:{code:1},query:'?lat=21.0245&lon=105.84117&place=H%C3%A0%20N%E1%BB%99i'});await gate(p,/chưa cho phép/);await p.close();
     p=await open({init:geo,arg:{coords:VL},query:'?lat=13.75&lon=100.5&place=Bangkok'});await idle(p);
-    await p.waitForFunction(()=>document.getElementById('place-name').textContent==='Vĩnh Long');await p.close();
+    await p.waitForFunction(()=>document.getElementById('place-name').textContent==='Phường Thanh Đức');await p.close();
   });
   await test('54 Định vị không phản hồi: sau 35 giây báo hết giờ; kết quả trễ bị bỏ qua',async()=>{
     const p=await open({init:geo,arg:{late:true},before:p=>p.clock.install()});

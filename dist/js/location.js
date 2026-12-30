@@ -131,7 +131,7 @@
       const lat = lat0 + km / 111 * Math.cos(angle), lon = lon0 + km / 111 * Math.sin(angle) / Math.cos(lat0 * Math.PI / 180);
       try {
         const place = MayVietnam.fromOSM(await nominatimJSON("reverse", { lat: lat.toFixed(5), lon: lon.toFixed(5), zoom: "10" }, new AbortController().signal), true);
-        if (place && place.name !== here.name && !found.some(p => p.name === place.name)) found.push(place);
+        if (place && MayVietnam.isCommune(place.name) && place.name !== here.name && !found.some(p => p.name === place.name)) found.push(place);
       } catch { /* điểm lỗi hoặc bị giới hạn: bỏ qua, thử điểm tiếp theo */ }
     }
     if (nearby !== mine) return;
