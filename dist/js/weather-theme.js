@@ -22,8 +22,9 @@ globalThis.MayTheme = (() => {
   const DRIZZLE = [51, 53, 55, 56, 57], HEAVY = [65, 67, 82];
   function select(current) {
     if (!current || ![0, 1].includes(current.is_day)) return { weather: "default", phase: "unknown", rain: "", clouds: "", scene: "default" };
-    const code = nightCode(current.weather_code, current.is_day, current.cloud_cover);
-    const state = sky(code, current.is_day, ratio(current.sunshine_duration, current.interval));
+    const s = current.sky ?? current; // xem model-merge.js: dữ liệu gọi tên trời theo giờ đang diễn ra
+    const code = nightCode(current.weather_code, current.is_day, s.cloud_cover);
+    const state = sky(code, current.is_day, ratio(s.sunshine_duration, s.interval));
     const weather = config.stormCodes.includes(code) ? "storm"
       : config.rainCodes.includes(code) ? "rain"
       : state ? state

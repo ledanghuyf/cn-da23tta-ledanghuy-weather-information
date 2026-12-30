@@ -415,8 +415,9 @@ function renderOutfit(data) {
 // 6. Tách phần hiển thị khỏi phần gọi API để dễ đọc và sửa.
 function renderWeather(location, data) {
   const current = data.current;
-  const sun = MayTheme.ratio(current.sunshine_duration, current.interval); // 15 phút gần nhất
-  const code = MayTheme.nightCode(current.weather_code, current.is_day, current.cloud_cover);
+  const sky = current.sky ?? current; // hai mô hình: theo giờ đang diễn ra như ô "Bây giờ" (model-merge.js); không thì 15 phút gần nhất
+  const sun = MayTheme.ratio(sky.sunshine_duration, sky.interval);
+  const code = MayTheme.nightCode(current.weather_code, current.is_day, sky.cloud_cover);
   const weather = describeWeather(code, current.is_day, sun);
   $("place-name").textContent = location.name;
   $("place-region").textContent = regionLabel(location);

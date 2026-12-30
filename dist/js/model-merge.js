@@ -16,7 +16,7 @@ globalThis.MayModels = (() => {
 
   function merge(data, models = MODELS) {
     const [main, spare] = models;
-    const merged = Object.keys(data?.hourly || {}).some(k => k.endsWith("_" + main)); // phản hồi đúng là hai mô hình
+    const keys = Object.keys(data?.hourly || {}), merged = [main, spare].every(m => keys.some(k => k.endsWith("_" + m))); // phản hồi đúng là hai mô hình
     for (const group of ["hourly", "daily"]) {
       const values = data?.[group], units = data?.[group + "_units"];
       if (!values) continue;
@@ -68,6 +68,13 @@ globalThis.MayModels = (() => {
         // Luôn theo giờ đang diễn ra (không chỉ khi best_match thay mã): thẻ chính và ô "Bây giờ" không lệch nhau kiểu một bên mưa, một bên mây.
         if (merged && Number.isInteger(h.weather_code?.[i])) current.weather_code = h.weather_code[i];
         if (merged && Number.isFinite(h.precipitation?.[i])) current.precipitation = h.precipitation[i];
+        // Dữ liệu chỉ để gọi tên trời (nắng/mây, ban đêm theo mây che phủ) như ô "Bây giờ": giờ nắng trên cả giờ, mây của giờ đó.
+        // Để riêng trong current.sky, không ghi đè current.cloud_cover vì chỉ số "Mây che phủ" vẫn hiện số 15 phút.
+        if (merged) {
+          const sun = h.sunshine_duration?.[i], cloud = h.cloud_cover?.[i];
+          current.sky = Number.isFinite(sun) ? { sunshine_duration: sun, interval: 3600 } : { sunshine_duration: current.sunshine_duration, interval: current.interval };
+          current.sky.cloud_cover = Number.isFinite(cloud) ? cloud : current.cloud_cover;
+        }
         if (averaged && Number.isFinite(h.precipitation_probability[i])) current.precipitation_probability = h.precipitation_probability[i];
         for (const key of ["uv_index", "visibility"]) if (current[key] == null && h[key]?.[i] != null) {
           current[key] = h[key][i]; if (data.current_units && data.hourly_units) data.current_units[key] = data.hourly_units[key];

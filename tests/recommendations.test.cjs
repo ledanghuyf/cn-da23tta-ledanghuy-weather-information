@@ -167,6 +167,20 @@ test('Gợi ý theo cả ngày, sát thực tế: sáng mát trưa nóng, tối 
   assert.equal(line(r, 'items'), 'Mang ô phòng mưa nhỏ lúc 16:00 (20%), khả năng cao nhất lúc 18:00 (90%).'); assert.equal(line(r, 'activity'), 'Xong việc ngoài trời trước 16:00, cất đồ phơi.');
   d = set(set(set(base('2026-10-09T15:15'), 'precipitation_probability', '16:00', 50), 'precipitation', '17:00', 9), 'precipitation_probability', '17:00', 70); r = advice.outfitAdvice(d);
   assert.equal(line(r, 'items'), 'Mang áo mưa phòng mưa nhỏ lúc 16:00 (50%), mưa to lúc 17:00.'); assert.equal(r.detail, 'Mưa to lúc 17:00');
+  // Giờ này 45%, 2 giờ sau mưa to: vật dụng và hoạt động cùng nói áo mưa
+  d = set(set(set(base('2026-10-09T14:15'), 'precipitation_probability', '14:00', 45), 'precipitation', '16:00', 9), 'precipitation_probability', '16:00', 80); r = advice.outfitAdvice(d);
+  assert.equal(line(r, 'items'), 'Mang áo mưa phòng mưa nhỏ trong giờ này (45%), mưa to lúc 16:00.'); assert.equal(line(r, 'activity'), 'Cất đồ phơi, đi đâu nhớ mang áo mưa.');
+  // Cả chuỗi dữ liệu hai mô hình → MayModels.merge → gợi ý: khối 15 phút trời quang, giờ 14:00 mưa nhỏ, 16:00 mưa to
+  d = base('2026-10-09T14:15', { weather_code: 0 });
+  const ix = hh => d.hourly.time.indexOf('2026-10-09T' + hh), wc = d.hourly.weather_code.slice(), mm = d.hourly.precipitation.slice(), pp = d.hourly.precipitation_probability.slice();
+  wc[ix('14:00')] = 61; mm[ix('14:00')] = 0.3; pp[ix('14:00')] = 5; wc[ix('16:00')] = 65; mm[ix('16:00')] = 9; pp[ix('16:00')] = 80;
+  for (const [key, arr] of [['weather_code', wc], ['precipitation', mm], ['precipitation_probability', pp]]) {
+    for (const m of ['icon_seamless', 'best_match']) { d.hourly[`${key}_${m}`] = arr.slice(); d.hourly_units[`${key}_${m}`] = d.hourly_units[key]; }
+    delete d.hourly[key];
+  }
+  context.MayModels.merge(d); r = advice.outfitAdvice(d);
+  assert.equal(d.current.weather_code, 61, 'thẻ chính theo ô "Bây giờ"');
+  assert.equal(line(r, 'items'), 'Áo mưa, đang mưa nhỏ, có thể mưa to lúc 16:00.'); assert.equal(r.detail, 'Mưa to lúc 16:00'); assert.equal(line(r, 'activity'), 'Hạn chế ra đường, dễ ngập và trơn.');
   // 22 giờ: mưa lúc 0 giờ hôm sau vẫn nằm trong 3 giờ tới
   d = base('2026-10-09T22:15', { is_day: 0 }); d.hourly.precipitation_probability[d.hourly.time.indexOf('2026-10-10T00:00')] = 70;
   r = advice.outfitAdvice(d); assert.equal(line(r, 'items'), 'Mang ô, mưa nhỏ lúc 00:00 (70%).'); assert.equal(line(r, 'activity'), 'Xong việc ngoài trời trước 00:00, cất đồ phơi.');
@@ -283,6 +297,17 @@ test('Gộp hai mô hình: mưa theo giờ khi best_match ≥ 0,5 mm, khả năn
   // ICON theo giờ đã mưa (không cần best_match thay) mà khối 15 phút chưa mưa: thẻ chính vẫn theo ô "Bây giờ"
   const now = { current: { time: '2026-12-30T11:20', weather_code: 2, precipitation: 0 }, hourly: { time: T, weather_code_icon_seamless: [2, 2, 61, 3], weather_code_best_match: [2, 2, 61, 3], precipitation_icon_seamless: [0, 0, 0.4, 0], precipitation_best_match: [0, 0, 0, 0] } };
   M.merge(now); assert.equal(now.current.weather_code, 61); assert.equal(now.current.precipitation, 0.4);
+  // Tên trời (nắng/mây) của thẻ chính theo giờ đang diễn ra như ô "Bây giờ"; số "Mây che phủ" 15 phút giữ nguyên
+  const T2 = ['2026-12-30T10:00', '2026-12-30T11:00'], two = (a, b = a) => ({ icon_seamless: a, best_match: b });
+  const skyData = isDay => { const x = { current: { time: '2026-12-30T10:20', weather_code: 3, is_day: isDay, sunshine_duration: 900, interval: 900, cloud_cover: 10 }, hourly: { time: T2 } };
+    for (const [key, v] of Object.entries({ weather_code: two([3, 3]), sunshine_duration: two([300, 0]), cloud_cover: two([80, 80]) })) for (const m in v) x.hourly[`${key}_${m}`] = v[m];
+    return M.merge(x); };
+  for (const isDay of [1, 0]) {
+    const x = skyData(isDay), tile = context.MayTheme.nightCode(3, isDay, x.hourly.cloud_cover[0]);
+    assert.equal(context.MayTheme.select(x.current).weather, context.MayTheme.sky(tile, isDay, 300 / 3600) ?? 'cloudy', isDay ? 'ban ngày theo giờ nắng của cả giờ' : 'ban đêm theo mây của giờ');
+    assert.equal(x.current.cloud_cover, 10);
+  }
+  assert.equal(M.merge({ current: { time: '2026-12-30T10:20', weather_code: 3 }, hourly: { time: T2, weather_code: [2, 2] } }).current.sky, undefined, 'một mô hình giữ cách cũ');
   const one = { current: { time: '2026-12-30T10:15', weather_code: 2, precipitation_probability: 7 }, hourly: { time: T, weather_code: [2, 2, 2, 2], precipitation_probability: [0, 0, 0, 0] } };
   M.merge(one); assert.equal(one.current.precipitation_probability, 7); assert.deepEqual([...one.hourly.weather_code], [2, 2, 2, 2]);
 });
