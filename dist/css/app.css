@@ -515,6 +515,8 @@ input[type="search"], input[type="text"], select { width: 100%; min-height: 44px
 #empty-view .glass-button { margin-top: 8px; }
 .result-button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid rgba(255, 255, 255, .18); border-radius: var(--radius-sm); background: rgba(255, 255, 255, .08); text-align: left; }
 .result-button:hover { background: rgba(255, 255, 255, .16); }
+.search-more { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px dashed rgba(255, 255, 255, .4); border-radius: var(--radius-sm); background: transparent; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.search-more:hover, .search-more:focus-visible { background: rgba(255, 255, 255, .12); }
 .result-button[aria-pressed="true"] { border-color: var(--accent); background: rgba(240, 160, 75, .2); }
 .result-name { font-weight: 600; }
 .result-name, .result-region { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }

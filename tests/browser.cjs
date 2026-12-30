@@ -164,12 +164,35 @@ async function main(){
     await page.locator('#location-input').fill('xã hưng mỹ');await sent;
     await page.waitForFunction(()=>!document.getElementById('search-form').hasAttribute('aria-busy'));
     assert.equal(searched,0,'đang gõ: không gọi Nominatim (chính sách cấm tìm khi gõ)');
-    assert.match(await page.locator('#search-status').innerText(),/Nhấn Enter để tìm thêm/);
+    assert.match(await page.locator('#search-status').innerText(),/Bấm “Tìm thêm” hoặc Enter/);
     await page.locator('#location-input').press('Enter');
     await page.waitForFunction(()=>document.querySelectorAll('#search-results .result-button').length===2,null,{timeout:10000});
     assert.equal(searched,1);assert.equal(q,'xã hưng mỹ');
-    assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Hưng Mỹ','Xã Hưng Mỹ'],'bỏ bản Cà Mau trùng, bỏ tên đường');
-    assert.deepEqual(await page.locator('.result-region').allInnerTexts(),['Cà Mau','Tỉnh Vĩnh Long']);
+    // gõ "xã …": xã của OSM lên đầu; bản Cà Mau của GeoNames trùng thì thay bằng tên đầy đủ; bỏ tên đường
+    assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Xã Hưng Mỹ','Xã Hưng Mỹ']);
+    assert.deepEqual(await page.locator('.result-region').allInnerTexts(),['Tỉnh Cà Mau','Tỉnh Vĩnh Long']);
+    assert.equal(await page.locator('.search-more').count(),0,'đã tra thêm thì không còn nút Tìm thêm');
+    nominatim=defaultNominatim;geocoding=r=>json(r,{results:locations});
+  });
+  await test('04g Nút “Tìm thêm” tra Nominatim như Enter; trùng tên thì dùng tên đầy đủ; gõ “ấp …” thì giữ ấp, dòng phụ ghi xã, tỉnh',async()=>{
+    await reset();let searched=0;
+    geocoding=r=>{const n=new URL(r.request().url()).searchParams.get('name');return json(r,{results:n==='lý sơn'?[{name:'Lý Sơn',admin1:'Quang Ngai',country:'Việt Nam',country_code:'VN',latitude:15.38,longitude:109.12}]:[]});};
+    nominatim=r=>{const u=new URL(r.request().url());if(u.pathname!=='/search')return defaultNominatim(r);searched++;const q=u.searchParams.get('q');
+      return json(r,q==='lý sơn'?[{lat:'15.384',lon:'109.118',name:'Đặc khu Lý Sơn',address:{county:'Đặc khu Lý Sơn',state:'Tỉnh Quảng Ngãi',country_code:'vn'}}]
+        :[{lat:'10.2',lon:'106.0',name:'Ấp Long Bình',address:{village:'Ấp Long Bình',town:'Xã Long Hữu',state:'Tỉnh Vĩnh Long',country_code:'vn'}}]);};
+    await page.locator('#location-input').fill('lý sơn');
+    await page.waitForFunction(()=>document.querySelector('.search-more'),null,{timeout:8000});assert.equal(searched,0,'chưa bấm thì không tra Nominatim');
+    await page.locator('.search-more').click();
+    await page.waitForFunction(()=>/Tìm thấy 1 địa điểm\. Chọn nơi bạn muốn xem\.$/.test(document.getElementById('search-status').innerText)&&document.querySelector('.result-name')?.innerText==='Đặc khu Lý Sơn',null,{timeout:10000});
+    assert.equal(searched,1);assert.deepEqual(await page.locator('.result-region').allInnerTexts(),['Tỉnh Quảng Ngãi']);
+    await page.locator('#location-input').fill('ấp long bình');await page.waitForFunction(()=>document.querySelector('.search-more'),null,{timeout:8000});
+    assert.match(await page.locator('#search-status').innerText(),/Chưa thấy địa điểm/);
+    await page.locator('#location-input').press('Enter');
+    await page.waitForFunction(()=>document.querySelectorAll('#search-results .result-button').length===1,null,{timeout:10000});
+    assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Ấp Long Bình']);assert.deepEqual(await page.locator('.result-region').allInnerTexts(),['Xã Long Hữu, Tỉnh Vĩnh Long']);
+    // không gõ "ấp" thì ấp không được giữ (chỉ xã, phường)
+    await page.locator('#location-input').fill('long bình');await page.waitForFunction(()=>document.querySelector('.search-more'),null,{timeout:8000});await page.locator('#location-input').press('Enter');
+    await page.waitForFunction(()=>/Không tìm thấy/.test(document.getElementById('search-status').innerText),null,{timeout:10000});
     nominatim=defaultNominatim;geocoding=r=>json(r,{results:locations});
   });
   await test('04f Kết quả Nominatim về muộn sau khi đã đổi chữ không chen vào danh sách mới; lỗi Nominatim không báo là "không tìm thấy"',async()=>{
