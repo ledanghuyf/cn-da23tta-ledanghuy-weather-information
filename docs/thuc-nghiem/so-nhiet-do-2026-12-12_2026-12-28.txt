@@ -1,0 +1,17 @@
+Giai đoạn 2026-12-12 → 2026-12-28, 9 sân bay (METAR, kho Iowa Environmental Mesonet)
+Nhiệt độ theo giờ (cả 24 giờ) | cách tính | MAE | độ lệch | số giờ
+  ICON (hiện tại) | MAE 0.99 °C | độ lệch -0.41 °C | 3671
+  best_match | MAE 0.93 °C | độ lệch -0.45 °C | 3671
+  Trung bình hai mô hình | MAE 0.86 °C | độ lệch -0.43 °C | 3671
+Riêng ba sân bay phía Nam (Cần Thơ, Tân Sơn Nhất, Phú Quốc)
+  ICON (hiện tại) | MAE 1.02 °C | độ lệch -0.48 °C | 1224
+  best_match | MAE 0.87 °C | độ lệch -0.48 °C | 1224
+  Trung bình hai mô hình | MAE 0.85 °C | độ lệch -0.48 °C | 1224
+Cao nhất trong ngày | số ngày-trạm
+  ICON (hiện tại) | MAE 1.00 °C | độ lệch -0.53 °C | 153
+  best_match | MAE 1.19 °C | độ lệch -0.73 °C | 153
+  Trung bình hai mô hình | MAE 0.98 °C | độ lệch -0.63 °C | 153
+Thấp nhất trong ngày | số ngày-trạm
+  ICON (hiện tại) | MAE 1.08 °C | độ lệch -0.51 °C | 153
+  best_match | MAE 0.82 °C | độ lệch -0.43 °C | 153
+  Trung bình hai mô hình | MAE 0.87 °C | độ lệch -0.47 °C | 153

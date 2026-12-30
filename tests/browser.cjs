@@ -130,7 +130,7 @@ async function main(){
     }
     assert.equal(calls,0);assert.doesNotMatch(await page.content(),/2 đến 120/);geocoding=r=>json(r,{results:locations});
   });
-  await test('04 Không tìm thấy địa điểm; tìm qua Open-Meteo, không gọi Photon; Ð (chữ Iceland) đổi thành Đ, bỏ bản trùng',async()=>{await reset();geocoding=r=>json(r,{});await search('khongtontai');assert.match(await page.locator('#search-status').innerText(),/Không tìm thấy/);geocoding=r=>json(r,{results:[{...locations[0],name:'Ðà Lạt'},{...locations[0],name:'Đà Lạt'}]});await search('da lat');assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Đà Lạt']);assert.equal(photonCalls,0,'không gọi Photon');});
+  await test('04 Không tìm thấy địa điểm; tìm qua Open-Meteo, không gọi Photon; Ð (chữ Iceland) đổi thành Đ, bỏ bản trùng',async()=>{await reset();geocoding=r=>json(r,{});await search('khongtontai');await page.waitForFunction(re=>new RegExp(re).test(document.getElementById('search-status').innerText),'Không tìm thấy',{timeout:10000});geocoding=r=>json(r,{results:[{...locations[0],name:'Ðà Lạt'},{...locations[0],name:'Đà Lạt'}]});await search('da lat');assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Đà Lạt']);assert.equal(photonCalls,0,'không gọi Photon');});
   await test('04c Gõ tên tỉnh dịch vụ không có (Gia Lai, nghe an) vẫn ra tỉnh lỵ',async()=>{
     geocoding=r=>json(r,{});
     for(const [query,town,province] of [['Gia Lai','Pleiku','Gia Lai'],['nghe an','Vinh','Nghệ An']]){
@@ -153,13 +153,30 @@ async function main(){
     assert.equal(await page.locator('#place-name').innerText(),'Đông Hải');assert.equal(await page.locator('#place-region').innerText(),'Vĩnh Long');assert.equal(lat,'9.565');
     assert.equal(photonCalls,0,'không gọi Photon');forecast=r=>json(r,fixture);geocoding=r=>json(r,{results:locations});
   });
+  await test('04e GeoNames thiếu xã: gõ thì chỉ hỏi Open-Meteo; bấm Enter thì tra thêm Nominatim, ra Xã Hưng Mỹ ở Vĩnh Long, không trùng',async()=>{
+    await reset();let searched=0,q=null;
+    geocoding=r=>json(r,{results:[{name:'Hưng Mỹ',admin1:'Ca Mau',country:'Việt Nam',country_code:'VN',latitude:8.9,longitude:104.983}]});
+    const hm=(state,lat,lon)=>({lat:String(lat),lon:String(lon),name:'Xã Hưng Mỹ',addresstype:'county',address:{county:'Xã Hưng Mỹ',state,country_code:'vn'}});
+    nominatim=r=>{const u=new URL(r.request().url());if(u.pathname==='/search'){searched++;q=u.searchParams.get('q');return json(r,[hm('Tỉnh Cà Mau',9.002,104.999),hm('Tỉnh Vĩnh Long',9.913,106.388),{lat:'9.9',lon:'106.3',name:'Đường Hưng Mỹ',address:{road:'Đường Hưng Mỹ',state:'Tỉnh Vĩnh Long',country_code:'vn'}}]);}return defaultNominatim(r);};
+    const sent=page.waitForRequest(/geocoding-api.open-meteo.com/,{timeout:5000});
+    await page.locator('#location-input').fill('xã hưng mỹ');await sent;
+    await page.waitForFunction(()=>!document.getElementById('search-form').hasAttribute('aria-busy'));
+    assert.equal(searched,0,'đang gõ: không gọi Nominatim (chính sách cấm tìm khi gõ)');
+    assert.match(await page.locator('#search-status').innerText(),/Nhấn Enter để tìm thêm/);
+    await page.locator('#location-input').press('Enter');
+    await page.waitForFunction(()=>document.querySelectorAll('#search-results .result-button').length===2,null,{timeout:10000});
+    assert.equal(searched,1);assert.equal(q,'xã hưng mỹ');
+    assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Hưng Mỹ','Xã Hưng Mỹ'],'bỏ bản Cà Mau trùng, bỏ tên đường');
+    assert.deepEqual(await page.locator('.result-region').allInnerTexts(),['Cà Mau','Tỉnh Vĩnh Long']);
+    nominatim=defaultNominatim;geocoding=r=>json(r,{results:locations});
+  });
   await test('04b Chỉ hiện địa điểm ở Việt Nam và yêu cầu dịch vụ lọc countryCode=VN',async()=>{
     const tokyo={name:'Tokyo',admin1:'Tokyo',country:'Nhật Bản',country_code:'JP',latitude:35.6895,longitude:139.6917};let asked;
     geocoding=r=>{asked=new URL(r.request().url());return json(r,{results:[locations[0],tokyo]});};
     await search('Ha');assert.equal(asked.searchParams.get('countryCode'),'VN');
     assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Hà Nội']);
     geocoding=r=>json(r,{results:[tokyo]});await search('Tokyo');
-    assert.equal(await page.locator('.result-button').count(),0);assert.match(await page.locator('#search-status').innerText(),/Không tìm thấy địa điểm ở Việt Nam/);
+    assert.equal(await page.locator('.result-button').count(),0);await page.waitForFunction(()=>/Không tìm thấy địa điểm ở Việt Nam/.test(document.getElementById('search-status').innerText),null,{timeout:10000}); // câu cuối có sau khi tra thêm Nominatim
     geocoding=r=>json(r,{results:locations});
   });
   await test('05 Kết quả tìm kiếm sai cấu trúc và thiếu tọa độ',async()=>{

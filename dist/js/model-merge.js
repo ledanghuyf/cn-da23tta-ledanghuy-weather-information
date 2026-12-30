@@ -10,6 +10,8 @@
 // Khối "current" chỉ có mô hình đầu: mã, lượng mưa, khả năng mưa lấy theo giờ đang diễn ra của bảng theo giờ đã gộp
 // (đúng ô "Bây giờ" của dải dự báo), UV và tầm nhìn còn trống cũng lấy từ đó.
 // Bảng theo giờ đã gộp được dời một mốc cho các biến tính trên giờ trước mốc (SHIFT, xem chỗ dời bên dưới).
+// 4. Nhiệt độ: trung bình của hai mô hình (theo giờ, cảm nhận, cao nhất, thấp nhất, trung bình ngày, và hiện tại với best_match
+//    nội suy theo giờ). Đối chiếu METAR 9 sân bay ở hai giai đoạn (scripts/so-nhiet-do.cjs): sai số thấp hơn chỉ dùng ICON ở cả hai.
 globalThis.MayModels = (() => {
   const MODELS = ["icon_seamless", "best_match"];
   const RAIN_MM_HOUR = 0.5, RAIN_MM_DAY = 2, STORM = 95;
@@ -30,6 +32,10 @@ globalThis.MayModels = (() => {
       }
     }
     const h = data?.hourly, d = data?.daily, col = (g, k, m) => g?.[`${k}_${m}`];
+    const mean2 = (a, b) => Number.isFinite(a) && Number.isFinite(b) ? Math.round((a + b) * 5) / 10 : Number.isFinite(a) ? a : Number.isFinite(b) ? b : null;
+    // 4. Nhiệt độ: trung bình hai mô hình (giá trị tức thời hoặc của cả ngày, không dời mốc)
+    if (merged) for (const [g, keys] of [[h, ["temperature_2m", "apparent_temperature"]], [d, ["temperature_2m_max", "temperature_2m_min", "temperature_2m_mean"]]])
+      for (const k of keys) { const a = col(g, k, main), b = col(g, k, spare); if (Array.isArray(a) && Array.isArray(b)) g[k] = a.map((v, i) => mean2(v, b[i])); }
     // 1 + 2. Theo giờ
     let averaged = false;
     if (h && Array.isArray(h.time)) {
@@ -82,6 +88,12 @@ globalThis.MayModels = (() => {
           current.sky.cloud_cover = Number.isFinite(cloud) ? cloud : current.cloud_cover;
         }
         if (averaged && Number.isFinite(h.precipitation_probability[i])) current.precipitation_probability = h.precipitation_probability[i];
+        // Nhiệt độ hiện tại: khối current chỉ có ICON (15 phút); best_match lấy nội suy tuyến tính giữa hai mốc giờ kề nhau
+        if (merged) for (const k of ["temperature_2m", "apparent_temperature"]) {
+          const b = col(h, k, spare), w = (Date.parse(current.time + "Z") - Date.parse(h.time[i] + "Z")) / 3600e3;
+          const bNow = Number.isFinite(b?.[i]) && Number.isFinite(b?.[i + 1]) ? b[i] + (b[i + 1] - b[i]) * w : b?.[i];
+          if (Number.isFinite(current[k]) && Number.isFinite(bNow)) current[k] = mean2(current[k], bNow);
+        }
         for (const key of ["uv_index", "visibility"]) if (current[key] == null && h[key]?.[i] != null) {
           current[key] = h[key][i]; if (data.current_units && data.hourly_units) data.current_units[key] = data.hourly_units[key];
         }

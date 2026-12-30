@@ -312,6 +312,15 @@ test('Gộp hai mô hình: mưa theo giờ khi best_match ≥ 0,5 mm, khả năn
   assert.equal(M.merge({ current: { time: '2026-12-30T10:20', weather_code: 3 }, hourly: { time: T2, weather_code: [2, 2] } }).current.sky, undefined, 'một mô hình giữ cách cũ');
   const one = { current: { time: '2026-12-30T10:15', weather_code: 2, precipitation_probability: 7 }, hourly: { time: T, weather_code: [2, 2, 2, 2], precipitation_probability: [0, 0, 0, 0] } };
   M.merge(one); assert.equal(one.current.precipitation_probability, 7); assert.deepEqual([...one.hourly.weather_code], [2, 2, 2, 2]);
+  // Nhiệt độ: trung bình hai mô hình; hiện tại = trung bình ICON (15 phút) và best_match nội suy giữa hai mốc giờ
+  const tt = { current: { time: '2026-12-30T19:30', temperature_2m: 27.2, apparent_temperature: 31 },
+    hourly: { time: ['2026-12-30T19:00', '2026-12-30T20:00'], temperature_2m_icon_seamless: [27.4, 27], temperature_2m_best_match: [26.8, 26.4],
+      apparent_temperature_icon_seamless: [31, 30.6], apparent_temperature_best_match: [null, 29] },
+    daily: { time: ['2026-12-30'], temperature_2m_max_icon_seamless: [31.5], temperature_2m_max_best_match: [30.7], temperature_2m_min_icon_seamless: [26], temperature_2m_min_best_match: [25] } };
+  M.merge(tt);
+  assert.deepEqual([...tt.hourly.temperature_2m], [27.1, 26.7]); assert.deepEqual([...tt.hourly.apparent_temperature], [31, 29.8], 'thiếu một mô hình thì lấy mô hình còn lại');
+  assert.equal(tt.current.temperature_2m, 26.9, '(27,2 + 26,6) / 2'); assert.equal(tt.daily.temperature_2m_max[0], 31.1); assert.equal(tt.daily.temperature_2m_min[0], 25.5);
+  assert.equal(M.merge({ current: { time: '2026-12-30T19:30', temperature_2m: 27.2 }, hourly: { time: ['2026-12-30T19:00'], temperature_2m: [27] } }).current.temperature_2m, 27.2, 'một mô hình giữ nguyên');
 });
 test('Nhắc mang ô khi có giờ được gọi là mưa dù khả năng mưa dưới ngưỡng, không ghi phần trăm rỗng', () => {
   const d = fixture(); d.current.time = '2026-10-09T14:15'; d.current.weather_code = 2; d.current.precipitation_probability = 10;

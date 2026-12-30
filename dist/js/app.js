@@ -176,7 +176,7 @@ async function fetchJSON(url, signal, { array = false, timeout = 15000 } = {}) {
 }
 
 // 4. Tìm địa điểm bằng tên. Dùng textContent để hiển thị an toàn dữ liệu API.
-async function searchLocations(rawQuery) {
+async function searchLocations(rawQuery, { submit = false } = {}) {
   state.searchController?.abort();
   const controller = new AbortController();
   state.searchController = controller;
@@ -201,8 +201,18 @@ async function searchLocations(rawQuery) {
     if (province && !state.results.some(r => r.name === province.name && Math.abs(r.latitude - province.latitude) < .05 && Math.abs(r.longitude - province.longitude) < .05)) state.results.unshift(province);
     renderSearchResults();
     setStatus("search-status", state.results.length
-      ? `Tìm thấy ${state.results.length} địa điểm. Chọn nơi bạn muốn xem.`
-      : "Không tìm thấy địa điểm ở Việt Nam. Thử tên tỉnh, thành khác hoặc gõ không dấu.");
+      ? `Tìm thấy ${state.results.length} địa điểm. Chọn nơi bạn muốn xem.${submit ? "" : " Không thấy nơi cần tìm? Nhấn Enter để tìm thêm."}`
+      : submit ? "Đang tìm thêm trong dữ liệu OpenStreetMap…" : "Chưa thấy địa điểm. Nhấn Enter để tìm thêm.");
+    // Bấm Enter/Tìm: tra thêm Nominatim một lần cho xã, phường GeoNames không có (vd Xã Hưng Mỹ, Vĩnh Long). Kết quả Open-Meteo hiện
+    // ngay; kết quả Nominatim đến sau (hàng đợi 1 giây/lần có thể đang tra "Gần bạn") thì nối thêm, bỏ bản trùng tên cách < ~15 km.
+    if (submit) void searchNominatim(query, controller.signal).catch(() => []).then(extra => {
+      if (controller.signal.aborted || state.searchController !== controller) return;
+      const core = name => MayVietnam.splitQuery(name).core.toLowerCase();
+      const add = extra.filter(place => !state.results.some(r => core(r.name) === core(place.name) && Math.abs(r.latitude - place.latitude) < .15 && Math.abs(r.longitude - place.longitude) < .15));
+      if (add.length) { state.results.push(...add); renderSearchResults(); }
+      setStatus("search-status", state.results.length ? `Tìm thấy ${state.results.length} địa điểm. Chọn nơi bạn muốn xem.`
+        : "Không tìm thấy địa điểm ở Việt Nam. Thử tên tỉnh, thành khác hoặc gõ không dấu.");
+    });
     return state.results;
   } catch (error) {
     if (!controller.signal.aborted) setStatus("search-status", `Chưa tìm được địa điểm. ${error.message}`, "error");
@@ -217,6 +227,12 @@ async function searchLocations(rawQuery) {
 // Nominatim công cộng thì cấm tìm khi đang gõ.
 function findPlaces(query, signal) {
   return searchOpenMeteo(MayVietnam.splitQuery(query).core, signal, 15000);
+}
+
+// Tìm thêm bằng Nominatim khi người dùng bấm Enter/Tìm (chính sách Nominatim cấm tìm khi đang gõ): chỉ giữ xã, phường, đặc khu.
+async function searchNominatim(query, signal) {
+  const items = await nominatimJSON("search", { q: MayVietnam.expand(query), countrycodes: "vn", limit: "8" }, signal);
+  return items.map(item => MayVietnam.fromOSM(item)).filter(place => place && MayVietnam.isCommune(place.name));
 }
 
 // Hàng đợi Nominatim: các lần gọi (tìm kiếm, tên vị trí, gợi ý lân cận) chạy lần lượt, cách nhau ít nhất 1 giây
@@ -579,7 +595,7 @@ let typing = 0;
 $("search-form").addEventListener("submit", (event) => {
   event.preventDefault();
   clearTimeout(typing);
-  void searchLocations($("location-input").value);
+  void searchLocations($("location-input").value, { submit: true });
 });
 $("location-input").addEventListener("input", () => {
   clearTimeout(typing);

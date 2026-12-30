@@ -487,6 +487,9 @@ input[type="search"], input[type="text"], select { width: 100%; min-height: 44px
    nút Tìm xanh trời đậm — chữ trắng đạt tương phản ~4,9:1. */
 .sidebar .search-input { border-color: rgba(255, 255, 255, .3); background: rgba(6, 18, 36, .32); color: #fff; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: background-color .2s, border-color .2s; }
 .sidebar .search-input::placeholder { color: rgba(255, 255, 255, .75); }
+/* Nút × xóa ô tìm kiếm: trắng như chữ trên nền kính tối (nút mặc định của Chrome màu xanh xám, khó thấy) */
+.sidebar .search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-left: 6px; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
 .sidebar .search-input:hover:not(:disabled) { background: rgba(6, 18, 36, .42); }
 .sidebar .search-input:focus { border-color: rgba(255, 255, 255, .7); background: rgba(6, 18, 36, .5); }
 .sidebar .search-input:disabled { opacity: .75; cursor: not-allowed; }
