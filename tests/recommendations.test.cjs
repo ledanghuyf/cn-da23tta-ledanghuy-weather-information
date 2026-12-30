@@ -173,7 +173,8 @@ test('Gợi ý theo cả ngày, sát thực tế: sáng mát trưa nóng, tối 
   // Cả chuỗi dữ liệu hai mô hình → MayModels.merge → gợi ý: khối 15 phút trời quang, giờ 14:00 mưa nhỏ, 16:00 mưa to
   d = base('2026-10-09T14:15', { weather_code: 0 });
   const ix = hh => d.hourly.time.indexOf('2026-10-09T' + hh), wc = d.hourly.weather_code.slice(), mm = d.hourly.precipitation.slice(), pp = d.hourly.precipitation_probability.slice();
-  wc[ix('14:00')] = 61; mm[ix('14:00')] = 0.3; pp[ix('14:00')] = 5; wc[ix('16:00')] = 65; mm[ix('16:00')] = 9; pp[ix('16:00')] = 80;
+  // API ghi mưa cho giờ trước mốc: mốc 15:00 = 14:00–15:00 (giờ đang diễn ra), mốc 17:00 = 16:00–17:00
+  wc[ix('15:00')] = 61; mm[ix('15:00')] = 0.3; pp[ix('15:00')] = 5; wc[ix('17:00')] = 65; mm[ix('17:00')] = 9; pp[ix('17:00')] = 80;
   for (const [key, arr] of [['weather_code', wc], ['precipitation', mm], ['precipitation_probability', pp]]) {
     for (const m of ['icon_seamless', 'best_match']) { d.hourly[`${key}_${m}`] = arr.slice(); d.hourly_units[`${key}_${m}`] = d.hourly_units[key]; }
     delete d.hourly[key];
@@ -275,7 +276,7 @@ test('Tra ngược ở cấp xã/phường (mức 10): lấy tên xã, phường
 
 test('Gộp hai mô hình: mưa theo giờ khi best_match ≥ 0,5 mm, khả năng mưa trung bình, ngày mưa khi một mô hình ≥ 2 mm', () => {
   const M = context.MayModels, T = ['2026-12-30T09:00', '2026-12-30T10:00', '2026-12-30T11:00', '2026-12-30T12:00'];
-  const d = { current: { time: '2026-12-30T10:15', weather_code: 2, precipitation: 0, precipitation_probability: 0 }, current_units: {},
+  const d = { current: { time: '2026-12-30T09:15', weather_code: 2, precipitation: 0, precipitation_probability: 0 }, current_units: {},
     hourly: { time: T, weather_code_icon_seamless: [2, 2, 61, 3], weather_code_best_match: [51, 53, 51, 3], precipitation_icon_seamless: [0, 0, 0.4, 0],
       precipitation_best_match: [0.1, 0.5, 0.2, 0], precipitation_probability_icon_seamless: [0, 3, 50, null], precipitation_probability_best_match: [31, 47, 60, 20] },
     hourly_units: { weather_code_icon_seamless: 'wmo code', weather_code_best_match: 'wmo code', precipitation_icon_seamless: 'mm', precipitation_best_match: 'mm',
@@ -285,22 +286,23 @@ test('Gộp hai mô hình: mưa theo giờ khi best_match ≥ 0,5 mm, khả năn
       precipitation_probability_max_best_match: [76, 10, 60, 20], sunshine_duration_icon_seamless: [40000, 40000, 40000, 40000] },
     daily_units: {} };
   M.merge(d);
-  assert.deepEqual([...d.hourly.weather_code], [2, 53, 61, 3], '0,1 mm của best_match chưa đủ; 0,5 mm thì gọi là mưa; ICON đã mưa thì giữ ICON');
-  assert.deepEqual([...d.hourly.precipitation], [0, 0.5, 0.4, 0]);
-  assert.deepEqual([...d.hourly.precipitation_probability], [16, 25, 55, 20], 'trung bình hai mô hình, thiếu một bên thì lấy bên còn lại');
-  assert.equal(d.current.weather_code, 53, 'khối hiện tại theo ô "Bây giờ" (giờ 10:00)'); assert.equal(d.current.precipitation, 0.5); assert.equal(d.current.precipitation_probability, 25);
+  // Kết quả theo từng mốc của API là [2, 53, 61, 3]; sau khi dời một mốc, mốc 09:00 mang giờ 09:00–10:00 (mốc 10:00 của API)
+  assert.deepEqual([...d.hourly.weather_code], [53, 61, 3, null], '0,1 mm của best_match chưa đủ; 0,5 mm thì gọi là mưa; ICON đã mưa thì giữ ICON');
+  assert.deepEqual([...d.hourly.precipitation], [0.5, 0.4, 0, null]);
+  assert.deepEqual([...d.hourly.precipitation_probability], [25, 55, 20, null], 'trung bình hai mô hình, thiếu một bên thì lấy bên còn lại');
+  assert.equal(d.current.weather_code, 53, 'khối hiện tại theo ô "Bây giờ" (giờ 09:00–10:00)'); assert.equal(d.current.precipitation, 0.5); assert.equal(d.current.precipitation_probability, 25);
   assert.deepEqual([...d.daily.weather_code], [61, 3, 3, 95], 'best_match ≥ 2 mm → mưa; ICON mưa < 2 mm và best_match < 2 mm → không mưa; dông luôn giữ');
   assert.equal(d.daily.precipitation_sum[0], 3);
   assert.equal(context.MayTheme.sky(3, 1, context.MayTheme.ratio(d.daily.sunshine_duration[2], 43200)), 'cloudy', 'ngày mưa ít bị hạ thì gọi "Nhiều mây", không gọi theo giờ nắng');
   assert.equal(d.daily.sunshine_duration[0], 40000, 'ngày khác giữ giờ nắng');
   // Một mô hình (dữ liệu mẫu cũ): không đổi gì
   // ICON theo giờ đã mưa (không cần best_match thay) mà khối 15 phút chưa mưa: thẻ chính vẫn theo ô "Bây giờ"
-  const now = { current: { time: '2026-12-30T11:20', weather_code: 2, precipitation: 0 }, hourly: { time: T, weather_code_icon_seamless: [2, 2, 61, 3], weather_code_best_match: [2, 2, 61, 3], precipitation_icon_seamless: [0, 0, 0.4, 0], precipitation_best_match: [0, 0, 0, 0] } };
+  const now = { current: { time: '2026-12-30T10:20', weather_code: 2, precipitation: 0 }, hourly: { time: T, weather_code_icon_seamless: [2, 2, 61, 3], weather_code_best_match: [2, 2, 61, 3], precipitation_icon_seamless: [0, 0, 0.4, 0], precipitation_best_match: [0, 0, 0, 0] } };
   M.merge(now); assert.equal(now.current.weather_code, 61); assert.equal(now.current.precipitation, 0.4);
   // Tên trời (nắng/mây) của thẻ chính theo giờ đang diễn ra như ô "Bây giờ"; số "Mây che phủ" 15 phút giữ nguyên
   const T2 = ['2026-12-30T10:00', '2026-12-30T11:00'], two = (a, b = a) => ({ icon_seamless: a, best_match: b });
   const skyData = isDay => { const x = { current: { time: '2026-12-30T10:20', weather_code: 3, is_day: isDay, sunshine_duration: 900, interval: 900, cloud_cover: 10 }, hourly: { time: T2 } };
-    for (const [key, v] of Object.entries({ weather_code: two([3, 3]), sunshine_duration: two([300, 0]), cloud_cover: two([80, 80]) })) for (const m in v) x.hourly[`${key}_${m}`] = v[m];
+    for (const [key, v] of Object.entries({ weather_code: two([3, 3]), sunshine_duration: two([0, 300]), cloud_cover: two([80, 80]) })) for (const m in v) x.hourly[`${key}_${m}`] = v[m];
     return M.merge(x); };
   for (const isDay of [1, 0]) {
     const x = skyData(isDay), tile = context.MayTheme.nightCode(3, isDay, x.hourly.cloud_cover[0]);

@@ -9,9 +9,11 @@
 //    mưa bất chợt. Riêng dông (mã ≥ 95) luôn giữ để không bỏ sót nguy hiểm.
 // Khối "current" chỉ có mô hình đầu: mã, lượng mưa, khả năng mưa lấy theo giờ đang diễn ra của bảng theo giờ đã gộp
 // (đúng ô "Bây giờ" của dải dự báo), UV và tầm nhìn còn trống cũng lấy từ đó.
+// Bảng theo giờ đã gộp được dời một mốc cho các biến tính trên giờ trước mốc (SHIFT, xem chỗ dời bên dưới).
 globalThis.MayModels = (() => {
   const MODELS = ["icon_seamless", "best_match"];
   const RAIN_MM_HOUR = 0.5, RAIN_MM_DAY = 2, STORM = 95;
+  const SHIFT = ["weather_code", "precipitation", "precipitation_probability", "sunshine_duration"]; // biến tính cho giờ trước mốc
   const isRain = c => Number.isInteger(c) && c >= 51;
 
   function merge(data, models = MODELS) {
@@ -40,6 +42,10 @@ globalThis.MayModels = (() => {
       const [pa, pb] = [col(h, "precipitation_probability", main), col(h, "precipitation_probability", spare)];
       if (Array.isArray(pa) && Array.isArray(pb)) averaged = true, h.precipitation_probability = pa.map((v, i) =>
         Number.isFinite(v) && Number.isFinite(pb[i]) ? Math.round((v + pb[i]) / 2) : Number.isFinite(v) ? v : Number.isFinite(pb[i]) ? pb[i] : null);
+      // Open-Meteo ghi lượng mưa, khả năng mưa, giờ nắng và phần mưa của mã thời tiết ở mốc giờ cho giờ TRƯỚC mốc
+      // (mốc 17:00 = 16:00–17:00). Dời sớm một mốc để mốc HH:00 là giờ HH:00–HH+1:00: ô "Bây giờ", khối hiện tại và lời nhắc
+      // nói đúng giờ đang diễn ra, "mưa lúc 17:00" là mưa từ 17:00. Mốc cuối không có giờ sau nên để trống.
+      if (merged) for (const key of SHIFT) if (Array.isArray(h[key])) h[key] = [...h[key].slice(1), null];
     }
     // 3. Theo ngày
     if (d && Array.isArray(d.time)) {
