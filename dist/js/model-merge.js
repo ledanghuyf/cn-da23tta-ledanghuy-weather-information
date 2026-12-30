@@ -16,6 +16,7 @@ globalThis.MayModels = (() => {
 
   function merge(data, models = MODELS) {
     const [main, spare] = models;
+    const merged = Object.keys(data?.hourly || {}).some(k => k.endsWith("_" + main)); // phản hồi đúng là hai mô hình
     for (const group of ["hourly", "daily"]) {
       const values = data?.[group], units = data?.[group + "_units"];
       if (!values) continue;
@@ -28,12 +29,12 @@ globalThis.MayModels = (() => {
     }
     const h = data?.hourly, d = data?.daily, col = (g, k, m) => g?.[`${k}_${m}`];
     // 1 + 2. Theo giờ
-    const overridden = new Set(); let averaged = false;
+    let averaged = false;
     if (h && Array.isArray(h.time)) {
       const [ca, cb, mb] = [col(h, "weather_code", main), col(h, "weather_code", spare), col(h, "precipitation", spare)];
       if (Array.isArray(ca) && Array.isArray(cb) && Array.isArray(mb)) h.time.forEach((_, i) => {
         if (!isRain(ca[i]) && isRain(cb[i]) && mb[i] >= RAIN_MM_HOUR) {
-          h.weather_code[i] = cb[i]; if (Array.isArray(h.precipitation)) h.precipitation[i] = mb[i]; overridden.add(i);
+          h.weather_code[i] = cb[i]; if (Array.isArray(h.precipitation)) h.precipitation[i] = mb[i];
         }
       });
       const [pa, pb] = [col(h, "precipitation_probability", main), col(h, "precipitation_probability", spare)];
@@ -64,7 +65,9 @@ globalThis.MayModels = (() => {
     if (current && Array.isArray(h?.time)) {
       const i = h.time.findLastIndex(t => t <= current.time);
       if (i >= 0) {
-        if (overridden.has(i)) { current.weather_code = h.weather_code[i]; current.precipitation = h.precipitation?.[i] ?? current.precipitation; }
+        // Luôn theo giờ đang diễn ra (không chỉ khi best_match thay mã): thẻ chính và ô "Bây giờ" không lệch nhau kiểu một bên mưa, một bên mây.
+        if (merged && Number.isInteger(h.weather_code?.[i])) current.weather_code = h.weather_code[i];
+        if (merged && Number.isFinite(h.precipitation?.[i])) current.precipitation = h.precipitation[i];
         if (averaged && Number.isFinite(h.precipitation_probability[i])) current.precipitation_probability = h.precipitation_probability[i];
         for (const key of ["uv_index", "visibility"]) if (current[key] == null && h[key]?.[i] != null) {
           current[key] = h[key][i]; if (data.current_units && data.hourly_units) data.current_units[key] = data.hourly_units[key];

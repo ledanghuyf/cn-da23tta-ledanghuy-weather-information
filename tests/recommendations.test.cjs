@@ -272,6 +272,9 @@ test('Gộp hai mô hình: mưa theo giờ khi best_match ≥ 0,5 mm, khả năn
   assert.equal(context.MayTheme.sky(3, 1, context.MayTheme.ratio(d.daily.sunshine_duration[2], 43200)), 'cloudy', 'ngày mưa ít bị hạ thì gọi "Nhiều mây", không gọi theo giờ nắng');
   assert.equal(d.daily.sunshine_duration[0], 40000, 'ngày khác giữ giờ nắng');
   // Một mô hình (dữ liệu mẫu cũ): không đổi gì
+  // ICON theo giờ đã mưa (không cần best_match thay) mà khối 15 phút chưa mưa: thẻ chính vẫn theo ô "Bây giờ"
+  const now = { current: { time: '2026-12-30T11:20', weather_code: 2, precipitation: 0 }, hourly: { time: T, weather_code_icon_seamless: [2, 2, 61, 3], weather_code_best_match: [2, 2, 61, 3], precipitation_icon_seamless: [0, 0, 0.4, 0], precipitation_best_match: [0, 0, 0, 0] } };
+  M.merge(now); assert.equal(now.current.weather_code, 61); assert.equal(now.current.precipitation, 0.4);
   const one = { current: { time: '2026-12-30T10:15', weather_code: 2, precipitation_probability: 7 }, hourly: { time: T, weather_code: [2, 2, 2, 2], precipitation_probability: [0, 0, 0, 0] } };
   M.merge(one); assert.equal(one.current.precipitation_probability, 7); assert.deepEqual([...one.hourly.weather_code], [2, 2, 2, 2]);
 });
