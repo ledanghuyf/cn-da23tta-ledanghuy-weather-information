@@ -36,7 +36,7 @@ let forecast, geocoding, nominatim, photonCalls = 0;
 // Nominatim mặc định: tìm kiếm bị chặn (như một số mạng ở Việt Nam) → dùng Open-Meteo; tra ngược vị trí trả về Vĩnh Long.
 const HERE = {latitude:10.2537,longitude:105.9722};
 const hereOSM = {lat:'10.2537',lon:'105.9722',name:'',address:{suburb:'Phường Thanh Đức',city:'Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'}};
-const defaultNominatim = r => new URL(r.request().url()).pathname==='/reverse' ? json(r,hereOSM) : r.abort();
+const defaultNominatim = r => { const p=new URL(r.request().url()).pathname; return p==='/reverse' ? json(r,hereOSM) : p==='/search' ? json(r,[]) : r.abort(); }; // /search: không có kết quả
 nominatim = defaultNominatim;
 // Ứng dụng không còn gọi Photon (máy chủ công cộng chỉ dành cho lượt tìm rất thỉnh thoảng): mọi yêu cầu tới Photon bị đếm và chặn.
 const errors = [];
@@ -99,19 +99,21 @@ async function main(){
     assert.equal(await page.locator('#location-input').isEnabled(),true);
     forecast=r=>json(r,fixture);await openDrawer();
   });
-  await test('G2 Gợi ý gần bạn: tải sẵn sau khi có thời tiết (không tự bật bảng), bấm vào ô là có đủ danh sách cùng lúc; nhớ trên máy cho lần sau',async()=>{
+  await test('G2 Gợi ý gần bạn: không tự tra trước (chính sách Nominatim); bấm vào ô mới tra 6 điểm, hiện đủ danh sách cùng lúc; nhớ trên máy cho lần sau',async()=>{
     const names=['Xã Tân Hạnh','Phường Long Châu','Xã Tân Hạnh','Vĩnh Long','Xã Thanh Đức','Phường Phước Hậu'];let call=0,zooms=[];
     nominatim=r=>{const u=new URL(r.request().url());if(u.pathname!=='/reverse')return r.abort();
       // gọi tên nơi đang đứng (mức 18) không tính vào 6 điểm lân cận; tên trơn "Vĩnh Long" trong danh sách bị bỏ vì không có chữ Xã/Phường
       if(u.searchParams.get('zoom')==='18'||u.searchParams.get('lat')===String(HERE.latitude))return json(r,hereOSM);zooms.push(u.searchParams.get('zoom'));
       const n=names[call++%names.length];return json(r,{lat:u.searchParams.get('lat'),lon:u.searchParams.get('lon'),address:{county:n,state:'Tỉnh Vĩnh Long',country_code:'vn'}});};
     await page.evaluate(()=>localStorage.removeItem('may.nearby.v1'));await page.goto(base);await ready();await openDrawer();
-    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('may.nearby.v1')||'null')?.places?.length===4,null,{timeout:15000});
-    assert.equal(zooms.filter(z=>z==='10').length,6,'tải sẵn 6 điểm quanh vị trí mà chưa cần bấm');
-    assert.equal(await page.locator('#nearby').isVisible(),false,'tải sẵn không tự bật bảng gợi ý');
+    await page.waitForTimeout(2500);assert.equal(zooms.filter(z=>z==='10').length,0,'chưa bấm vào ô thì không tra điểm lân cận nào');
+    assert.equal(await page.locator('#nearby').isVisible(),false);
     const expected=['Vị trí của tôi · Phường Thanh Đức','Xã Tân Hạnh','Phường Long Châu','Xã Thanh Đức','Phường Phước Hậu'];
     await page.locator('#location-input').click();
-    assert.deepEqual(await page.locator('#nearby-list .result-name').allInnerTexts(),expected,'bấm vào là có đủ ngay');
+    assert.match(await page.locator('#nearby-status').innerText(),/Đang tìm các xã, phường lân cận/);
+    await page.waitForFunction(()=>document.querySelectorAll('#nearby-list .result-name').length===5,null,{timeout:15000});
+    assert.equal(zooms.filter(z=>z==='10').length,6,'bấm vào ô thì tra 6 điểm');
+    assert.deepEqual(await page.locator('#nearby-list .result-name').allInnerTexts(),expected,'hiện đủ danh sách cùng lúc');
     assert.equal(await page.locator('#nearby-status').innerText(),'');
     await page.locator('#location-input').fill('Hu');assert.equal(await page.locator('#nearby').isVisible(),false);
     await page.locator('#location-input').fill('');assert.equal(await page.locator('#nearby').isVisible(),true);
@@ -168,6 +170,23 @@ async function main(){
     assert.equal(searched,1);assert.equal(q,'xã hưng mỹ');
     assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Hưng Mỹ','Xã Hưng Mỹ'],'bỏ bản Cà Mau trùng, bỏ tên đường');
     assert.deepEqual(await page.locator('.result-region').allInnerTexts(),['Cà Mau','Tỉnh Vĩnh Long']);
+    nominatim=defaultNominatim;geocoding=r=>json(r,{results:locations});
+  });
+  await test('04f Kết quả Nominatim về muộn sau khi đã đổi chữ không chen vào danh sách mới; lỗi Nominatim không báo là "không tìm thấy"',async()=>{
+    await reset();let release;const hold=new Promise(r=>release=r);
+    geocoding=r=>{const n=new URL(r.request().url()).searchParams.get('name');return json(r,{results:n==='hưng mỹ'?[]:[{name:'Huế',admin1:'Huế',country:'Việt Nam',country_code:'VN',latitude:16.46,longitude:107.59}]});};
+    nominatim=async r=>{const u=new URL(r.request().url());if(u.pathname!=='/search')return defaultNominatim(r);await hold;
+      return json(r,[{lat:'9.913',lon:'106.388',name:'Xã Hưng Mỹ',address:{county:'Xã Hưng Mỹ',state:'Tỉnh Vĩnh Long',country_code:'vn'}}]);};
+    await page.locator('#location-input').fill('xã hưng mỹ');await page.locator('#location-input').press('Enter');
+    await page.waitForRequest(/nominatim.openstreetmap.org\/search/,{timeout:8000});
+    await page.locator('#location-input').fill('Huế');release();
+    await page.waitForFunction(()=>!document.getElementById('search-form').hasAttribute('aria-busy')&&document.querySelectorAll('.result-name').length>0,null,{timeout:8000});
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await page.locator('.result-name').allInnerTexts(),['Huế'],'không còn Xã Hưng Mỹ của lượt cũ');
+    nominatim=r=>{const u=new URL(r.request().url());return u.pathname==='/search'?r.abort():defaultNominatim(r);};
+    await page.locator('#location-input').fill('xã hưng mỹ');await page.locator('#location-input').press('Enter');
+    await page.waitForFunction(()=>/Chưa tra thêm được/.test(document.getElementById('search-status').innerText),null,{timeout:8000});
+    assert.doesNotMatch(await page.locator('#search-status').innerText(),/Không tìm thấy/);
     nominatim=defaultNominatim;geocoding=r=>json(r,{results:locations});
   });
   await test('04b Chỉ hiện địa điểm ở Việt Nam và yêu cầu dịch vụ lọc countryCode=VN',async()=>{

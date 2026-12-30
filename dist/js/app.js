@@ -205,13 +205,18 @@ async function searchLocations(rawQuery, { submit = false } = {}) {
       : submit ? "Đang tìm thêm trong dữ liệu OpenStreetMap…" : "Chưa thấy địa điểm. Nhấn Enter để tìm thêm.");
     // Bấm Enter/Tìm: tra thêm Nominatim một lần cho xã, phường GeoNames không có (vd Xã Hưng Mỹ, Vĩnh Long). Kết quả Open-Meteo hiện
     // ngay; kết quả Nominatim đến sau (hàng đợi 1 giây/lần có thể đang tra "Gần bạn") thì nối thêm, bỏ bản trùng tên cách < ~15 km.
-    if (submit) void searchNominatim(query, controller.signal).catch(() => []).then(extra => {
-      if (controller.signal.aborted || state.searchController !== controller) return;
+    if (submit) void searchNominatim(query, controller.signal).then(extra => {
+      // lượt tìm đã bị thay hoặc ô đã đổi chữ: bỏ kết quả cũ
+      if (controller.signal.aborted || state.searchController !== controller || $("location-input").value.trim() !== query) return;
       const core = name => MayVietnam.splitQuery(name).core.toLowerCase();
       const add = extra.filter(place => !state.results.some(r => core(r.name) === core(place.name) && Math.abs(r.latitude - place.latitude) < .15 && Math.abs(r.longitude - place.longitude) < .15));
       if (add.length) { state.results.push(...add); renderSearchResults(); }
       setStatus("search-status", state.results.length ? `Tìm thấy ${state.results.length} địa điểm. Chọn nơi bạn muốn xem.`
         : "Không tìm thấy địa điểm ở Việt Nam. Thử tên tỉnh, thành khác hoặc gõ không dấu.");
+    }, () => { // lỗi dịch vụ khác với không tìm thấy
+      if (controller.signal.aborted || state.searchController !== controller || $("location-input").value.trim() !== query) return;
+      setStatus("search-status", state.results.length ? `Tìm thấy ${state.results.length} địa điểm. Chưa tra thêm được trong OpenStreetMap.`
+        : "Chưa tra thêm được trong OpenStreetMap. Kiểm tra kết nối rồi bấm Tìm lại.", state.results.length ? "info" : "error");
     });
     return state.results;
   } catch (error) {
@@ -599,6 +604,8 @@ $("search-form").addEventListener("submit", (event) => {
 });
 $("location-input").addEventListener("input", () => {
   clearTimeout(typing);
+  state.searchController?.abort(); // đổi chữ là bỏ ngay lượt tìm cũ (kể cả phần tra thêm Nominatim đang chờ)
+  $("search-form").removeAttribute("aria-busy");
   typing = setTimeout(() => void searchLocations($("location-input").value), 350);
 });
 $("cards-button").addEventListener("click", () => setForecastView("cards"));

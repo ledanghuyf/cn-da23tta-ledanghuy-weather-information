@@ -72,9 +72,11 @@ const RULES = {
       const span = [0, 1, 2, 3].map(j => f.time[k + j].slice(0, 13)), at = j => k + 1 + j;
       if (span.some(h => rainHour[id][h] === undefined)) continue;
       const pi = span.map((_, j) => f.precipitation_probability_icon_seamless[at(j)]), pb = span.map((_, j) => f.precipitation_probability_best_match[at(j)]);
-      if (pi.some(v => v == null) || pb.some(v => v == null)) continue;
+      if (pi.some((v, j) => v == null && pb[j] == null)) continue; // thiếu cả hai mô hình thì bỏ
+      // khả năng mưa như trang (model-merge.js): trung bình hai mô hình làm tròn đến 1 %, thiếu một bên thì lấy bên còn lại
+      const pm = pi.map((v, j) => v != null && pb[j] != null ? Math.round((v + pb[j]) / 2) : v ?? pb[j]);
       const mmB = Math.max(...span.map((_, j) => (f.weather_code_best_match[at(j)] >= 51 ? f.precipitation_best_match[at(j)] ?? 0 : 0)));
-      UMB.push({ i: Math.max(...pi), b: Math.max(...pb), mx: Math.max(...pi.map((v, j) => Math.max(v, pb[j]))), mean: Math.max(...pi.map((v, j) => (v + pb[j]) / 2)), mmB, ruleRain: span.some((_, j) => f.weather_code_icon_seamless[at(j)] >= 51 || (f.weather_code_best_match[at(j)] >= 51 && (f.precipitation_best_match[at(j)] ?? 0) >= 0.5)), rain: span.some(h => rainHour[id][h]) });
+      UMB.push({ i: Math.max(...pi.map(v => v ?? 0)), b: Math.max(...pb.map(v => v ?? 0)), mx: Math.max(...pi.map((v, j) => Math.max(v ?? 0, pb[j] ?? 0))), mean: Math.max(...pm), mmB, ruleRain: span.some((_, j) => f.weather_code_icon_seamless[at(j)] >= 51 || (f.weather_code_best_match[at(j)] >= 51 && (f.precipitation_best_match[at(j)] ?? 0) >= 0.5)), rain: span.some(h => rainHour[id][h]) });
     }
     f.time.forEach((t, k) => {
       const hour = +t.slice(11, 13); if (hour < 7 || hour > 18) return;
@@ -124,6 +126,7 @@ Thẻ theo ngày (${DAYS.length} ngày-trạm, ${DAYS.filter(d => d.rain).length
   console.log(`ICON (hiện tại) | ${dscore(u => u.ic >= 51)}`); console.log(`best_match | ${dscore(u => u.bc >= 51)}`);
   for (const x of [1, 2, 5]) console.log(`ICON hoặc best tổng ≥ ${x} mm | ${dscore(u => u.ic >= 51 || (u.bc >= 51 && u.bs >= x))}`);
   for (const x of [1, 2]) console.log(`ICON tổng ≥ ${x} mm hoặc best tổng ≥ ${x} mm | ${dscore(u => (u.ic >= 51 && u.is >= x) || (u.bc >= 51 && u.bs >= x))}`);
+  console.log(`Đang dùng: một mô hình ≥ 2 mm, hoặc dông ở một mô hình | ${dscore(u => (u.ic >= 51 && u.is >= 2) || (u.bc >= 51 && u.bs >= 2) || u.ic >= 95 || u.bc >= 95)}`);
   const pc = (a, b) => `${a} (${(100 * a / (b || 1)).toFixed(0)} %)`;
   console.log(`
 Nhãn ban ngày khi quy tắc ≥0,5 mm nói không mưa và ICON gọi "Nhiều nắng": ${lab.sunny[0]} giờ; mưa ${pc(lab.sunny[1], lab.sunny[0])}, BKN/OVC ${pc(lab.sunny[2], lab.sunny[0])}`);

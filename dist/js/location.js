@@ -77,7 +77,6 @@
       if (shared && !shared.admin1) shared.admin1 = MayVietnam.nearest(shared.latitude, shared.longitude)?.admin1 || ""; // link không có tên tỉnh
       // Link chia sẻ mở nơi trong link; link trỏ ra nước ngoài thì về nơi đang đứng.
       if (!(shared && (await loadWeather({ ...shared, vietnamOnly: true }) || !state.lastError?.outside))) await loadWeather({ ...here, vietnamOnly: true });
-      if (token === serial) void loadNearby(); // tải sẵn gợi ý lân cận để bấm vào ô tìm kiếm là có ngay
     };
     try { navigator.geolocation.getCurrentPosition(onPosition, onError, { enableHighAccuracy: false, timeout: 30000, maximumAge: 0 }); }
     catch (error) { onError({ code: error?.name === "SecurityError" ? 1 : 0 }); }
@@ -85,8 +84,8 @@
   retry.addEventListener("click", locate);
 
   // Gợi ý "Gần bạn": nơi đang đứng + xã/phường lân cận. Tra ngược OSM (zoom 10 = cấp xã/phường) tại 6 điểm cách ~6 km
-  // quanh vị trí (mỗi lần gọi cách nhau 1 giây theo chính sách Nominatim). Tải sẵn ngay sau khi có thời tiết, hiện cả danh sách
-  // một lần khi tra xong, và nhớ trên máy 7 ngày theo ô ~1 km để lần sau có ngay, không phải tra lại.
+  // quanh vị trí (mỗi lần gọi cách nhau 1 giây theo chính sách Nominatim). Chỉ tra khi người dùng bấm vào ô tìm kiếm (không tự tra trước:
+  // chính sách Nominatim hạn chế truy vấn tự động), hiện cả danh sách một lần khi tra xong, và nhớ trên máy 7 ngày theo ô ~1 km để lần sau có ngay, không phải tra lại.
   let nearby = null, opened = false; // opened: người dùng đã bấm vào ô tìm kiếm (tải sẵn không tự bật bảng gợi ý)
   const NEARBY_KEY = "may.nearby.v1", WEEK = 7 * 864e5;
   const areaKey = here => `${here.latitude.toFixed(2)},${here.longitude.toFixed(2)}`;

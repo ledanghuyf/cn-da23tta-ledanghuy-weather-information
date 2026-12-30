@@ -6,16 +6,18 @@
 // 2. Khả năng mưa: trung bình của hai mô hình (một mô hình thiếu thì lấy mô hình còn lại).
 // 3. Theo ngày: mưa khi một trong hai mô hình dự báo mưa với tổng từ 2 mm; ICON báo mưa nhưng dưới 2 mm (và best_match
 //    cũng dưới 2 mm) thì không gọi là ngày mưa nhưng luôn gọi "Nhiều mây" (không gọi "Nhiều nắng" theo giờ nắng), vì vẫn có thể
-//    mưa bất chợt. Riêng dông (mã ≥ 95) luôn giữ để không bỏ sót nguy hiểm.
+//    mưa bất chợt. Dông (mã ≥ 95) ở mô hình nào cũng được giữ, để không bỏ sót nguy hiểm.
 // Khối "current" chỉ có mô hình đầu: mã, lượng mưa, khả năng mưa lấy theo giờ đang diễn ra của bảng theo giờ đã gộp
 // (đúng ô "Bây giờ" của dải dự báo), UV và tầm nhìn còn trống cũng lấy từ đó.
-// Bảng theo giờ đã gộp được dời một mốc cho các biến tính trên giờ trước mốc (SHIFT, xem chỗ dời bên dưới).
+// Bảng theo giờ đã gộp được dời một mốc cho các biến tính trên giờ trước mốc (SHIFT); mã thời tiết chỉ dời phần mưa, phần
+// mây và sương mù là giá trị tức thời nên giữ đúng mốc (tài liệu Open-Meteo: "Instant for clouds and fog, preceding hour for precipitation").
 // 4. Nhiệt độ: trung bình của hai mô hình (theo giờ, cảm nhận, cao nhất, thấp nhất, trung bình ngày, và hiện tại với best_match
 //    nội suy theo giờ). Đối chiếu METAR 9 sân bay ở hai giai đoạn (scripts/so-nhiet-do.cjs): sai số thấp hơn chỉ dùng ICON ở cả hai.
 globalThis.MayModels = (() => {
   const MODELS = ["icon_seamless", "best_match"];
   const RAIN_MM_HOUR = 0.5, RAIN_MM_DAY = 2, STORM = 95;
-  const SHIFT = ["weather_code", "precipitation", "precipitation_probability", "sunshine_duration"]; // biến tính cho giờ trước mốc
+  const SHIFT = ["precipitation", "precipitation_probability", "sunshine_duration"]; // biến tính cho giờ trước mốc
+  const byCloud = c => !Number.isFinite(c) ? 3 : c >= 60 ? 3 : c >= 30 ? 2 : c >= 10 ? 1 : 0; // mã trời không mưa theo mây che phủ (%)
   const isRain = c => Number.isInteger(c) && c >= 51;
 
   function merge(data, models = MODELS) {
@@ -52,6 +54,10 @@ globalThis.MayModels = (() => {
       // (mốc 17:00 = 16:00–17:00). Dời sớm một mốc để mốc HH:00 là giờ HH:00–HH+1:00: ô "Bây giờ", khối hiện tại và lời nhắc
       // nói đúng giờ đang diễn ra, "mưa lúc 17:00" là mưa từ 17:00. Mốc cuối không có giờ sau nên để trống.
       if (merged) for (const key of SHIFT) if (Array.isArray(h[key])) h[key] = [...h[key].slice(1), null];
+      // Mã thời tiết của giờ HH:00–HH+1:00: mưa của giờ đó nằm ở mốc HH+1; không mưa thì mây, sương mù tại mốc HH. Mã mưa ở mốc HH
+      // là mưa của giờ trước nên không dùng cho giờ này: gọi theo mây che phủ của mốc HH.
+      if (merged && Array.isArray(h.weather_code)) { const c = h.weather_code, cl = h.cloud_cover;
+        h.weather_code = c.map((v, i) => isRain(c[i + 1]) ? c[i + 1] : isRain(v) ? byCloud(cl?.[i]) : v ?? null); }
     }
     // 3. Theo ngày
     if (d && Array.isArray(d.time)) {
@@ -59,7 +65,7 @@ globalThis.MayModels = (() => {
       if (Array.isArray(ca) && Array.isArray(cb) && Array.isArray(sa) && Array.isArray(sb)) d.time.forEach((_, i) => {
         const wetA = isRain(ca[i]) && sa[i] >= RAIN_MM_DAY, wetB = isRain(cb[i]) && sb[i] >= RAIN_MM_DAY;
         if (wetA || ca[i] >= STORM) return; // giữ ICON
-        if (wetB) { d.weather_code[i] = cb[i]; if (Array.isArray(d.precipitation_sum)) d.precipitation_sum[i] = sb[i]; }
+        if (wetB || cb[i] >= STORM) { d.weather_code[i] = cb[i]; if (Array.isArray(d.precipitation_sum)) d.precipitation_sum[i] = sb[i]; }
         else if (isRain(ca[i])) { // mưa rất ít: không gọi là ngày mưa, nhưng vẫn có thể mưa nên gọi "Nhiều mây"
           d.weather_code[i] = 3;
           if (Array.isArray(d.sunshine_duration)) d.sunshine_duration[i] = null; // giờ nắng chỉ dùng để gọi tên ngày; bỏ đi thì MayTheme.sky trả "cloudy"
@@ -68,8 +74,10 @@ globalThis.MayModels = (() => {
       // Khả năng mưa cao nhất trong ngày = cao nhất của khả năng mưa (đã lấy trung bình) theo giờ trong ngày đó
       if (averaged && Array.isArray(d.precipitation_probability_max))
         d.time.forEach((day, i) => {
-          const p = h.time.map((t, k) => t.startsWith(day) ? h.precipitation_probability[k] : null).filter(Number.isFinite);
-          if (p.length >= 24) d.precipitation_probability_max[i] = Math.max(...p);
+          const hours = h.time.map((t, k) => t.startsWith(day) ? h.precipitation_probability[k] : undefined).filter(v => v !== undefined);
+          const p = hours.filter(Number.isFinite);
+          // ngày cuối thiếu đúng một giờ (mốc cuối để trống sau khi dời): vẫn lấy theo bảng giờ để thẻ ngày khớp các ô giờ
+          if (p.length && p.length >= hours.length - 1 && hours.length >= 23) d.precipitation_probability_max[i] = Math.max(...p);
         });
     }
     // Khối hiện tại theo giờ đang diễn ra

@@ -286,8 +286,8 @@ test('Gộp hai mô hình: mưa theo giờ khi best_match ≥ 0,5 mm, khả năn
       precipitation_probability_max_best_match: [76, 10, 60, 20], sunshine_duration_icon_seamless: [40000, 40000, 40000, 40000] },
     daily_units: {} };
   M.merge(d);
-  // Kết quả theo từng mốc của API là [2, 53, 61, 3]; sau khi dời một mốc, mốc 09:00 mang giờ 09:00–10:00 (mốc 10:00 của API)
-  assert.deepEqual([...d.hourly.weather_code], [53, 61, 3, null], '0,1 mm của best_match chưa đủ; 0,5 mm thì gọi là mưa; ICON đã mưa thì giữ ICON');
+  // Theo mốc API: [2, 53, 61, 3]. Giờ HH:00–HH+1:00 lấy phần mưa ở mốc HH+1; mốc 11:00 là mưa của 10–11 giờ nên giờ 11–12 gọi theo mây
+  assert.deepEqual([...d.hourly.weather_code], [53, 61, 3, 3], '0,1 mm của best_match chưa đủ; 0,5 mm thì gọi là mưa; ICON đã mưa thì giữ ICON');
   assert.deepEqual([...d.hourly.precipitation], [0.5, 0.4, 0, null]);
   assert.deepEqual([...d.hourly.precipitation_probability], [25, 55, 20, null], 'trung bình hai mô hình, thiếu một bên thì lấy bên còn lại');
   assert.equal(d.current.weather_code, 53, 'khối hiện tại theo ô "Bây giờ" (giờ 09:00–10:00)'); assert.equal(d.current.precipitation, 0.5); assert.equal(d.current.precipitation_probability, 25);
@@ -321,6 +321,21 @@ test('Gộp hai mô hình: mưa theo giờ khi best_match ≥ 0,5 mm, khả năn
   assert.deepEqual([...tt.hourly.temperature_2m], [27.1, 26.7]); assert.deepEqual([...tt.hourly.apparent_temperature], [31, 29.8], 'thiếu một mô hình thì lấy mô hình còn lại');
   assert.equal(tt.current.temperature_2m, 26.9, '(27,2 + 26,6) / 2'); assert.equal(tt.daily.temperature_2m_max[0], 31.1); assert.equal(tt.daily.temperature_2m_min[0], 25.5);
   assert.equal(M.merge({ current: { time: '2026-12-30T19:30', temperature_2m: 27.2 }, hourly: { time: ['2026-12-30T19:00'], temperature_2m: [27] } }).current.temperature_2m, 27.2, 'một mô hình giữ nguyên');
+  // Mã trời: mây, sương mù là tức thời (không dời); mưa của giờ trước không kéo sang giờ sau
+  const sky2 = (codes, cloud) => M.merge({ hourly: { time: ['2026-12-30T00:00', '2026-12-30T01:00'], weather_code_icon_seamless: codes, weather_code_best_match: codes,
+    cloud_cover_icon_seamless: cloud, cloud_cover_best_match: cloud, precipitation_best_match: [0, 0] } }).hourly.weather_code;
+  assert.deepEqual([...sky2([0, 45], [10, 90])], [0, 45], 'sương mù lúc 01:00 không hiện ở ô 00:00');
+  assert.deepEqual([...sky2([61, 3], [80, 20])], [3, 3], 'mưa ở mốc 00:00 là của giờ trước: ô 00:00 gọi theo mây 80 %');
+  assert.deepEqual([...sky2([3, 61], [80, 90])], [61, 3], 'mưa của 00–01 giờ hiện ở ô 00:00');
+  // Ngày cuối thiếu một giờ sau khi dời: khả năng mưa cao nhất vẫn theo bảng giờ (không giữ số của ICON)
+  const H = Array.from({ length: 48 }, (_, k) => `2026-12-${k < 24 ? 30 : 31}T${String(k % 24).padStart(2, '0')}:00`), pr = H.map((_, k) => k === 46 ? 32 : 0);
+  const last = M.merge({ hourly: { time: H, precipitation_probability_icon_seamless: pr, precipitation_probability_best_match: pr, weather_code_icon_seamless: H.map(() => 3), weather_code_best_match: H.map(() => 3) },
+    daily: { time: ['2026-12-30', '2026-12-31'], precipitation_probability_max_icon_seamless: [0, 12], precipitation_probability_max_best_match: [0, 12] } });
+  assert.deepEqual([...last.daily.precipitation_probability_max], [0, 32]);
+  // Dông chỉ ở best_match (dưới 2 mm) vẫn được giữ
+  const st = M.merge({ hourly: { time: ['2026-12-30T00:00'], weather_code_icon_seamless: [0], weather_code_best_match: [0] },
+    daily: { time: ['2026-12-30'], weather_code_icon_seamless: [0], weather_code_best_match: [95], precipitation_sum_icon_seamless: [0], precipitation_sum_best_match: [1] } });
+  assert.equal(st.daily.weather_code[0], 95);
 });
 test('Nhắc mang ô khi có giờ được gọi là mưa dù khả năng mưa dưới ngưỡng, không ghi phần trăm rỗng', () => {
   const d = fixture(); d.current.time = '2026-10-09T14:15'; d.current.weather_code = 2; d.current.precipitation_probability = 10;
