@@ -1,0 +1,22 @@
+Toàn bộ kiểm thử và đối chiếu giao diện với API thật, 2026-12-30T20:56Z – 21:08Z (03:56 – 04:08 ngày 31/12/2026, giờ Việt Nam)
+Mã ứng dụng: commit 2804e87 (HEAD 1768368 chỉ thêm công cụ đối chiếu); Node.js v22.20.0; Playwright 1.62.1; Google Chrome 159.0.8154.113; Windows 11
+
+npm test                     logic (node:test) 46/46; trình duyệt 1 (tests/browser.cjs) 78/78; trình duyệt 2 (tests/live-browser.cjs) 15/15
+npm run audit:errors         81/81 phép kiểm tra tình huống lỗi
+node tests/navigation.cjs    14/14 (API thật)
+npm run test:mobile          PASS, 8 phép kiểm tra (API thật)
+npm run verify:live -- http://localhost:5571/   (máy chủ: PORT=5571 node scripts/serve.cjs)
+
+✓ Hà Nội (04:00 mã 45 nắng 0% → Có thể có sương mù)
+✓ Sa Pa (04:00 mã 3 nắng 0% → Nhiều mây)
+✓ Hạ Long (04:00 mã 3 nắng 0% → Nhiều mây)
+✓ Vinh (04:00 mã 45 nắng 0% → Có thể có sương mù)
+✓ Huế (04:00 mã 45 nắng 0% → Có thể có sương mù)
+✓ Đà Nẵng (04:00 mã 45 nắng 0% → Có thể có sương mù)
+✓ Quy Nhơn (04:00 mã 2 nắng 0% → Nhiều mây)
+✓ Đà Lạt (04:00 mã 45 nắng 0% → Có thể có sương mù)
+✓ Phan Thiết (04:00 mã 45 nắng 0% → Có thể có sương mù)
+✓ TP. Hồ Chí Minh (04:00 mã 3 nắng 0% → Nhiều mây)
+✓ Vĩnh Long (04:00 mã 3 nắng 0% → Nhiều mây)
+✓ Cà Mau (04:00 mã 3 nắng 0% → Nhiều mây)
+Đã đối chiếu 2292 giá trị ở 12 địa điểm: 2292 khớp, 0 lệch.
