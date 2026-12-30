@@ -64,15 +64,17 @@ const RULES = {
       if (ic == null || bc == null) return;
       DAYS.push({ ic, bc, bs, is: dly.precipitation_sum_icon_seamless[k] ?? 0, rain: hs.some(h => rainHour[id][h]) });
     });
-    // Lời nhắc mang ô: cửa sổ 4 giờ (giờ này + 3 giờ tới) như scripts/backtest-rain.cjs, cùng nhãn giờ ở hai nguồn
-    for (let k = 0; k + 3 < f.time.length; k++) {
+    // Lời nhắc mang ô: cửa sổ 4 giờ (giờ này + 3 giờ tới) lúc người dùng xem trang ở giờ k, căn như trang (model-merge.js dời
+    // một mốc): giờ h = (h, h+1] là mốc dự báo h+1, so với các bản tin METAR trong giờ địa phương h. Quan trắc: giờ k..k+3;
+    // dự báo: mốc k+1..k+4.
+    for (let k = 0; k + 4 < f.time.length; k++) {
       const hr = +f.time[k].slice(11, 13); if (hr < 6 || hr > 18) continue;
-      const span = [0, 1, 2, 3].map(j => f.time[k + j].slice(0, 13));
+      const span = [0, 1, 2, 3].map(j => f.time[k + j].slice(0, 13)), at = j => k + 1 + j;
       if (span.some(h => rainHour[id][h] === undefined)) continue;
-      const pi = span.map((_, j) => f.precipitation_probability_icon_seamless[k + j]), pb = span.map((_, j) => f.precipitation_probability_best_match[k + j]);
+      const pi = span.map((_, j) => f.precipitation_probability_icon_seamless[at(j)]), pb = span.map((_, j) => f.precipitation_probability_best_match[at(j)]);
       if (pi.some(v => v == null) || pb.some(v => v == null)) continue;
-      const mmB = Math.max(...span.map((_, j) => (f.weather_code_best_match[k + j] >= 51 ? f.precipitation_best_match[k + j] ?? 0 : 0)));
-      UMB.push({ i: Math.max(...pi), b: Math.max(...pb), mx: Math.max(...pi.map((v, j) => Math.max(v, pb[j]))), mean: Math.max(...pi.map((v, j) => (v + pb[j]) / 2)), mmB, ruleRain: span.some((_, j) => f.weather_code_icon_seamless[k + j] >= 51 || (f.weather_code_best_match[k + j] >= 51 && (f.precipitation_best_match[k + j] ?? 0) >= 0.5)), rain: span.some(h => rainHour[id][h]) });
+      const mmB = Math.max(...span.map((_, j) => (f.weather_code_best_match[at(j)] >= 51 ? f.precipitation_best_match[at(j)] ?? 0 : 0)));
+      UMB.push({ i: Math.max(...pi), b: Math.max(...pb), mx: Math.max(...pi.map((v, j) => Math.max(v, pb[j]))), mean: Math.max(...pi.map((v, j) => (v + pb[j]) / 2)), mmB, ruleRain: span.some((_, j) => f.weather_code_icon_seamless[at(j)] >= 51 || (f.weather_code_best_match[at(j)] >= 51 && (f.precipitation_best_match[at(j)] ?? 0) >= 0.5)), rain: span.some(h => rainHour[id][h]) });
     }
     f.time.forEach((t, k) => {
       const hour = +t.slice(11, 13); if (hour < 7 || hour > 18) return;
