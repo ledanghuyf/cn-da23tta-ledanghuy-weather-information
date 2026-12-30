@@ -202,8 +202,8 @@ globalThis.MayDashboardData = (() => {
     const pick = bands => bands.find(([limit]) => n < limit)[1];
     if (key === "uv_index") return pick([[3, "Không cần che nắng"], [6, "Nên đội mũ, bôi kem chống nắng"], [8, "Hạn chế ra nắng 10–15 giờ"], [Infinity, "Tránh ra nắng giữa trưa"]]);
     if (key === "visibility") return pick([[1000, "Sương mù, tầm nhìn rất kém"], [5000, "Tầm nhìn kém, đi đường cẩn thận"], [10000, "Tầm nhìn khá"], [Infinity, "Tầm nhìn tốt"]]);
-    // cùng ngưỡng với tên trời ban đêm (weather-theme nightCode) để ô Mây và dòng tình trạng không gọi khác nhau
-    if (key === "cloud_cover") return pick([[10, "Trời quang"], [30, "Ít mây"], [60, "Mây rải rác"], [Infinity, "Nhiều mây"]]);
+    // Số mây 15 phút gần nhất; tên trời ở thẻ chính theo cả giờ (model-merge.js current.sky) nên ô này ghi thời điểm, không gọi tên thứ hai
+    if (key === "cloud_cover") return `Số liệu lúc ${source.current.time.slice(11, 16)}`;
     if (key === "surface_pressure") return n < 960 ? `Thấp vì nơi này ở độ cao ~${Math.round((source.elevation ?? 0) / 10) * 10} m` : "Áp suất không khí tại mặt đất";
     if (key === "wind_direction_10m") return `Gió thổi từ hướng ${direction(n)}`;
     if (key === "wind_gusts_10m") return pick([[20, "Giật nhẹ"], [40, "Giật vừa"], [62, "Giật mạnh, cẩn thận khi đi xe máy"], [Infinity, "Giật rất mạnh, hạn chế ra ngoài"]]);

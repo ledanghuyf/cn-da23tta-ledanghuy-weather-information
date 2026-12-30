@@ -32,6 +32,7 @@ module.exports=async({page,test,baseFixture,setForecast,json,ready,evidence})=>{
     assert.equal(await page.locator('.hour-time').first().innerText(),'00:00');assert.match(await page.locator('#hourly-caption').innerText(),/12\/10/);
     assert.equal(await page.locator('#sunrise-time').innerText(),'05:42');assert.equal(await page.locator('#sunset-time').innerText(),'17:41');assert.match(await page.locator('#sun-duration').innerText(),/11 giờ 59 phút/);
     assert.match(await page.locator('[data-extra="visibility"]').innerText(),/18 km/);assert.match(await page.locator('[data-extra="wind_direction_10m"]').innerText(),/Đông · 90°/);
+    {const cloud=await page.locator('[data-extra="cloud_cover"]').innerText();assert.match(cloud,/62 ?%/);assert.match(cloud,/Số liệu lúc 14:15/);assert.doesNotMatch(cloud,/Trời quang|Ít mây|Mây rải rác|Nhiều mây/,'ô Mây không gọi tên trời thứ hai');}
     assert.equal(await page.locator('#details-period').count(),0);
     await page.locator('#weather-date').selectOption('');
   });

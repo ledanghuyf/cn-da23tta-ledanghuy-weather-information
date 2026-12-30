@@ -13,7 +13,8 @@ const refresh=async()=>{await page.evaluate(()=>{void loadWeather(state.location
 async function test(name,fn){try{await fn();results.push({name,status:'PASS'});console.log('PASS '+name)}catch(e){results.push({name,status:'FAIL',error:e.message});console.error('FAIL '+name+' '+e.message)}}
 (async()=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));url=`http://127.0.0.1:${server.address().port}`;
-browser=await chromium.launch({channel:'chrome',headless:true});
+browser=await chromium.launch(process.env.BROWSER_PATH ? {executablePath:process.env.BROWSER_PATH,headless:true} : {channel:'chrome',headless:true});
+require('./local-files.cjs')(browser, url, path.join(root, 'dist'));
 try{
 context=await browser.newContext({viewport:{width:1440,height:1000},timezoneId:'America/Los_Angeles',geolocation:{latitude:10.2537,longitude:105.9722},permissions:['geolocation']});await context.route('https://nominatim.openstreetmap.org/**',r=>{const u=new URL(r.request().url());if(u.pathname!=='/reverse')return r.abort();return r.fulfill({json:{lat:'10.2537',lon:'105.9722',address:u.searchParams.get('zoom')==='10'?{suburb:'Phường Long Châu',state:'Tỉnh Vĩnh Long',country_code:'vn'}:{city:'Vĩnh Long',state:'Tỉnh Vĩnh Long',country_code:'vn'}}})});page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
 await context.route('https://api.open-meteo.com/**',r=>{weatherCalls++;return r.fulfill({status:weatherMode==='ok'?200:500,json:weather})});

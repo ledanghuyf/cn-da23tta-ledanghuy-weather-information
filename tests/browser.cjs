@@ -64,6 +64,7 @@ async function main(){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   base = `http://127.0.0.1:${server.address().port}`;
   browser = await chromium.launch(process.env.BROWSER_PATH ? {executablePath:process.env.BROWSER_PATH,headless:true} : {channel:'chrome',headless:true});
+  require('./local-files.cjs')(browser, base, path.join(root, 'dist'));
   context = await browser.newContext({viewport:{width:1440,height:1000},timezoneId:'America/Los_Angeles',geolocation:HERE,permissions:['geolocation']});
   await context.route('https://air-quality-api.open-meteo.com/**', r => r.abort());
   page = await context.newPage();
