@@ -32,7 +32,7 @@
 - HTML5, CSS3, JavaScript thuần và Bootstrap 5.3.3; hiệu ứng mây, trăng, chớp bằng SVG, ảnh và Canvas (mưa).
 - Ứng dụng web tĩnh, phiên bản 3.1.0; máy chủ Node.js nhỏ được dùng để phục vụ ứng dụng khi chạy tại máy.
 - Dữ liệu OpenStreetMap: Nominatim để gọi tên vị trí theo tọa độ, tối đa 1 yêu cầu mỗi giây. Tìm địa điểm theo tên dùng Open-Meteo Geocoding API (tới cấp xã, phường, không tìm theo số nhà, tên đường). Ứng dụng không dùng máy chủ Photon công cộng vì máy chủ này chỉ dành cho lượt tìm rất thỉnh thoảng.
-- Open-Meteo Forecast API cho thời tiết: mô hình ICON của DWD làm chính, bổ sung best_match theo ba quy tắc trong `dist/js/model-merge.js` (giờ có mưa khi best_match báo từ 0,5 mm; khả năng mưa lấy trung bình hai mô hình; ngày có mưa khi một mô hình báo từ 2 mm), thiếu chỉ số thì lấy từ best_match; Open-Meteo Air Quality API cho chất lượng không khí.
+- Open-Meteo Forecast API cho thời tiết: mô hình ICON của DWD làm chính, bổ sung best_match theo ba quy tắc trong `dist/js/model-merge.js` (giờ có mưa khi best_match báo từ 0,5 mm; khả năng mưa lấy trung bình hai mô hình; ngày có mưa khi một mô hình báo từ 2 mm, ICON báo mưa ít hơn thì gọi "Nhiều mây"), thiếu chỉ số thì lấy từ best_match; Open-Meteo Air Quality API cho chất lượng không khí.
 - Tin tức: Google News RSS, đọc qua một hàm serverless nhỏ (Netlify Functions, `netlify/functions/news.js`; chạy tại máy thì do `scripts/serve.cjs` phục vụ) vì trình duyệt không đọc trực tiếp được RSS; lưu đệm 15 phút.
 - Giao tiếp qua HTTP GET, kiểm tra trạng thái phản hồi và phân tích JSON ở phía trình duyệt.
 - Trình duyệt chỉ lưu danh sách gợi ý gần bạn (7 ngày). Ngoài hàm đọc tin, ứng dụng không có backend nghiệp vụ, cơ sở dữ liệu máy chủ hay hệ thống tài khoản.

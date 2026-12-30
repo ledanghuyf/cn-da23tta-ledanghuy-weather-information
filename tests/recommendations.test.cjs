@@ -252,7 +252,7 @@ test('Gộp hai mô hình: mưa theo giờ khi best_match ≥ 0,5 mm, khả năn
       precipitation_probability_icon_seamless: '%', precipitation_probability_best_match: '%' },
     daily: { time: ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'], weather_code_icon_seamless: [2, 61, 61, 95], weather_code_best_match: [61, 3, 63, 3],
       precipitation_sum_icon_seamless: [0, 1.2, 0.5, 0.3], precipitation_sum_best_match: [3, 0, 1.5, 0], precipitation_probability_max_icon_seamless: [3, 40, 50, 70],
-      precipitation_probability_max_best_match: [76, 10, 60, 20] },
+      precipitation_probability_max_best_match: [76, 10, 60, 20], sunshine_duration_icon_seamless: [40000, 40000, 40000, 40000] },
     daily_units: {} };
   M.merge(d);
   assert.deepEqual([...d.hourly.weather_code], [2, 53, 61, 3], '0,1 mm của best_match chưa đủ; 0,5 mm thì gọi là mưa; ICON đã mưa thì giữ ICON');
@@ -261,6 +261,8 @@ test('Gộp hai mô hình: mưa theo giờ khi best_match ≥ 0,5 mm, khả năn
   assert.equal(d.current.weather_code, 53, 'khối hiện tại theo ô "Bây giờ" (giờ 10:00)'); assert.equal(d.current.precipitation, 0.5); assert.equal(d.current.precipitation_probability, 25);
   assert.deepEqual([...d.daily.weather_code], [61, 3, 3, 95], 'best_match ≥ 2 mm → mưa; ICON mưa < 2 mm và best_match < 2 mm → không mưa; dông luôn giữ');
   assert.equal(d.daily.precipitation_sum[0], 3);
+  assert.equal(context.MayTheme.sky(3, 1, context.MayTheme.ratio(d.daily.sunshine_duration[2], 43200)), 'cloudy', 'ngày mưa ít bị hạ thì gọi "Nhiều mây", không gọi theo giờ nắng');
+  assert.equal(d.daily.sunshine_duration[0], 40000, 'ngày khác giữ giờ nắng');
   // Một mô hình (dữ liệu mẫu cũ): không đổi gì
   const one = { current: { time: '2026-12-30T10:15', weather_code: 2, precipitation_probability: 7 }, hourly: { time: T, weather_code: [2, 2, 2, 2], precipitation_probability: [0, 0, 0, 0] } };
   M.merge(one); assert.equal(one.current.precipitation_probability, 7); assert.deepEqual([...one.hourly.weather_code], [2, 2, 2, 2]);

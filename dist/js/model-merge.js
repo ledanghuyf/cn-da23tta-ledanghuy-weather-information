@@ -5,7 +5,8 @@
 // 1. Theo giờ: ICON không báo mưa mà best_match báo mưa từ 0,5 mm/giờ thì lấy mã thời tiết và lượng mưa của best_match.
 // 2. Khả năng mưa: trung bình của hai mô hình (một mô hình thiếu thì lấy mô hình còn lại).
 // 3. Theo ngày: mưa khi một trong hai mô hình dự báo mưa với tổng từ 2 mm; ICON báo mưa nhưng dưới 2 mm (và best_match
-//    cũng dưới 2 mm) thì coi như không mưa, gọi tên theo giờ nắng. Riêng dông (mã ≥ 95) luôn giữ để không bỏ sót nguy hiểm.
+//    cũng dưới 2 mm) thì không gọi là ngày mưa nhưng luôn gọi "Nhiều mây" (không gọi "Nhiều nắng" theo giờ nắng), vì vẫn có thể
+//    mưa bất chợt. Riêng dông (mã ≥ 95) luôn giữ để không bỏ sót nguy hiểm.
 // Khối "current" chỉ có mô hình đầu: mã, lượng mưa, khả năng mưa lấy theo giờ đang diễn ra của bảng theo giờ đã gộp
 // (đúng ô "Bây giờ" của dải dự báo), UV và tầm nhìn còn trống cũng lấy từ đó.
 globalThis.MayModels = (() => {
@@ -46,7 +47,10 @@ globalThis.MayModels = (() => {
         const wetA = isRain(ca[i]) && sa[i] >= RAIN_MM_DAY, wetB = isRain(cb[i]) && sb[i] >= RAIN_MM_DAY;
         if (wetA || ca[i] >= STORM) return; // giữ ICON
         if (wetB) { d.weather_code[i] = cb[i]; if (Array.isArray(d.precipitation_sum)) d.precipitation_sum[i] = sb[i]; }
-        else if (isRain(ca[i])) d.weather_code[i] = 3; // mưa rất ít: không gọi là ngày mưa, tên theo giờ nắng
+        else if (isRain(ca[i])) { // mưa rất ít: không gọi là ngày mưa, nhưng vẫn có thể mưa nên gọi "Nhiều mây"
+          d.weather_code[i] = 3;
+          if (Array.isArray(d.sunshine_duration)) d.sunshine_duration[i] = null; // giờ nắng chỉ dùng để gọi tên ngày; bỏ đi thì MayTheme.sky trả "cloudy"
+        }
       });
       // Khả năng mưa cao nhất trong ngày = cao nhất của khả năng mưa (đã lấy trung bình) theo giờ trong ngày đó
       if (averaged && Array.isArray(d.precipitation_probability_max))
