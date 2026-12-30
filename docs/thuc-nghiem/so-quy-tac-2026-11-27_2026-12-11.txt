@@ -1,0 +1,50 @@
+Giai đoạn 2026-11-27 → 2026-12-11, giờ ban ngày 06–17; 1620 giờ có đủ số liệu, 182 giờ trạm có mưa (11.2 %)
+Trạm dùng (số giờ): VVCT 180, VVTS 180, VVPQ 180, VVDN 180, VVNB 180, VVCI 180, VVPB 180, VVCR 180, VVDL 180
+Quy tắc | trúng / nhầm / sót | POD | FAR | CSI | PSS | 'có thể mưa' (mưa/khô) | giờ mưa mà ghi 'Nhiều nắng' / số giờ ghi 'Nhiều nắng'
+Chỉ ICON (hiện tại) | 108 / 138 / 74 | 0.59 | 0.56 | 0.34 | 0.50 | – | 32 / 1095
+Chỉ best_match | 146 / 430 / 36 | 0.80 | 0.75 | 0.24 | 0.50 | – | 14 / 832
+Một trong hai | 154 / 469 / 28 | 0.85 | 0.75 | 0.24 | 0.52 | – | 14 / 832
+Cả hai | 100 / 99 / 82 | 0.55 | 0.50 | 0.36 | 0.48 | – | 32 / 1095
+ICON hoặc best ≥ 0,2 mm | 138 / 281 / 44 | 0.76 | 0.67 | 0.30 | 0.56 | – | 21 / 989
+ICON hoặc best ≥ 0,5 mm | 126 / 177 / 56 | 0.69 | 0.58 | 0.35 | 0.57 | – | 29 / 1068
+ICON hoặc best ≥ 1 mm | 119 / 152 / 63 | 0.65 | 0.56 | 0.36 | 0.55 | – | 30 / 1085
+ICON ≥ 0,3 mm hoặc best ≥ 0,3 mm | 129 / 203 / 53 | 0.71 | 0.61 | 0.34 | 0.57 | – | 26 / 1037
+ICON ≥ 0,5 mm hoặc best ≥ 0,5 mm | 106 / 117 / 76 | 0.58 | 0.52 | 0.35 | 0.50 | – | 29 / 1068
+ICON; bất đồng → có thể mưa | 108 / 138 / 28 | 0.79 | 0.56 | 0.39 | 0.67 | 46/331 | 14 / 832
+
+Nhắc mang ô (cửa sổ 4 giờ, 1755 cửa sổ, 348 có mưa): cách tính | ngưỡng | trúng/nhầm/sót | POD FAR CSI PSS
+ICON (hiện tại) | 20 % | 270/344/78 | 0.78 0.56 0.39 0.53
+ICON (hiện tại) | 30 % | 249/246/99 | 0.72 0.50 0.42 0.54
+ICON (hiện tại) | 40 % | 225/210/123 | 0.65 0.48 0.40 0.50
+ICON (hiện tại) | 50 % | 202/154/146 | 0.58 0.43 0.40 0.47
+best_match | 20 % | 344/775/4 | 0.99 0.69 0.31 0.44
+best_match | 30 % | 329/624/19 | 0.95 0.65 0.34 0.50
+best_match | 40 % | 311/544/37 | 0.89 0.64 0.35 0.51
+best_match | 50 % | 296/433/52 | 0.85 0.59 0.38 0.54
+lớn hơn của hai | 20 % | 344/803/4 | 0.99 0.70 0.30 0.42
+lớn hơn của hai | 30 % | 332/655/16 | 0.95 0.66 0.33 0.49
+lớn hơn của hai | 40 % | 315/577/33 | 0.91 0.65 0.34 0.50
+lớn hơn của hai | 50 % | 303/464/45 | 0.87 0.60 0.37 0.54
+trung bình hai | 20 % | 330/631/18 | 0.95 0.66 0.34 0.50
+trung bình hai | 30 % | 306/459/42 | 0.88 0.60 0.38 0.55
+trung bình hai | 40 % | 280/298/68 | 0.80 0.52 0.43 0.59
+trung bình hai | 50 % | 239/201/109 | 0.69 0.46 0.44 0.54
+trung bình ≥ 30 % hoặc có giờ mưa theo quy tắc giờ | 30 % | 307/485/41 | 0.88 0.61 0.37 0.54
+trung bình ≥ 40 % hoặc có giờ mưa theo quy tắc giờ | 40 % | 284/360/64 | 0.82 0.56 0.40 0.56
+trung bình ≥ 50 % hoặc có giờ mưa theo quy tắc giờ | 50 % | 259/298/89 | 0.74 0.54 0.40 0.53
+ICON ≥ 20 % hoặc best có giờ ≥ 0,5 mm | 20 % | 283/389/65 | 0.81 0.58 0.38 0.54
+ICON ≥ 30 % hoặc best có giờ ≥ 0,5 mm | 30 % | 269/303/79 | 0.77 0.53 0.41 0.56
+ICON ≥ 40 % hoặc best có giờ ≥ 0,5 mm | 40 % | 249/273/99 | 0.72 0.52 0.40 0.52
+
+Thẻ theo ngày (135 ngày-trạm, 52 ngày có mưa ban ngày): quy tắc | trúng/nhầm/sót/đúng-khô | POD FAR CSI PSS
+ICON (hiện tại) | 36/12/16/71 | 0.69 0.25 0.56 0.55
+best_match | 50/58/2/25 | 0.96 0.54 0.45 0.26
+ICON hoặc best tổng ≥ 1 mm | 48/31/4/52 | 0.92 0.39 0.58 0.55
+ICON hoặc best tổng ≥ 2 mm | 43/17/9/66 | 0.83 0.28 0.62 0.62
+ICON hoặc best tổng ≥ 5 mm | 36/13/16/70 | 0.69 0.27 0.55 0.54
+ICON tổng ≥ 1 mm hoặc best tổng ≥ 1 mm | 47/29/5/54 | 0.90 0.38 0.58 0.55
+ICON tổng ≥ 2 mm hoặc best tổng ≥ 2 mm | 40/13/12/70 | 0.77 0.25 0.62 0.61
+
+Nhãn ban ngày khi quy tắc ≥0,5 mm nói không mưa và ICON gọi "Nhiều nắng": 1068 giờ; mưa 29 (3 %), BKN/OVC 145 (14 %)
+  trong đó best_match báo mưa nhỏ (đề xuất đổi thành "Nhiều mây"): 236 giờ; mưa 15 (6 %), BKN/OVC 59 (25 %)
+  còn lại giữ "Nhiều nắng": 832 giờ; mưa 14 (2 %), BKN/OVC 86 (10 %)
