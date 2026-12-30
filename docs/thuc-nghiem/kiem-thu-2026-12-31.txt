@@ -1,4 +1,4 @@
-Toàn bộ kiểm thử và đối chiếu giao diện với API thật, 2026-12-30T22:01Z – 22:13Z (12:01 – 12:13 ngày 31/12/2026, giờ Việt Nam)
+Toàn bộ kiểm thử và đối chiếu giao diện với API thật, 2026-12-30T22:01Z – 22:13Z (05:01 – 05:13 ngày 31/12/2026, giờ Việt Nam)
 Mã ứng dụng: bản sửa hai lời nhắc nút Cập nhật đã bỏ (commit chứa tệp này); Node.js v22.20.0; Playwright 1.62.1; Google Chrome 159.0.8154.113; Windows 11
 
 npm test                     logic (node:test) 46/46 (lần chạy đầy đủ ghi 47/47 vì phép kiểm lời nhắc lúc đó còn là ca riêng; sau khi gộp vào ca độ mới dữ liệu, chạy lại 46/46); trình duyệt 1 (tests/browser.cjs) 78/78; trình duyệt 2 (tests/live-browser.cjs) 15/15
