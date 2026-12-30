@@ -39,7 +39,7 @@ function merge(d) {
     if ((wet(ca) && sa >= 2) || ca >= 95) return;
     if (wet(cb) && sb >= 2) { dy.weather_code[i] = cb; dy.precipitation_sum[i] = sb; } else if (wet(ca)) { dy.weather_code[i] = 3; dy.sunshine_duration[i] = null; }
   });
-  for (const k of ["precipitation", "precipitation_probability", "sunshine_duration"]) h[k] = [...h[k].slice(1), null];
+  for (const k of ["precipitation", "precipitation_probability", "sunshine_duration", "wind_gusts_10m"]) if (h[k]) h[k] = [...h[k].slice(1), null];
   // ô HH (giờ HH–HH+1): mưa ở mốc HH+1 nếu có; mốc HH có mã mưa (của giờ trước) thì gọi theo mây của mốc HH; còn lại giữ mã mốc HH
   const code = h.weather_code, byCloud = cl => cl == null ? 3 : cl >= 60 ? 3 : cl >= 30 ? 2 : cl >= 10 ? 1 : 0;
   h.weather_code = code.map((v, k) => wet(code[k + 1]) ? code[k + 1] : wet(v) ? byCloud(h.cloud_cover[k]) : v ?? null);
@@ -52,7 +52,10 @@ function merge(d) {
     const b = B(h, k), w = (Date.parse(c.time + "Z") - Date.parse(h.time[i] + "Z")) / 3600e3, bNow = b?.[i] != null && b?.[i + 1] != null ? b[i] + (b[i + 1] - b[i]) * w : b?.[i];
     if (c[k] != null && bNow != null) c[k] = avg(c[k], bNow);
   }
-  c.weather_code = h.weather_code[i]; c.precipitation = h.precipitation[i]; c.precipitation_probability = h.precipitation_probability[i];
+  // sương mù (45, 48) hoặc dông (≥ 95) tức thời của khối 15 phút mà ô giờ không có thì giữ; còn lại theo ô giờ đang diễn ra
+  const raw = c.weather_code, hour = h.weather_code[i];
+  if (!(([45, 48].includes(raw) && hour <= 3) || (raw >= 95 && hour < 95))) c.weather_code = hour;
+  c.precipitation = h.precipitation[i]; c.precipitation_probability = h.precipitation_probability[i];
   c.sky = { sunshine_duration: h.sunshine_duration[i] ?? c.sunshine_duration, interval: h.sunshine_duration[i] != null ? 3600 : c.interval, cloud_cover: h.cloud_cover[i] ?? c.cloud_cover };
   for (const k of ["uv_index", "visibility"]) if (c[k] == null) { c[k] = h[k]?.[i]; d.current_units[k] = d.hourly_units[k]; }
   return d;

@@ -1,7 +1,7 @@
 // Kiểm thử hồi quy tìm kiếm và link chia sẻ (F01–F04, F08–F10, F13; ca 19–22) trên trình duyệt thật.
 // Dữ liệu mẫu chép từ phản hồi thật ngày 30/12/2026 của Open-Meteo Geocoding (GeoNames) và Nominatim, giữ đúng cấu trúc (address.county…).
 const assert = require('node:assert/strict');
-const gn = (id, name, admin1, latitude, longitude) => ({ id, name, admin1, country: 'Việt Nam', country_code: 'VN', latitude, longitude });
+const gn = (id, name, admin1, latitude, longitude, admin2) => ({ id, name, admin1, ...(admin2 && { admin2 }), country: 'Việt Nam', country_code: 'VN', latitude, longitude });
 const osm = (name, lat, lon, address) => ({ name, lat: String(lat), lon: String(lon), address: { country_code: 'vn', ...address } });
 // "Long Bình": GeoNames có hai nơi ở Đồng Nai cách ~77 km (Biên Hòa; Hớn Quản, tỉnh cũ Bình Phước) và một ở TP.HCM sát Biên Hòa
 const LONG_BINH = [gn(1, 'Long Bình', 'Quang Ngai', 15.26667, 108.8), gn(2, 'Long Bình', 'Da Nang', 15.43333, 108.66667), gn(3, 'Long Bình', 'Dak Lak', 13.45, 109.21667),
@@ -10,8 +10,9 @@ const LONG_BINH_OSM = [osm('Phường Long Bình', 10.8480998, 106.8314228, { su
   osm('Phường Long Bình', 10.9726546, 106.8874294, { suburb: 'Phường Long Bình', city: 'Đồng Nai', state: 'Thành phố Đồng Nai' }),
   osm('Long Bình', 10.9481, 105.0836, { town: 'Long Bình', county: 'Xã Khánh Bình', state: 'Tỉnh An Giang' }),
   osm('Khóm Long Bình', 9.9535, 106.3464, { quarter: 'Khóm Long Bình', county: 'Phường Long Đức', state: 'Tỉnh Vĩnh Long' })];
-const AP_LONG_BINH = [gn(21, 'Ấp Long Bình', 'Dong Thap', 10.3, 106.56667), gn(22, 'Ấp Long Bình', 'Dong Thap', 10.81667, 105.33333),
-  gn(23, 'Ấp Long Bình', 'Vinh Long', 10.1, 106.05), gn(24, 'Ấp Long Bình', 'Tay Ninh', 11.25, 106.15), gn(25, 'Long Bình', 'Vinh Long', 9.55, 106.41667)];
+// admin2: huyện cũ GeoNames ghi (phản hồi thật 31/12/2026)
+const AP_LONG_BINH = [gn(21, 'Ấp Long Bình', 'Dong Thap', 10.3, 106.56667, 'Huyện Gò Công Tây'), gn(22, 'Ấp Long Bình', 'Dong Thap', 10.81667, 105.33333, 'Thị Xã Hồng Ngự'),
+  gn(23, 'Ấp Long Bình', 'Vinh Long', 10.1, 106.05, 'Tam Bình'), gn(24, 'Ấp Long Bình', 'Tay Ninh', 11.25, 106.15, 'Huyện Hòa Thành'), gn(25, 'Long Bình', 'Vinh Long', 9.55, 106.41667, 'Huyện Duyên Hải')];
 const AP_LONG_BINH_OSM = [osm('Ấp Long Bình', 10.642, 106.5253, { hamlet: 'Ấp Long Bình', village: 'Xã Mỹ Yên', state: 'Tỉnh Tây Ninh' })];
 const KHOM_1_OSM = [osm('Khóm 1', 9.1686, 105.1438, { quarter: 'Khóm 1', county: 'Phường Lý Văn Lâm', state: 'Tỉnh Cà Mau' }),
   osm('Khóm 1', 9.1755, 105.1481, { quarter: 'Khóm 1', city: 'Cà Mau', county: 'Phường Tân Thành', state: 'Tỉnh Cà Mau' }),
@@ -43,7 +44,8 @@ module.exports = async ({ page, test, json, reset, ready, base, setGeocoding, se
     await reset(); searches = 0; setGeocoding(r => json(r, { results: LONG_BINH })); nominatimSearch(LONG_BINH_OSM);
     await typed('Long Bình');
     assert.equal(searches, 0, 'đang gõ: không gọi Nominatim tìm kiếm');
-    assert.equal((await regions()).filter(r => r === 'Đồng Nai').length, 2, 'Biên Hòa và Hớn Quản là hai nơi');
+    const dongNai = (await regions()).filter(r => r.startsWith('Đồng Nai'));
+    assert.equal(dongNai.length, 2, 'Biên Hòa và Hớn Quản là hai nơi'); assert.equal(new Set(dongNai).size, 2, 'R02: hai dòng cùng tên, cùng tỉnh có thông tin phân biệt');
     await enter();
     const r = await rows();
     const hcm = r.find(([n, reg]) => n === 'Phường Long Bình' && reg === 'Thành phố Hồ Chí Minh'), dn = r.find(([n, reg]) => n === 'Phường Long Bình' && reg === 'Thành phố Đồng Nai');
@@ -58,7 +60,12 @@ module.exports = async ({ page, test, json, reset, ready, base, setGeocoding, se
   await test('S02 F02, F09 Ấp Long Bình: hai ấp cùng Đồng Tháp cách 147 km đều còn; gõ không dấu “ap long binh” vẫn giữ ấp của OSM', async () => {
     await reset(); setGeocoding(r => json(r, { results: AP_LONG_BINH })); nominatimSearch(AP_LONG_BINH_OSM);
     await typed('ấp long bình');
-    assert.equal((await regions()).filter(r => r === 'Đồng Tháp').length, 2);
+    // R02: hai ấp cùng tên, cùng tỉnh phải phân biệt được bằng chữ (huyện cũ GeoNames ghi, khoảng cách tới nơi đang đứng)
+    const dt = (await regions()).filter(r => r.startsWith('Đồng Tháp'));
+    assert.equal(dt.length, 2); assert.equal(new Set(dt).size, 2, 'hai dòng Đồng Tháp không được giống hệt nhau');
+    assert.ok(dt.some(r => r.includes('khu vực Gò Công Tây cũ')) && dt.some(r => r.includes('khu vực Hồng Ngự cũ')), dt.join(' / '));
+    assert.ok(dt.every(r => /cách bạn \d+ km/.test(r)), 'có khoảng cách tới nơi đang đứng');
+    assert.ok((await regions()).includes('Vĩnh Long'), 'dòng không trùng thì giữ nguyên dòng phụ ngắn');
     for (const q of ['ap long binh', 'ấp long bình', 'ẤP LONG BÌNH'.normalize('NFD')]) {
       await typed(q); await enter();
       assert.ok((await rows()).some(([n, reg]) => n === 'Ấp Long Bình' && reg === 'Xã Mỹ Yên, Tỉnh Tây Ninh'), q);
@@ -155,6 +162,94 @@ module.exports = async ({ page, test, json, reset, ready, base, setGeocoding, se
     await page.waitForFunction(() => document.getElementById('place-region').textContent === 'Việt Nam');
     await page.waitForTimeout(2500); assert.ok(asked >= 2, 'đã thử tra ngược (kể cả thử lại)');
     assert.equal(await page.locator('#place-region').innerText(), 'Việt Nam', 'chưa xác định được tỉnh: không đoán Đồng Nai');
+    setNominatim(defaultNominatim);
+  });
+
+  // ---- Review lần 2 (R01–R09, 31/12/2026) ----
+  await test('S10 R01 Xã và phường cùng tên cách 0,5 km là hai nơi; “Đồng Hai” không bị ghép vào Xã Đông Hải cách 11 km chỉ vì giống nhau khi bỏ dấu', async () => {
+    await reset(); setGeocoding(r => json(r, {}));
+    nominatimSearch([osm('Xã Bình An', 10.0, 106.0, { county: 'Xã Bình An', state: 'Tỉnh Vĩnh Long' }), osm('Phường Bình An', 10.0045, 106.0, { suburb: 'Phường Bình An', state: 'Tỉnh Vĩnh Long' })]);
+    await typed('phường bình an'); await enter();
+    assert.deepEqual(await names(), ['Phường Bình An', 'Xã Bình An'], 'cả hai còn, đúng cấp người dùng gõ đứng đầu');
+    setGeocoding(r => json(r, { results: [gn(61, 'Đồng Hai', 'Vinh Long', 9.6646, 106.45)] })); nominatimSearch(DONG_HAI_OSM);
+    await typed('xã đông hải'); await enter();
+    const r = await rows();
+    assert.ok(r.some(([n, reg]) => n === 'Đồng Hai' && reg === 'Vĩnh Long'), 'Đồng Hai còn riêng');
+    assert.equal(r.filter(([n]) => n === 'Xã Đông Hải').length, 2);
+  });
+
+  await test('S11 R05 GeoNames treo, OSM đã trả: hiện kết quả OSM ngay (không chờ 15 giây), vẫn báo đang chờ; GeoNames về sau thì ghép, hết aria-busy', async () => {
+    await reset(); let release; const hold = new Promise(r => release = r);
+    setGeocoding(async r => { await hold; return json(r, { results: DONG_HAI }); }); nominatimSearch(DONG_HAI_OSM);
+    const started = Date.now();
+    await page.locator('#location-input').fill('xã đông hải'); await page.locator('#location-input').press('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('#search-results .result-button').length === 2, null, { timeout: 4000 });
+    assert.ok(Date.now() - started < 4000, `hiện sau ${Date.now() - started} ms`);
+    assert.deepEqual(await names(), ['Xã Đông Hải', 'Xã Đông Hải']);
+    assert.match(await page.locator('#search-status').innerText(), /Tìm thấy 2 địa điểm\. Đang tìm thêm trong Open-Meteo/);
+    assert.equal(await page.locator('#search-form').getAttribute('aria-busy'), 'true', 'còn một nguồn đang chờ');
+    await page.locator('#search-results .result-button').nth(1).focus();
+    release(); await done();
+    assert.deepEqual(await names(), ['Xã Đông Hải', 'Xã Đông Hải', 'Đông Hải', 'Đông Hải']);
+    assert.equal(await page.locator('#search-form').getAttribute('aria-busy'), null);
+    assert.equal(await page.evaluate(() => document.activeElement?.querySelector('.result-region')?.textContent), 'Tỉnh Vĩnh Long', 'focus giữ đúng nơi khi nguồn sau về');
+  });
+
+  await test('S12 R08 Truy vấn nhiều cấp “khóm 1, phường thanh đức, vĩnh long”: đúng phường lên đầu dù nguồn trả theo thứ tự khác', async () => {
+    await reset(); setGeocoding(r => json(r, {})); nominatimSearch(KHOM_1_OSM);
+    for (const q of ['khóm 1, phường thanh đức, vĩnh long', 'khom 1, thanh duc, tinh vinh long']) {
+      await typed(q); await enter();
+      assert.equal((await regions())[0], 'Phường Thanh Đức, Tỉnh Vĩnh Long', q);
+    }
+    await typed('khóm 1, phường tân thành'); await enter();
+    assert.equal((await regions())[0], 'Phường Tân Thành, Tỉnh Cà Mau');
+  });
+
+  await test('S13 R06 GeoNames ghi VN mà tọa độ 0,0 hoặc ngoài lãnh thổ: bỏ; đảo xa bờ (Cô Tô) vẫn giữ', async () => {
+    await reset();
+    setGeocoding(r => json(r, { results: [gn(71, 'Đông Hải', 'Ca Mau', 0, 0), gn(72, 'Đông Hải', 'Ca Mau', 13.75, 100.5), gn(31, 'Đông Hải', 'Ha Tinh', 18.16667, 106.28333)] }));
+    await typed('đông hải');
+    assert.deepEqual(await regions(), ['Hà Tĩnh']);
+    setGeocoding(r => json(r, { results: [gn(73, 'Cô Tô', 'Quang Ninh', 20.97268, 107.76578)] }));
+    await typed('cô tô'); assert.deepEqual(await names(), ['Cô Tô']);
+  });
+
+  await test('S14 R09 Đổi chữ là bỏ ngay danh sách cũ (không chọn nhầm nơi cũ trong 350 ms chờ); bàn phím trên điện thoại 320 và 390 px: Tab, Shift+Tab, Space ở “Tìm thêm”, Enter, Escape', async () => {
+    await reset(); setGeocoding(r => json(r, { results: DONG_HAI })); nominatimSearch(DONG_HAI_OSM);
+    await typed('xã đông hải'); assert.ok((await names()).length > 0);
+    await page.locator('#location-input').press('End'); await page.keyboard.type('x');
+    assert.equal(await page.locator('#search-results .result-button').count(), 0, 'ngay khi gõ thêm chữ, trước khi tìm lại');
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 }); await reset(); setGeocoding(r => json(r, { results: DONG_HAI })); nominatimSearch(DONG_HAI_OSM);
+      await page.locator('#location-input').focus(); await page.keyboard.type('xã đông hải');
+      await page.waitForFunction(() => /Bấm “Tìm thêm”/.test(document.getElementById('search-status').innerText), null, { timeout: 8000 });
+      const focusIs = () => page.evaluate(() => { const a = document.activeElement; return a.id || a.className; });
+      await page.keyboard.press('Tab'); assert.equal(await focusIs(), 'result-button', `${width}: Tab từ ô nhập tới kết quả đầu`);
+      await page.keyboard.press('Shift+Tab'); assert.equal(await focusIs(), 'location-input', `${width}: Shift+Tab về ô nhập`);
+      await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab');
+      assert.equal(await focusIs(), 'search-more', `${width}: Tab tới “Tìm thêm”`);
+      await page.keyboard.press('Space');
+      assert.equal(await focusIs(), 'search-status', `${width}: focus về dòng trạng thái, không rơi về đầu trang`);
+      await done(); assert.equal((await names()).length, 4);
+      await page.keyboard.press('Tab'); assert.equal(await focusIs(), 'result-button', `${width}: Tab tiếp tới kết quả đầu`);
+      assert.equal(await page.evaluate(() => document.activeElement.querySelector('.result-name').textContent), 'Xã Đông Hải');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width}: không cuộn ngang`);
+      await page.keyboard.press('Enter'); await ready();
+      assert.equal(await page.locator('#place-name').innerText(), 'Xã Đông Hải');
+      await page.locator('#location-drawer > summary').click(); await page.locator('#location-input').focus(); await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#location-drawer').evaluate(d => d.open), false, `${width}: Escape đóng bảng chọn`);
+      assert.equal(await focusIs(), '', `${width}: focus về nút mở bảng`); // summary không có id/class
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  await test('S15 R07 Link chia sẻ mà tra ngược chỉ có tên làng trùng tên tỉnh (“Vĩnh Long” ở Hà Tĩnh): không suy ra tỉnh Vĩnh Long, ghi Việt Nam', async () => {
+    const link = `${base}/?lat=18.43733&lon=105.78052&place=${encodeURIComponent('Vĩnh Long')}`;
+    setNominatim(r => new URL(r.request().url()).searchParams.get('lat') === '18.43733' ? json(r, { lat: '18.43733', lon: '105.78052', address: { village: 'Vĩnh Long', country_code: 'vn' } }) : defaultNominatim(r));
+    await page.goto(link); await ready();
+    await page.waitForFunction(() => document.getElementById('place-name').textContent === 'Vĩnh Long');
+    await page.waitForTimeout(3000); // đủ cho cả hai lượt tra ngược (mức 18 rồi mức 10, cách nhau 1 giây)
+    assert.equal(await page.locator('#place-region').innerText(), 'Việt Nam');
     setNominatim(defaultNominatim);
   });
 };

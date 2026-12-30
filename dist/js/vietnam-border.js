@@ -22,6 +22,11 @@ globalThis.MayVietnam = (() => {
     [9.2, 9.4, 103.4, 103.56], // Thổ Chu
     [15.34, 15.44, 109.06, 109.18], // Lý Sơn
     [10.45, 10.58, 108.88, 109.0], // Phú Quý
+    // Đảo nằm ngoài vùng đệm 15 km (dò bằng GeoNames thật 31/12/2026: Cô Tô, Cồn Cỏ, Hòn Khoai, Lại Sơn, các Hòn Tre ở An Giang bị loại nhầm)
+    [20.8, 21.3, 107.55, 108.05], // Cô Tô, Thanh Lân, đảo ngoài Vân Đồn
+    [17.12, 17.2, 107.3, 107.38], // Cồn Cỏ
+    [8.38, 8.48, 104.78, 104.88], // Hòn Khoai
+    [9.55, 10.35, 104.25, 104.95], // Nam Du, Lại Sơn, Hòn Tre, Bà Lụa (dưới 10,35° để không lấn đảo Campuchia)
   ];
   const BUFFER_KM = 15;
   function inside(ring, x, y) {
@@ -125,20 +130,25 @@ globalThis.MayVietnam = (() => {
   // Các trường địa chỉ OSM có thể chứa tên xã/phường (vd khóm: { quarter: "Khóm 1", county: "Phường Nguyệt Hóa" }); chỉ nhận giá trị
   // đúng dạng Xã/Phường/Đặc khu còn tồn tại, không coi mọi "county" là xã (có nơi là "Huyện …" đã giải thể).
   const COMMUNE_FIELDS = ["county", "municipality", "city_district", "suburb", "town", "village", "city"];
+  // Chuỗi từ API có thể ở dạng NFD (dấu tách rời): chuẩn hóa NFC trước khi so với các mẫu "Xã ", "Phường "…
+  const nfc = v => typeof v === "string" ? v.normalize("NFC") : v;
   function fromOSM(item, reverse = false) {
-    const a = item?.address || {}, latitude = coord(item?.lat), longitude = coord(item?.lon);
+    const a = Object.fromEntries(Object.entries(item?.address || {}).map(([k, v]) => [k, nfc(v)])), latitude = coord(item?.lat), longitude = coord(item?.lon);
+    item = { ...item, name: nfc(item?.name), display_name: nfc(item?.display_name) };
     if (String(a.country_code || "").toLowerCase() !== "vn" || !contains(latitude, longitude)) return null; // NaN, ngoài miền, ngoài Việt Nam
     // Định vị: ưu tiên cấp xã/phường/thị trấn/đặc khu (bản đồ hay có thôn/ấp ở cấp thấp hơn, vd "Ấp Lý Lịch" thay cho "Xã Phú Lý").
     const local = LOCAL.map(k => a[k]).filter(Boolean);
     // thiếu xã/phường thì lấy cấp kế tiếp còn tồn tại (bỏ huyện/thị xã đã giải thể, bỏ tổ dân phố/ấp/khóm), thường là tên phường trơn hoặc tỉnh
-    const name = String((reverse ? local.find(v => COMMUNE.test(v)) || local.find(v => !dissolved(v) && !SUBUNIT.test(v)) : item.name || String(item.display_name || "").split(",")[0]) || "").trim();
+    // Có hai xã/phường trong địa chỉ thì lấy cấp ngoài (xếp sau trong LOCAL): cấp trong là đơn vị cũ đã nhập, như quy tắc khi tìm kiếm
+    // (searchNominatim bỏ xã/phường nằm trong xã/phường khác).
+    const name = String((reverse ? local.findLast(v => COMMUNE.test(v) && !dissolved(v)) || local.find(v => !dissolved(v) && !SUBUNIT.test(v)) : item.name || String(item.display_name || "").split(",")[0]) || "").trim();
     if (!name) return null;
     const commune = COMMUNE_FIELDS.map(k => a[k]).find(v => v && COMMUNE.test(v) && !dissolved(v) && v !== name);
     const admin1 = [...new Set([commune, provinceOf(a.state, a.city) || provinceFor(name)].filter(v => v && v !== name))].join(", ");
     return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
   }
   // Tìm theo tên: tách chữ chỉ cấp hành chính ở đầu ("xã", "phường"…) vì tên trong GeoNames không kèm cấp ("Đông Hải", không "Xã Đông Hải").
-  const fold = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/\s+/g, " ").trim();
+  const fold = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐÐ]/g, "d").toLowerCase().replace(/\s+/g, " ").trim();
   const LEVEL = /^(xa|phuong|thi tran|thi xa|dac khu|tinh|thanh pho|quan|huyen)( |$)/;
   function splitQuery(query) {
     const full = expand(query), level = fold(full).match(LEVEL)?.[1] || "";
@@ -149,12 +159,20 @@ globalThis.MayVietnam = (() => {
   const CENTRAL = /^Thành phố (Hà Nội|Hồ Chí Minh|Hải Phòng|Đà Nẵng|Cần Thơ|Huế|Đồng Nai)$/;
   const dissolved = name => /^(Huyện|Quận|Thị xã|Thị trấn) /.test(name) || (/^Tỉnh /.test(name) && name.slice(5) in MERGED)
     || (/^Thành phố /.test(name) && !CENTRAL.test(name));
-  const isCommune = name => COMMUNE.test(String(name || "")) && !dissolved(String(name));
+  const isCommune = name => { const s = String(name || "").normalize("NFC"); return COMMUNE.test(s) && !dissolved(s); };
   // So khớp tên giữa các nguồn: bỏ dấu (NFC hay NFD đều như nhau), đ/Đ, chữ hoa, dấu câu, viết tắt và tiền tố cấp hành chính
   // ("TP. Hồ Chí Minh" = "Thành phố Hồ Chí Minh" = "ho chi minh"; "Phường Long Bình" = "Long Bình"). Không bỏ "ấp", "khóm"…
   // vì "Ấp Long Bình" là nơi khác với "Long Bình".
   const ADMIN = /^(xa|phuong|thi tran|thi xa|dac khu|tinh|thanh pho|quan|huyen) /;
   const canonical = name => fold(expand(name)).replace(/[^a-z0-9]+/g, " ").trim().replace(ADMIN, "");
+  // Bỏ dấu chỉ để tìm; xác nhận hai bản ghi là một nơi thì cần đúng dấu: "Đông Hải" ≠ "Đồng Hai". Dấu thanh tách khỏi chữ và xếp riêng
+  // theo từng tiếng để kiểu bỏ dấu cũ/mới vẫn bằng nhau ("Hoà" = "Hòa"). Một bên không dấu (GeoNames có khi ghi "Dong Hai") → 1 (chỉ khớp bỏ dấu).
+  const TONE = /[̣̀́̃̉]/g;
+  const plain = name => expand(name).normalize("NFC").replace(/Ð/g, "Đ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+    .replace(/^(xã|phường|thị trấn|thị xã|đặc khu|tỉnh|thành phố|quận|huyện) /, "");
+  const exact = name => plain(name).split(" ").map(w => { const d = w.normalize("NFD"); return d.replace(TONE, "").normalize("NFC") + (d.match(TONE) || []).sort().join(""); }).join(" ");
+  const nameMatch = (a, b) => canonical(a) !== canonical(b) ? 0
+    : canonical(a) !== plain(a) && canonical(b) !== plain(b) ? (exact(a) === exact(b) ? 2 : 0) : 1; // cả hai có dấu thì phải đúng dấu
   // Cấp người dùng gõ ở đầu truy vấn: hành chính (xã, phường, đặc khu) hoặc dưới xã (ấp, khóm, thôn, xóm, bản, sóc, khu phố, tổ dân phố).
   const SUB = /^(ap|khom|thon|xom|ban|soc|khu pho|to dan pho) /, LEVEL_OF = /^(xa|phuong|dac khu|ap|khom|thon|xom|ban|soc|khu pho|to dan pho) /; // không có thị trấn: đã giải thể từ 1/7/2025, isCommune cũng loại
   const levelOf = text => fold(expand(text)).replace(/[^a-z0-9]+/g, " ").trim().match(LEVEL_OF)?.[1] || "";
@@ -167,5 +185,5 @@ globalThis.MayVietnam = (() => {
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude * r) * Math.cos(b.latitude * r) * Math.sin(dLon / 2) ** 2;
     return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
   }
-  return { contains, province, currentProvince, nearest, expand, fromOSM, splitQuery, isCommune, canonical, levelOf, subunitOf, provinceOfPlace, distanceBetween };
+  return { contains, province, currentProvince, nearest, expand, fromOSM, splitQuery, isCommune, canonical, nameMatch, levelOf, subunitOf, provinceOfPlace, distanceBetween };
 })();

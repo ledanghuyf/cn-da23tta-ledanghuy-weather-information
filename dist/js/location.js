@@ -75,17 +75,20 @@
       state.here = here; nearby = null; lockSearch(false);
       const shared = WeatherDataTools.sharedLocation(window.location.search);
       // Link chia sẻ mở nơi trong link; link trỏ ra nước ngoài thì về nơi đang đứng.
-      const target = shared && { ...shared, vietnamOnly: true };
+      const target = shared && { ...shared };
       // Link không có tên tỉnh: tra ngược đúng tọa độ trong link (giữ nguyên tọa độ), không chặn việc tải thời tiết; có tỉnh thì điền vào
       // dòng phụ nếu vẫn đang xem nơi đó. Không xác định được thì để trống (ghi Việt Nam), không lấy tỉnh của tỉnh lỵ gần nhất
       // (Phường Long Bình, TP.HCM gần Biên Hòa của Đồng Nai hơn).
       if (target && !target.admin1 && MayVietnam.contains(target.latitude, target.longitude)) void nameCoordinates(target.latitude, target.longitude).then(named => {
         const province = MayVietnam.provinceOfPlace(named);
         if (!province || token !== serial) return;
+        const region = window.MayNews?.regionOf(target);
         target.admin1 = province;
-        if (state.location === target) $("place-region").textContent = regionLabel(target);
+        if (state.location !== target) return; // chưa tải xong thời tiết: dòng phụ và tin sẽ dùng tỉnh vừa điền
+        $("place-region").textContent = regionLabel(target);
+        if (window.MayNews?.regionOf(target) !== region) void window.MayNews.load(target); // tỉnh đổi vùng tin (vd tên trùng ở miền khác): tải lại tin
       });
-      if (!(target && (await loadWeather(target) || !state.lastError?.outside))) await loadWeather({ ...here, vietnamOnly: true });
+      if (!(target && (await loadWeather(target) || !state.lastError?.outside))) await loadWeather(here);
     };
     try { navigator.geolocation.getCurrentPosition(onPosition, onError, { enableHighAccuracy: false, timeout: 30000, maximumAge: 0 }); }
     catch (error) { onError({ code: error?.name === "SecurityError" ? 1 : 0 }); }

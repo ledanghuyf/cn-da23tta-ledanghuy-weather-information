@@ -126,3 +126,54 @@ test('Gộp hai mô hình: giá trị kỳ vọng tính tay từ đầu vào (kh
   assert.equal(d.current.temperature_2m, 26.4);
   assert.equal(d.current.weather_code, 63); assert.equal(d.current.precipitation, 0.6); assert.equal(d.current.precipitation_probability, 40);
 });
+
+// ---- Review lần 2 (R01–R11, 31/12/2026) ----
+test('R01 Tên trùng sau khi bỏ dấu chưa phải một nơi: cả hai có dấu thì phải đúng dấu; kiểu bỏ dấu cũ/mới, NFC/NFD vẫn bằng nhau', () => {
+  for (const [a, b, want] of [['Đông Hải', 'Xã Đông Hải', 2], ['Đồng Hai', 'Xã Đông Hải', 0], ['Long Hoà', 'Long Hòa', 2], ['Thuỷ', 'Thủy', 2],
+    ['Xã Đông Hải'.normalize('NFD'), 'Đông Hải', 2], ['Dong Hai', 'Xã Đông Hải', 1], ['TP. Hồ Chí Minh', 'Thành phố Hồ Chí Minh', 2], ['Ðà Lạt', 'Đà Lạt', 2], ['Long Bình', 'Long Hòa', 0]])
+    assert.equal(vn.nameMatch(a, b), want, `${a} | ${b}`);
+  assert.equal(vn.levelOf('Xã Bình An'), 'xa'); assert.equal(vn.levelOf('Phường Bình An'), 'phuong', 'khác cấp: samePlace không coi là một');
+});
+
+test('R03 ICON thiếu tổng mưa ngày (ngày cuối): số lấy best_match thì nguồn ghi best_match; 0 mm là có số, không phải thiếu', () => {
+  const day = (sa, sb, ca = 3, cb = 3) => { const d = twoModels(); Object.assign(d.daily, { precipitation_sum_icon_seamless: [sa], precipitation_sum_best_match: [sb], weather_code_icon_seamless: [ca], weather_code_best_match: [cb] });
+    const m = M.merge(d).daily; return [m.precipitation_sum[0], m.precipitation_sum_model[0]]; };
+  // Vĩnh Long 06/01/2027 (API thật 31/12/2026): ICON null, best_match 0,6 mm; Đông Hải (Cà Mau): ICON null, best_match 1,8 mm
+  assert.deepEqual(day(null, 0.6, null, 61), [0.6, 'best_match']);
+  assert.deepEqual(day(null, 1.8, null, 61), [1.8, 'best_match']);
+  assert.deepEqual(day(0, 0.6, 3, 61), [0, 'icon_seamless'], 'ICON có số 0 mm: vẫn là ICON');
+  assert.deepEqual(day(null, null, null, null), [null, null], 'cả hai thiếu: không ghi nguồn');
+  assert.deepEqual(day(1.2, null, 61, null), [1.2, 'icon_seamless']);
+});
+
+test('R04 Sương mù, dông tức thời của khối 15 phút không bị mã đầu giờ xóa; mưa của giờ vẫn ưu tiên hơn sương mù', () => {
+  const now = (raw, ca, cb = [3, 3, 3], ma = [0, 0, 0], mb = [0, 0, 0]) => { const d = twoModels({ ca, cb, ma, mb }); d.current.weather_code = raw; return M.merge(d).current.weather_code; };
+  // Hà Nội 00:15 31/12/2026 (API thật): current 45, mốc 00:00 mã 1
+  assert.equal(now(45, [1, 45, 3]), 45); assert.equal(now(48, [2, 3, 3]), 48);
+  assert.equal(now(95, [3, 61, 3], [3, 61, 3], [0, 2, 0]), 95, 'dông tức thời, giờ chỉ mưa thường: giữ dông');
+  assert.equal(now(45, [3, 61, 3], [3, 3, 3], [0, 2, 0]), 61, 'giờ có mưa: lấy mưa');
+  assert.equal(now(3, [3, 61, 3], [3, 3, 3], [0, 2, 0]), 61); assert.equal(now(1, [45, 3, 3]), 45, 'giờ có sương mù, khối 15 phút không: lấy theo giờ');
+});
+
+test('Gió giật theo giờ là cực đại của giờ trước mốc (tài liệu Open-Meteo): dời một mốc như lượng mưa', () => {
+  const d = twoModels(); Object.assign(d.hourly, { wind_gusts_10m_icon_seamless: [12, 30, 20], wind_gusts_10m_best_match: [14, 28, 22] });
+  assert.deepEqual([...M.merge(d).hourly.wind_gusts_10m], [30, 20, null], 'ô 00:00 (giờ 00–01) lấy mốc 01:00 của ICON');
+});
+
+test('R06 Ranh giới Việt Nam: đảo thật GeoNames ghi VN đều nhận; 0,0 và lãnh thổ nước láng giềng vẫn loại', () => {
+  // Tọa độ GeoNames thật 31/12/2026 trước đây bị loại nhầm
+  for (const [lat, lon, where] of [[20.97268, 107.76578, 'Cô Tô'], [17.15371, 107.33755, 'Cồn Cỏ'], [8.43451, 104.83275, 'Hòn Khoai'], [9.8, 104.63333, 'Lại Sơn'],
+    [10.31222, 104.32194, 'Hòn Tre Vinh'], [9.73987, 104.36332, 'Hòn Tre (Nam Du)'], [21.1373, 107.84873, 'Hòn Khoai Lang']]) assert.ok(vn.contains(lat, lon), where);
+  for (const [lat, lon, where] of [[0, 0, '0,0'], [10.48, 104.3, 'Kep (Campuchia)'], [10.61, 104.18, 'Kampot (Campuchia)'], [10.66, 103.25, 'Koh Rong (Campuchia)'], [13.75, 100.5, 'Bangkok'], [22.0, 108.3, 'Quảng Tây (Trung Quốc)']])
+    assert.equal(vn.contains(lat, lon), false, where);
+});
+
+test('R11 Tên và địa chỉ NFD từ API được chuẩn hóa NFC; tra ngược có hai xã/phường lồng nhau thì lấy cấp ngoài, như khi tìm kiếm', () => {
+  assert.equal(vn.isCommune('Xã Đông Hải'.normalize('NFD')), true);
+  const k = vn.fromOSM({ name: 'Khóm 1'.normalize('NFD'), lat: '9.917678', lon: '106.3259839', address: { country_code: 'vn', county: 'Phường Nguyệt Hóa'.normalize('NFD'), state: 'Tỉnh Vĩnh Long'.normalize('NFD') } });
+  assert.equal(k.name, 'Khóm 1'); assert.equal(k.admin1, 'Phường Nguyệt Hóa, Tỉnh Vĩnh Long');
+  const r = vn.fromOSM({ lat: '19.8068895', lon: '105.811989', address: { country_code: 'vn', suburb: 'Phường Đông Hải', county: 'Phường Hạc Thành', state: 'Tỉnh Thanh Hóa' } }, true);
+  assert.equal(r.name, 'Phường Hạc Thành', 'Phường Đông Hải cũ đã nhập vào Phường Hạc Thành (NQ 1686/NQ-UBTVQH15)');
+  const nfd = vn.fromOSM({ lat: '9.5646282', lon: '106.4500071', address: { country_code: 'vn', village: 'Ấp Bào'.normalize('NFD'), county: 'Xã Đông Hải'.normalize('NFD'), state: 'Tỉnh Vĩnh Long' } }, true);
+  assert.equal(nfd.name, 'Xã Đông Hải');
+});

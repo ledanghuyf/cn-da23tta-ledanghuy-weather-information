@@ -42,11 +42,18 @@
     // Nền trời theo thời tiết của ngày đó nhưng sáng/tối theo giờ hiện tại ở địa điểm (xem buổi tối thì trời tối).
     MayTheme.apply({ weather_code: daily.weather_code[index], is_day: 1, sunshine_duration: daily.sunshine_duration?.[index], interval: daily.daylight_duration?.[index] }, data.current?.is_day === 0);
     $("daily-source").textContent = `Nguồn: dự báo mô hình Open-Meteo · số liệu lúc ${data.current.time.slice(11)} ${data.current.time.slice(8, 10)}/${data.current.time.slice(5, 7)} · giờ địa phương`;
+    // Tổng ngày và các ô giờ không cùng cách tính (model-merge.js): tổng ngày của Open-Meteo cộng các mốc 00:00–23:00, tức 23:00 hôm trước
+    // tới 23:00 (đo trên API thật 31/12/2026), còn ô giờ HH là HH:00–HH+1:00; mô hình của ngày và của từng giờ chọn theo hai quy tắc riêng.
+    // Ghi rõ thay vì sửa số khi tổng ngày lấy best_match (kể cả khi ICON thiếu số ngày cuối), khi khác tổng các ô giờ, hay khi bảng giờ
+    // chưa đủ 24 ô có số (không cộng ô trống thành 0).
+    const model = daily.precipitation_sum_model?.[index], hours = data.hourly?.time?.flatMap((t, k) => t.startsWith(selectedDate) ? [data.hourly.precipitation?.[k]] : []) || [];
+    const hourSum = hours.length === 24 && hours.every(Number.isFinite) ? hours.reduce((s, v) => s + v, 0) : NaN;
+    const rainNote = model === "best_match" || (model && !(Math.abs(hourSum - daily.precipitation_sum?.[index]) < 0.05))
+      ? `Tổng ngày theo ${model === "best_match" ? "best_match" : "ICON"} (23:00 hôm trước – 23:00), có thể khác tổng các ô giờ` : "Tổng lượng trong ngày";
     const specs = [
       ["Xác suất mưa", "precipitation_probability_max", "%", "Cao nhất trong ngày", 100],
       ["Gió mạnh nhất", "wind_speed_10m_max", "km/h", "Ở độ cao 10 m"],
-      // Ngày lấy tổng của best_match (quy tắc ngày, model-merge.js) có thể lớn hơn tổng các ô giờ: ghi rõ nguồn thay vì sửa số.
-      ["Lượng mưa", "precipitation_sum", "mm", daily.precipitation_sum_model?.[index] === "best_match" ? "Tổng trong ngày theo best_match, có thể khác tổng các giờ" : "Tổng lượng trong ngày"],
+      ["Lượng mưa", "precipitation_sum", "mm", rainNote],
       ["UV cao nhất", "uv_index_max", "", "Chỉ số trong ngày"],
     ];
     $("daily-metrics").replaceChildren(...specs.map(([label, key, unit, note, max = Infinity]) => {
