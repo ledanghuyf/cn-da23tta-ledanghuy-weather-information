@@ -8,7 +8,7 @@
 | Tìm kiếm và thay đổi địa điểm | Tìm theo tên có dấu, không dấu, viết tắt, tới cấp xã, phường; gợi ý xã, phường gần bạn; địa danh theo 34 tỉnh, thành hiện hành (tên tỉnh cũ vẫn tìm được) |
 | Nhiệt độ, tình trạng, độ ẩm, tốc độ gió hiện tại | Có; thêm cảm nhận, lượng mưa, UV, tầm nhìn, mây, áp suất, hướng gió, gió giật, mặt trời mọc, lặn |
 | Dự báo theo dữ liệu API hỗ trợ | 24 giờ tới (ô từng giờ và biểu đồ) và 7 ngày; chọn ngày, ngày trước, sau để xem tổng quan ngày đó |
-| Gọi REST API, xử lý JSON | Open-Meteo Forecast (mô hình ICON), Air Quality, Geocoding; Nominatim (OpenStreetMap); kiểm tra cấu trúc, đơn vị, không thay null bằng số 0 |
+| Gọi REST API, xử lý JSON | Open-Meteo Forecast (ICON làm chính, bổ sung best_match khi báo mưa), Air Quality, Geocoding; Nominatim (OpenStreetMap); kiểm tra cấu trúc, đơn vị, không thay null bằng số 0 |
 | Nhập sai, không tìm thấy, mất kết nối và lỗi dịch vụ | Có trạng thái rõ ràng, thử lại, hủy phản hồi cũ khi đổi nơi nhanh; Nominatim lỗi hoặc không có tên xã, phường thì ghi "Gần <tỉnh lỵ gần nhất>" |
 | Giao diện máy tính và điện thoại | Kiểm tra 320–1440 px; tìm kiếm thu gọn trên điện thoại, thao tác bằng bàn phím |
 | Kiểm thử và sửa lỗi | `npm test`: 27 kiểm thử logic, khởi chạy, tin tức; 57 kiểm thử trình duyệt; 15 kiểm thử bằng API thật. Thêm 81 kiểm tra tình huống lỗi (`npm run audit:errors`), kiểm tra giao diện điện thoại (`npm run test:mobile`) |
@@ -17,7 +17,7 @@
 
 - Định vị bắt buộc khi mở trang; gọi tên vị trí như ứng dụng Thời tiết trên iPhone (nhãn "Vị trí của tôi", tên xã, phường, dòng dưới là tỉnh, thành).
 - Không khí: US AQI, PM2.5, PM10, NO₂, O₃, mốc thời gian và nguồn riêng.
-- Gợi ý theo thời tiết: thang ba mức Lạnh, Bình thường, Nóng theo ngưỡng khí tượng Việt Nam; gợi ý trang phục, vật dụng, hoạt động cho phần còn lại của ngày (nóng lên, mát đi, cường độ mưa, mưa muộn, dông, UV theo giờ, gió giật, US AQI); ngưỡng nhắc mang ô 30% chọn bằng đối chiếu METAR (`scripts/backtest-rain.cjs`).
+- Gợi ý theo thời tiết: thang ba mức Lạnh, Bình thường, Nóng theo ngưỡng khí tượng Việt Nam; gợi ý trang phục, vật dụng, hoạt động cho phần còn lại của ngày (nóng lên, mát đi, cường độ mưa, mưa muộn, dông, UV theo giờ, gió giật, US AQI); nhắc mang ô khi khả năng mưa trung bình hai mô hình từ 40% hoặc có giờ được gọi là mưa, chọn bằng đối chiếu METAR (`scripts/so-quy-tac.cjs`).
 - Tin thời tiết – thiên tai mới nhất theo vùng (Google News, 7 ngày gần nhất), đọc qua hàm serverless.
 - Nền trời và hiệu ứng theo mã thời tiết, ngày, đêm của địa điểm: mây trôi theo gió, mưa theo cường độ, dông có chớp, trăng đúng pha, sao.
 - Thông báo khi mốc dữ liệu thời tiết đã quá 90 phút hoặc nằm bất thường trong tương lai so với đồng hồ thiết bị.

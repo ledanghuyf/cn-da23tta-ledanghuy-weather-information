@@ -22,7 +22,7 @@
 - Thời tiết hiện tại: nhiệt độ, tình trạng trời (ban ngày theo tỉ lệ nắng, ban đêm theo lượng mây che phủ), cao nhất, thấp nhất trong ngày.
 - Dự báo 24 giờ tới (ô từng giờ kèm khả năng mưa; biểu đồ nhiệt độ, khả năng mưa, gió, lượng mưa) và dự báo 7 ngày; chọn một ngày để xem tổng quan ngày đó.
 - Lưới ô chỉ số: độ ẩm, gió, cảm nhận, lượng mưa, mặt trời mọc, lặn, UV, tầm nhìn, mây, áp suất, hướng gió, gió giật; chất lượng không khí (US AQI, PM2.5, PM10, NO₂, O₃).
-- Gợi ý theo thời tiết: thang ba mức Lạnh, Bình thường, Nóng theo ngưỡng khí tượng Việt Nam (nắng nóng khi cao nhất ngày trên 35°C, rét đậm khi trung bình ngày dưới 15°C) và gợi ý trang phục, vật dụng (chỉ hiện khi cần mang), hoạt động cho phần còn lại của ngày, không chỉ lúc này: trưa nóng lên hay tối mát đi, mưa theo mức chắc chắn và cường độ (mm/giờ), mưa muộn hơn trong ngày, dông sắp tới, khung giờ UV cao, gió giật, chất lượng không khí (US AQI). Ngưỡng nhắc mang ô (30%) chọn bằng đối chiếu với quan trắc METAR của 5 sân bay (`node scripts/backtest-rain.cjs`).
+- Gợi ý theo thời tiết: thang ba mức Lạnh, Bình thường, Nóng theo ngưỡng khí tượng Việt Nam (nắng nóng khi cao nhất ngày trên 35°C, rét đậm khi trung bình ngày dưới 15°C) và gợi ý trang phục, vật dụng (chỉ hiện khi cần mang), hoạt động cho phần còn lại của ngày, không chỉ lúc này: trưa nóng lên hay tối mát đi, mưa theo mức chắc chắn và cường độ (mm/giờ), mưa muộn hơn trong ngày, dông sắp tới, khung giờ UV cao, gió giật, chất lượng không khí (US AQI). Nhắc mang ô khi khả năng mưa (trung bình hai mô hình) từ 40% hoặc có giờ được gọi là mưa; quy tắc chọn bằng đối chiếu với quan trắc METAR của 9 sân bay (`node scripts/so-quy-tac.cjs`).
 - Tin thời tiết – thiên tai mới nhất theo vùng của nơi đang xem (thời tiết vùng; bão, áp thấp; mặn, triều cường, lũ): tiêu đề và liên kết tới bài gốc, tổng hợp từ Google News trong 7 ngày gần nhất.
 - Nền trời và hiệu ứng động theo thời tiết thật (nắng, mây trôi theo gió, mưa phùn, mưa, dông có chớp, ban đêm có trăng đúng pha và sao); hiệu ứng luôn bật trên mọi thiết bị.
 - Giao diện kiểu ứng dụng Thời tiết trên điện thoại, thích ứng từ 320 px đến 1440 px; thông báo rõ khi lỗi mạng, dịch vụ chậm hoặc dữ liệu thiếu, không tự tạo dữ liệu thay thế.
@@ -32,7 +32,7 @@
 - HTML5, CSS3, JavaScript thuần và Bootstrap 5.3.3; hiệu ứng mây, trăng, chớp bằng SVG, ảnh và Canvas (mưa).
 - Ứng dụng web tĩnh, phiên bản 3.1.0; máy chủ Node.js nhỏ được dùng để phục vụ ứng dụng khi chạy tại máy.
 - Dữ liệu OpenStreetMap: Nominatim để gọi tên vị trí theo tọa độ, tối đa 1 yêu cầu mỗi giây. Tìm địa điểm theo tên dùng Open-Meteo Geocoding API (tới cấp xã, phường, không tìm theo số nhà, tên đường). Ứng dụng không dùng máy chủ Photon công cộng vì máy chủ này chỉ dành cho lượt tìm rất thỉnh thoảng.
-- Open-Meteo Forecast API cho thời tiết (mô hình ICON của DWD, thiếu chỉ số thì bổ sung từ best_match); Open-Meteo Air Quality API cho chất lượng không khí.
+- Open-Meteo Forecast API cho thời tiết: mô hình ICON của DWD làm chính, bổ sung best_match theo ba quy tắc trong `dist/js/model-merge.js` (giờ có mưa khi best_match báo từ 0,5 mm; khả năng mưa lấy trung bình hai mô hình; ngày có mưa khi một mô hình báo từ 2 mm), thiếu chỉ số thì lấy từ best_match; Open-Meteo Air Quality API cho chất lượng không khí.
 - Tin tức: Google News RSS, đọc qua một hàm serverless nhỏ (Netlify Functions, `netlify/functions/news.js`; chạy tại máy thì do `scripts/serve.cjs` phục vụ) vì trình duyệt không đọc trực tiếp được RSS; lưu đệm 15 phút.
 - Giao tiếp qua HTTP GET, kiểm tra trạng thái phản hồi và phân tích JSON ở phía trình duyệt.
 - Trình duyệt chỉ lưu danh sách gợi ý gần bạn (7 ngày). Ngoài hàm đọc tin, ứng dụng không có backend nghiệp vụ, cơ sở dữ liệu máy chủ hay hệ thống tài khoản.
@@ -70,7 +70,14 @@ npm run test:launch
 npm run test:mobile
 ```
 
-Đối chiếu lời nhắc mang ô với quan trắc METAR (cần Internet; mặc định 27/11–11/12/2026):
+So các quy tắc kết hợp hai mô hình (tên trời theo giờ, nhắc mang ô, thẻ theo ngày) với quan trắc METAR của 9 sân bay, chạy riêng hai giai đoạn (cần Internet):
+
+```powershell
+node scripts/so-quy-tac.cjs 2026-11-27 2026-12-11
+node scripts/so-quy-tac.cjs 2026-12-12 2026-12-28
+```
+
+Đối chiếu lời nhắc mang ô theo khả năng mưa của ICON (công cụ cũ):
 
 ```powershell
 node scripts/backtest-rain.cjs 2026-11-27 2026-12-11

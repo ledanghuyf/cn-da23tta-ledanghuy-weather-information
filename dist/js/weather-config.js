@@ -6,9 +6,10 @@ globalThis.MayWeatherConfig = Object.freeze({
   // Gió giật từ cấp 6 thang Beaufort (39–49 km/h) trở lên thì nhắc người đi xe máy.
   strongGust: 39,
   highUV: 6,
-  // Nhắc mang ô khi khả năng mưa ≥ 30%: chọn bằng đối chiếu với quan trắc METAR 5 sân bay (scripts/backtest-rain.cjs);
+  // Nhắc mang ô khi khả năng mưa (trung bình hai mô hình, xem model-merge.js) ≥ 40% trong giờ này và 3 giờ tới, hoặc có giờ
+  // được gọi là mưa: chọn bằng đối chiếu với quan trắc METAR 9 sân bay ở hai giai đoạn (scripts/so-quy-tac.cjs);
   // từ 60% trở lên thì nói "nhiều khả năng mưa".
-  rainChance: 30,
+  rainChance: 40,
   rainLikely: 60,
   rainCodes: Object.freeze([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82]),
   stormCodes: Object.freeze([95, 96, 97, 99]),

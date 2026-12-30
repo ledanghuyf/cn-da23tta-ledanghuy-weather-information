@@ -51,8 +51,9 @@ globalThis.MayAdvice = (() => {
 
   // Gợi ý theo thời tiết, viết ngắn như ứng dụng Thời tiết trên điện thoại, cho khoảng thời gian người dùng sắp ra ngoài:
   //   - Trang phục theo nhiệt độ mặc đồ (wearTemp) trung bình giờ này và 2 giờ tới; nhắc khi trưa nóng lên hoặc tối mát đi từ 6° trở lên.
-  //   - Mưa: nhắc mang ô khi khả năng mưa cao nhất giờ này và 3 giờ tới ≥ cfg.rainChance (30%, chọn bằng đối chiếu METAR,
-  //     xem scripts/backtest-rain.cjs); từ cfg.rainLikely (60%) nói chắc hơn; cường độ theo mm/giờ; mưa muộn hơn trong ngày.
+  //   - Mưa: nhắc mang ô khi khả năng mưa cao nhất giờ này và 3 giờ tới ≥ cfg.rainChance (40%, trung bình hai mô hình) hoặc có
+  //     giờ được gọi là mưa (chọn bằng đối chiếu METAR, xem scripts/so-quy-tac.cjs); từ cfg.rainLikely (60%) nói chắc hơn;
+  //     cường độ theo mm/giờ; mưa muộn hơn trong ngày.
   //   - UV: khung giờ UV ≥ cfg.highUV còn lại trong ngày; gió giật ≥ cfg.strongGust; không khí theo US AQI (tải sau thời tiết).
   //   - Không nói điều đã qua (khung giờ nắng đã hết) hay không còn ích (phơi đồ lúc chiều tối).
   // Mức Lạnh/Bình thường/Nóng theo ngưỡng khí tượng Việt Nam, dùng số liệu cả ngày hôm nay:
@@ -84,17 +85,19 @@ globalThis.MayAdvice = (() => {
 
     // Mưa và dông.
     const storm = cfg.stormCodes.includes(code), raining = storm || cfg.rainCodes.includes(code);
-    let peak = number(data, "current", "precipitation_probability", "%"), peakAt = null, stormAt = null, soonMm = null;
+    let peak = number(data, "current", "precipitation_probability", "%"), peakAt = null, stormAt = null, soonMm = null, rainAt = null;
     for (const i of soon) {
       const chance = h("precipitation_probability", "%", i), mm = h("precipitation", "mm", i), c = h("weather_code", "wmo code", i);
       if (chance !== null && (peak === null || chance > peak)) { peak = chance; peakAt = i; }
       if (mm !== null && (soonMm === null || mm > soonMm)) soonMm = mm;
       if (stormAt === null && i > start && cfg.stormCodes.includes(c)) stormAt = i;
+      if (rainAt === null && i > start && (cfg.rainCodes.includes(c) || cfg.stormCodes.includes(c))) rainAt = i; // giờ được gọi là mưa thì luôn nhắc
     }
     let later = null; // mưa muộn hơn trong ngày (sau 3 giờ tới)
     for (const i of rest) if (i > start + 3) { const chance = h("precipitation_probability", "%", i); if (chance !== null && chance >= cfg.rainChance && (!later || chance > later.p)) later = { p: chance, i }; }
-    const wetSoon = raining || (peak !== null && peak >= cfg.rainChance);
-    const soonAt = peakAt !== null && peakAt > start ? `lúc ${at(peakAt)}` : "trong vài giờ tới";
+    const wetSoon = raining || rainAt !== null || (peak !== null && peak >= cfg.rainChance);
+    const whenAt = peak !== null && peak >= cfg.rainChance ? peakAt : rainAt ?? peakAt;
+    const soonAt = whenAt !== null && whenAt > start ? `lúc ${at(whenAt)}` : "trong vài giờ tới";
     const rainKind = raining ? rainByCode(code) : wetSoon ? rainByMm(soonMm) : null;
     const likely = peak !== null && peak >= cfg.rainLikely;
 
@@ -140,7 +143,7 @@ globalThis.MayAdvice = (() => {
     else if (raining) items.push({ light: "Ô hoặc áo mưa mỏng, đang mưa nhỏ", moderate: "Áo mưa, đang mưa vừa", heavy: "Áo mưa kín, đang mưa to" }[rainKind] || "Ô hoặc áo mưa, đang mưa");
     else if (wetSoon) {
       const gear = rainKind === "heavy" ? "áo mưa" : "ô", what = rainWord[rainKind] || "mưa";
-      items.push(`${likely ? `Mang ${gear}, ${what}` : `Mang ${gear} phòng ${what}`} ${soonAt} (${fmt(peak)}%)`);
+      items.push(`${likely ? `Mang ${gear}, ${what}` : `Mang ${gear} phòng ${what}`} ${soonAt}${peak !== null ? ` (${fmt(peak)}%)` : ""}`);
     } else if (later) {
       const part = hourOf(later.i) < 12 ? "trưa nay" : hourOf(later.i) < 18 ? "chiều nay" : "tối nay";
       items.push(`Mang ô nếu đi lâu, ${part} có thể mưa lúc ${at(later.i)} (${fmt(later.p)}%)`);
@@ -151,7 +154,7 @@ globalThis.MayAdvice = (() => {
     let activity;
     if (storm || stormAt !== null) activity = "Ở trong nhà khi có sấm sét.";
     else if (raining) activity = rainKind === "heavy" ? "Hạn chế ra đường, dễ ngập và trơn." : night ? "Hạn chế ra đường tối nay, đường trơn." : "Cất đồ phơi, ưu tiên việc trong nhà.";
-    else if (wetSoon) activity = peakAt !== null && peakAt > start ? `Xong việc ngoài trời trước ${at(peakAt)}, cất đồ phơi.` : "Cất đồ phơi, đi đâu nhớ mang ô.";
+    else if (wetSoon) activity = whenAt !== null && whenAt > start ? `Xong việc ngoài trời trước ${at(whenAt)}, cất đồ phơi.` : "Cất đồ phơi, đi đâu nhớ mang ô.";
     else if (air?.severe) activity = air.text;
     else if (night) activity = chilly ? "Tối lạnh, tập trong nhà dễ chịu hơn." : f >= 29 ? "Tối oi, đi dạo nhẹ, uống đủ nước." : "Tối dễ chịu, hợp đi dạo.";
     else if (veryHot || strongUV) activity = uvSpan ? `Tránh nắng ${uvSpan}, tập sáng sớm hoặc chiều mát.` : hourNow < 15 ? "Tránh nắng trưa, tập sáng sớm hoặc chiều mát." : "Còn nóng, đợi trời mát hãy tập.";

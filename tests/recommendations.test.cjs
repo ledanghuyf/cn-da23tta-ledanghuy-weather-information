@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const fixture = require('./weather-fixture.cjs');
 const context = vm.createContext({ Intl, Date });
-for (const file of ['weather-config.js', 'weather-theme.js', 'recommendations.js', 'dashboard.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../dist/js', file), 'utf8'), context);
+for (const file of ['weather-config.js', 'weather-theme.js', 'model-merge.js', 'recommendations.js', 'dashboard.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../dist/js', file), 'utf8'), context);
 const { MayAdvice: advice, MayTheme: theme } = context;
 test('Bảng giờ: 24 giờ tới, qua ngày theo địa phương, chọn ngày cuối đúng 24 mốc', () => {
   const d = fixture(); let rows = context.MayDashboardData.hours(d); assert.equal(rows.length, 24); assert.equal(rows[0].time, '2026-10-09T14:00'); assert.equal(rows[23].time, '2026-10-10T13:00'); // 14:15: ô đầu là giờ đang diễn ra (Bây giờ)
@@ -111,9 +111,9 @@ test('Gợi ý theo thời tiết: mức theo ngưỡng khí tượng VN, trang 
   assert.equal(line(a({ time: '2026-10-09T20:15', is_day: 0, temperature_2m: 29, apparent_temperature: 34, relative_humidity_2m: 80 }), 'activity'), 'Tối oi, đi dạo nhẹ, uống đủ nước.');
   assert.equal(line(a({ temperature_2m: 33, apparent_temperature: 38, relative_humidity_2m: 50 }), 'activity'), 'Còn nóng, đợi trời mát hãy tập.', 'chiều không nhắc khung giờ đã qua');
   assert.match(line(a({ time: '2026-10-09T10:15', temperature_2m: 33, apparent_temperature: 38, relative_humidity_2m: 50 }), 'activity'), /^Tránh nắng trưa, tập sáng sớm hoặc chiều mát\./);
-  // Mưa: ≥ 30% (giờ này và 3 giờ tới, chọn bằng đối chiếu METAR); dưới 60% nói "phòng mưa"
-  assert.equal(line(a({ precipitation_probability: 29 }), 'items'), undefined);
-  assert.equal(line(a({ precipitation_probability: 30 }), 'items'), 'Mang ô phòng mưa trong vài giờ tới (30%).');
+  // Mưa: ≥ 40% (trung bình hai mô hình, giờ này và 3 giờ tới, chọn bằng đối chiếu METAR); dưới 60% nói "phòng mưa"
+  assert.equal(line(a({ precipitation_probability: 39 }), 'items'), undefined);
+  assert.equal(line(a({ precipitation_probability: 40 }), 'items'), 'Mang ô phòng mưa trong vài giờ tới (40%).');
   r = a({}, { '17:00': 65 }); assert.equal(line(r, 'items'), 'Mang ô, mưa lúc 17:00 (65%).'); assert.equal(line(r, 'activity'), 'Xong việc ngoài trời trước 17:00, cất đồ phơi.');
   r = a({ weather_code: 61 }); assert.equal(line(r, 'items'), 'Ô hoặc áo mưa mỏng, đang mưa nhỏ.'); assert.equal(line(r, 'activity'), 'Cất đồ phơi, ưu tiên việc trong nhà.');
   r = a({ weather_code: 95 }); assert.match(line(r, 'items'), /dông/); assert.equal(line(r, 'activity'), 'Ở trong nhà khi có sấm sét.'); assert.equal(r.detail, 'Đang có dông');
@@ -241,4 +241,33 @@ test('Tra ngược ở cấp xã/phường (mức 10): lấy tên xã, phường
   assert.equal(at({ suburb: 'Tổ dân phố 4', city: 'Buôn Ma Thuột', state: 'Tỉnh Đắk Lắk' }).name, 'Buôn Ma Thuột', 'không lấy tổ dân phố (dữ liệu thật ở Buôn Ma Thuột)');
   assert.equal(at({ suburb: 'Phường Đạo Thạnh', state: 'Tiền Giang' }).admin1, 'Đồng Tháp', 'tỉnh cũ trong dữ liệu bản đồ');
   assert.equal(vn.isCommune(at({ road: 'Đường số 1', state: 'Tỉnh Vĩnh Long' }).name), false, 'chỉ có đường: không phải tên xã, phải hỏi lại');
+});
+
+test('Gộp hai mô hình: mưa theo giờ khi best_match ≥ 0,5 mm, khả năng mưa trung bình, ngày mưa khi một mô hình ≥ 2 mm', () => {
+  const M = context.MayModels, T = ['2026-12-30T09:00', '2026-12-30T10:00', '2026-12-30T11:00', '2026-12-30T12:00'];
+  const d = { current: { time: '2026-12-30T10:15', weather_code: 2, precipitation: 0, precipitation_probability: 0 }, current_units: {},
+    hourly: { time: T, weather_code_icon_seamless: [2, 2, 61, 3], weather_code_best_match: [51, 53, 51, 3], precipitation_icon_seamless: [0, 0, 0.4, 0],
+      precipitation_best_match: [0.1, 0.5, 0.2, 0], precipitation_probability_icon_seamless: [0, 3, 50, null], precipitation_probability_best_match: [31, 47, 60, 20] },
+    hourly_units: { weather_code_icon_seamless: 'wmo code', weather_code_best_match: 'wmo code', precipitation_icon_seamless: 'mm', precipitation_best_match: 'mm',
+      precipitation_probability_icon_seamless: '%', precipitation_probability_best_match: '%' },
+    daily: { time: ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'], weather_code_icon_seamless: [2, 61, 61, 95], weather_code_best_match: [61, 3, 63, 3],
+      precipitation_sum_icon_seamless: [0, 1.2, 0.5, 0.3], precipitation_sum_best_match: [3, 0, 1.5, 0], precipitation_probability_max_icon_seamless: [3, 40, 50, 70],
+      precipitation_probability_max_best_match: [76, 10, 60, 20] },
+    daily_units: {} };
+  M.merge(d);
+  assert.deepEqual([...d.hourly.weather_code], [2, 53, 61, 3], '0,1 mm của best_match chưa đủ; 0,5 mm thì gọi là mưa; ICON đã mưa thì giữ ICON');
+  assert.deepEqual([...d.hourly.precipitation], [0, 0.5, 0.4, 0]);
+  assert.deepEqual([...d.hourly.precipitation_probability], [16, 25, 55, 20], 'trung bình hai mô hình, thiếu một bên thì lấy bên còn lại');
+  assert.equal(d.current.weather_code, 53, 'khối hiện tại theo ô "Bây giờ" (giờ 10:00)'); assert.equal(d.current.precipitation, 0.5); assert.equal(d.current.precipitation_probability, 25);
+  assert.deepEqual([...d.daily.weather_code], [61, 3, 3, 95], 'best_match ≥ 2 mm → mưa; ICON mưa < 2 mm và best_match < 2 mm → không mưa; dông luôn giữ');
+  assert.equal(d.daily.precipitation_sum[0], 3);
+  // Một mô hình (dữ liệu mẫu cũ): không đổi gì
+  const one = { current: { time: '2026-12-30T10:15', weather_code: 2, precipitation_probability: 7 }, hourly: { time: T, weather_code: [2, 2, 2, 2], precipitation_probability: [0, 0, 0, 0] } };
+  M.merge(one); assert.equal(one.current.precipitation_probability, 7); assert.deepEqual([...one.hourly.weather_code], [2, 2, 2, 2]);
+});
+test('Nhắc mang ô khi có giờ được gọi là mưa dù khả năng mưa dưới ngưỡng, không ghi phần trăm rỗng', () => {
+  const d = fixture(); d.current.time = '2026-10-09T14:15'; d.current.weather_code = 2; d.current.precipitation_probability = 10;
+  const i = d.hourly.time.indexOf('2026-10-09T16:00'); d.hourly.weather_code[i] = 53; d.hourly.precipitation_probability.fill(10);
+  const r = advice.outfitAdvice(d), text = (r.lines || []).map(l => l.text || '').join(' ') + JSON.stringify(r);
+  assert.match(text, /Mang ô phòng mưa lúc 16:00 \(10%\)/); assert.doesNotMatch(text, /null%/);
 });

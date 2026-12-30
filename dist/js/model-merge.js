@@ -1,0 +1,74 @@
+"use strict";
+// Gộp phản hồi hai mô hình của Open-Meteo (icon_seamless trước, best_match sau) thành một bộ số liệu cho trang.
+// Ba quy tắc dưới đây chọn bằng đối chiếu với quan trắc METAR 9 sân bay ở hai giai đoạn riêng (scripts/so-quy-tac.cjs,
+// docs/thuc-nghiem/so-quy-tac-*.txt); mỗi quy tắc đều tốt hơn "chỉ dùng ICON" ở cả hai giai đoạn:
+// 1. Theo giờ: ICON không báo mưa mà best_match báo mưa từ 0,5 mm/giờ thì lấy mã thời tiết và lượng mưa của best_match.
+// 2. Khả năng mưa: trung bình của hai mô hình (một mô hình thiếu thì lấy mô hình còn lại).
+// 3. Theo ngày: mưa khi một trong hai mô hình dự báo mưa với tổng từ 2 mm; ICON báo mưa nhưng dưới 2 mm (và best_match
+//    cũng dưới 2 mm) thì coi như không mưa, gọi tên theo giờ nắng. Riêng dông (mã ≥ 95) luôn giữ để không bỏ sót nguy hiểm.
+// Khối "current" chỉ có mô hình đầu: mã, lượng mưa, khả năng mưa lấy theo giờ đang diễn ra của bảng theo giờ đã gộp
+// (đúng ô "Bây giờ" của dải dự báo), UV và tầm nhìn còn trống cũng lấy từ đó.
+globalThis.MayModels = (() => {
+  const MODELS = ["icon_seamless", "best_match"];
+  const RAIN_MM_HOUR = 0.5, RAIN_MM_DAY = 2, STORM = 95;
+  const isRain = c => Number.isInteger(c) && c >= 51;
+
+  function merge(data, models = MODELS) {
+    const [main, spare] = models;
+    for (const group of ["hourly", "daily"]) {
+      const values = data?.[group], units = data?.[group + "_units"];
+      if (!values) continue;
+      for (const key of Object.keys(values)) {
+        if (!key.endsWith("_" + main)) continue;
+        const base = key.slice(0, -main.length - 1), a = values[key], b = values[base + "_" + spare];
+        values[base] = Array.isArray(a) ? a.map((v, i) => v ?? b?.[i] ?? null) : a;
+        if (units) units[base] = units[key] && units[key] !== "undefined" ? units[key] : units[base + "_" + spare];
+      }
+    }
+    const h = data?.hourly, d = data?.daily, col = (g, k, m) => g?.[`${k}_${m}`];
+    // 1 + 2. Theo giờ
+    const overridden = new Set(); let averaged = false;
+    if (h && Array.isArray(h.time)) {
+      const [ca, cb, mb] = [col(h, "weather_code", main), col(h, "weather_code", spare), col(h, "precipitation", spare)];
+      if (Array.isArray(ca) && Array.isArray(cb) && Array.isArray(mb)) h.time.forEach((_, i) => {
+        if (!isRain(ca[i]) && isRain(cb[i]) && mb[i] >= RAIN_MM_HOUR) {
+          h.weather_code[i] = cb[i]; if (Array.isArray(h.precipitation)) h.precipitation[i] = mb[i]; overridden.add(i);
+        }
+      });
+      const [pa, pb] = [col(h, "precipitation_probability", main), col(h, "precipitation_probability", spare)];
+      if (Array.isArray(pa) && Array.isArray(pb)) averaged = true, h.precipitation_probability = pa.map((v, i) =>
+        Number.isFinite(v) && Number.isFinite(pb[i]) ? Math.round((v + pb[i]) / 2) : Number.isFinite(v) ? v : Number.isFinite(pb[i]) ? pb[i] : null);
+    }
+    // 3. Theo ngày
+    if (d && Array.isArray(d.time)) {
+      const [ca, cb, sa, sb] = [col(d, "weather_code", main), col(d, "weather_code", spare), col(d, "precipitation_sum", main), col(d, "precipitation_sum", spare)];
+      if (Array.isArray(ca) && Array.isArray(cb) && Array.isArray(sa) && Array.isArray(sb)) d.time.forEach((_, i) => {
+        const wetA = isRain(ca[i]) && sa[i] >= RAIN_MM_DAY, wetB = isRain(cb[i]) && sb[i] >= RAIN_MM_DAY;
+        if (wetA || ca[i] >= STORM) return; // giữ ICON
+        if (wetB) { d.weather_code[i] = cb[i]; if (Array.isArray(d.precipitation_sum)) d.precipitation_sum[i] = sb[i]; }
+        else if (isRain(ca[i])) d.weather_code[i] = 3; // mưa rất ít: không gọi là ngày mưa, tên theo giờ nắng
+      });
+      // Khả năng mưa cao nhất trong ngày = cao nhất của khả năng mưa (đã lấy trung bình) theo giờ trong ngày đó
+      if (averaged && Array.isArray(d.precipitation_probability_max))
+        d.time.forEach((day, i) => {
+          const p = h.time.map((t, k) => t.startsWith(day) ? h.precipitation_probability[k] : null).filter(Number.isFinite);
+          if (p.length >= 24) d.precipitation_probability_max[i] = Math.max(...p);
+        });
+    }
+    // Khối hiện tại theo giờ đang diễn ra
+    const current = data?.current;
+    if (current && Array.isArray(h?.time)) {
+      const i = h.time.findLastIndex(t => t <= current.time);
+      if (i >= 0) {
+        if (overridden.has(i)) { current.weather_code = h.weather_code[i]; current.precipitation = h.precipitation?.[i] ?? current.precipitation; }
+        if (averaged && Number.isFinite(h.precipitation_probability[i])) current.precipitation_probability = h.precipitation_probability[i];
+        for (const key of ["uv_index", "visibility"]) if (current[key] == null && h[key]?.[i] != null) {
+          current[key] = h[key][i]; if (data.current_units && data.hourly_units) data.current_units[key] = data.hourly_units[key];
+        }
+      }
+    }
+    return data;
+  }
+  return { MODELS, merge };
+})();
+if (typeof module === "object" && module.exports) module.exports = globalThis.MayModels; // cho kiểm thử Node đọc JSON API thật
