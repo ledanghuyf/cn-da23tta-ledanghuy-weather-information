@@ -52,9 +52,9 @@ function merge(d) {
     const b = B(h, k), w = (Date.parse(c.time + "Z") - Date.parse(h.time[i] + "Z")) / 3600e3, bNow = b?.[i] != null && b?.[i + 1] != null ? b[i] + (b[i + 1] - b[i]) * w : b?.[i];
     if (c[k] != null && bNow != null) c[k] = avg(c[k], bNow);
   }
-  // sương mù (45, 48) hoặc dông (≥ 95) tức thời của khối 15 phút mà ô giờ không có thì giữ; còn lại theo ô giờ đang diễn ra
+  // dông (≥ 95) tức thời của khối 15 phút mà ô giờ không có thì giữ; còn lại (kể cả sương mù) theo ô giờ đang diễn ra
   const raw = c.weather_code, hour = h.weather_code[i];
-  if (!(([45, 48].includes(raw) && hour <= 3) || (raw >= 95 && hour < 95))) c.weather_code = hour;
+  if (!(raw >= 95 && hour < 95)) c.weather_code = hour;
   c.precipitation = h.precipitation[i]; c.precipitation_probability = h.precipitation_probability[i];
   c.sky = { sunshine_duration: h.sunshine_duration[i] ?? c.sunshine_duration, interval: h.sunshine_duration[i] != null ? 3600 : c.interval, cloud_cover: h.cloud_cover[i] ?? c.cloud_cover };
   for (const k of ["uv_index", "visibility"]) if (c[k] == null) { c[k] = h[k]?.[i]; d.current_units[k] = d.hourly_units[k]; }

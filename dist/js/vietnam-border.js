@@ -19,14 +19,22 @@ globalThis.MayVietnam = (() => {
     [15.7, 17.2, 111.0, 113.0], // quần đảo Hoàng Sa
     [6.5, 11.7, 111.3, 117.9], // quần đảo Trường Sa
     [20.05, 20.2, 107.65, 107.8], // Bạch Long Vĩ
-    [9.2, 9.4, 103.4, 103.56], // Thổ Chu
+    [9.2, 9.4, 103.4, 103.66], // Thổ Chu, Hòn Cái Bàn
     [15.34, 15.44, 109.06, 109.18], // Lý Sơn
-    [10.45, 10.58, 108.88, 109.0], // Phú Quý
-    // Đảo nằm ngoài vùng đệm 15 km (dò bằng GeoNames thật 31/12/2026: Cô Tô, Cồn Cỏ, Hòn Khoai, Lại Sơn, các Hòn Tre ở An Giang bị loại nhầm)
+    // Đảo nằm ngoài vùng đệm 15 km: dò toàn bộ 67.173 địa danh Việt Nam của GeoNames (VN.zip, 30/12/2026) qua contains(), mọi đảo,
+    // làng, xã bị loại nhầm đều có vùng dưới đây; chỉ còn bãi ngầm, rạn dưới biển và vài bản ghi sai tọa độ (không phải nơi ở).
+    [9.9, 10.65, 108.85, 109.45], // Phú Quý, Hòn Hải, Hòn Ro, Hòn Nua
     [20.8, 21.3, 107.55, 108.05], // Cô Tô, Thanh Lân, đảo ngoài Vân Đồn
+    [21.3, 21.42, 107.8, 108.0], // đảo Vĩnh Thực (Móng Cái); dưới 21,42° để không lấn bờ Quảng Tây
+    [20.58, 20.86, 107.1, 107.5], // Long Châu, Hạ Mai, Thượng Mai
+    [18.75, 18.82, 105.9, 106.0], // Hòn Mắt
+    [17.88, 17.95, 106.6, 106.7], // Hòn Ông (Quảng Trị)
     [17.12, 17.2, 107.3, 107.38], // Cồn Cỏ
+    [15.78, 16.0, 108.4, 108.72], // Cù Lao Chàm (xã Tân Hiệp), Hòn Ông
     [8.38, 8.48, 104.78, 104.88], // Hòn Khoai
-    [9.55, 10.35, 104.25, 104.95], // Nam Du, Lại Sơn, Hòn Tre, Bà Lụa (dưới 10,35° để không lấn đảo Campuchia)
+    [8.85, 8.98, 104.48, 104.6], // Hòn Chuối, Hòn Buông
+    [8.55, 8.63, 106.05, 106.17], // Hòn Trứng
+    [9.55, 10.35, 103.95, 104.95], // An Thới, Nam Du, Lại Sơn, Hòn Tre, Bà Lụa (dưới 10,35° để không lấn đảo Campuchia)
   ];
   const BUFFER_KM = 15;
   function inside(ring, x, y) {

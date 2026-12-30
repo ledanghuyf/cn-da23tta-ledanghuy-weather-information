@@ -9,7 +9,7 @@
 //    mưa bất chợt. Dông (mã ≥ 95) ở mô hình nào cũng được giữ, xét trước mưa thường (cả hai báo dông thì lấy mã nặng hơn), để không
 //    bỏ sót nguy hiểm. Theo giờ: ICON đã báo mưa mà best_match báo dông thì lấy dông.
 // Khối "current" chỉ có mô hình đầu: mã, lượng mưa, khả năng mưa lấy theo giờ đang diễn ra của bảng theo giờ đã gộp
-// (đúng ô "Bây giờ" của dải dự báo), trừ sương mù/dông tức thời của khối 15 phút; UV và tầm nhìn còn trống cũng lấy từ đó.
+// (đúng ô "Bây giờ" của dải dự báo), trừ dông tức thời của khối 15 phút; UV và tầm nhìn còn trống cũng lấy từ đó.
 // Bảng theo giờ đã gộp được dời một mốc cho các biến tính trên giờ trước mốc (SHIFT); mã thời tiết chỉ dời phần mưa, phần
 // mây và sương mù là giá trị tức thời nên giữ đúng mốc (tài liệu Open-Meteo: "Instant for clouds and fog, preceding hour for precipitation").
 // 4. Nhiệt độ: trung bình của hai mô hình (theo giờ, cảm nhận, cao nhất, thấp nhất, trung bình ngày, và hiện tại với best_match
@@ -99,10 +99,11 @@ globalThis.MayModels = (() => {
       const i = h.time.findLastIndex(t => t <= current.time);
       if (i >= 0) {
         // Theo giờ đang diễn ra (không chỉ khi best_match thay mã): thẻ chính và ô "Bây giờ" không lệch nhau kiểu một bên mưa, một bên mây.
-        // Trừ hiện tượng tức thời của khối 15 phút mà mã giờ không có: sương mù (45, 48) khi giờ chỉ là mây, dông (≥ 95) khi giờ không
-        // báo dông — mã đầu giờ không được xóa hiện tượng vừa xuất hiện (Hà Nội 00:15 31/12/2026: current 45, mốc 00:00 mã 1).
+        // Trừ dông (≥ 95) của khối 15 phút khi giờ không báo dông: không để mã đầu giờ xóa nguy hiểm vừa xuất hiện. Sương mù 15 phút thì
+        // KHÔNG giữ riêng: đối chiếu METAR 19 sân bay (27/11–28/12/2026), giờ mô hình báo mã 45/48 chưa lần nào có sương mù thật
+        // (FG hoặc tầm nhìn < 1 km), chỉ 12–33 % có mù nhẹ; giữ thêm sương mù 15 phút chỉ làm tăng báo sai.
         const raw = current.weather_code, hour = h.weather_code?.[i];
-        if (merged && Number.isInteger(hour) && !(([45, 48].includes(raw) && hour <= 3) || (raw >= STORM && hour < STORM))) current.weather_code = hour;
+        if (merged && Number.isInteger(hour) && !(raw >= STORM && hour < STORM)) current.weather_code = hour;
         if (merged && Number.isFinite(h.precipitation?.[i])) current.precipitation = h.precipitation[i];
         // Dữ liệu chỉ để gọi tên trời (nắng/mây, ban đêm theo mây che phủ) như ô "Bây giờ": giờ nắng trên cả giờ, mây của giờ đó.
         // Để riêng trong current.sky, không ghi đè current.cloud_cover vì chỉ số "Mây che phủ" vẫn hiện số 15 phút.

@@ -146,13 +146,15 @@ test('R03 ICON thiếu tổng mưa ngày (ngày cuối): số lấy best_match t
   assert.deepEqual(day(1.2, null, 61, null), [1.2, 'icon_seamless']);
 });
 
-test('R04 Sương mù, dông tức thời của khối 15 phút không bị mã đầu giờ xóa; mưa của giờ vẫn ưu tiên hơn sương mù', () => {
+test('R04 Dông tức thời của khối 15 phút không bị mã đầu giờ xóa; sương mù 15 phút không giữ riêng (METAR: mã 45 của mô hình chưa lần nào là sương mù thật)', () => {
   const now = (raw, ca, cb = [3, 3, 3], ma = [0, 0, 0], mb = [0, 0, 0]) => { const d = twoModels({ ca, cb, ma, mb }); d.current.weather_code = raw; return M.merge(d).current.weather_code; };
-  // Hà Nội 00:15 31/12/2026 (API thật): current 45, mốc 00:00 mã 1
-  assert.equal(now(45, [1, 45, 3]), 45); assert.equal(now(48, [2, 3, 3]), 48);
   assert.equal(now(95, [3, 61, 3], [3, 61, 3], [0, 2, 0]), 95, 'dông tức thời, giờ chỉ mưa thường: giữ dông');
-  assert.equal(now(45, [3, 61, 3], [3, 3, 3], [0, 2, 0]), 61, 'giờ có mưa: lấy mưa');
-  assert.equal(now(3, [3, 61, 3], [3, 3, 3], [0, 2, 0]), 61); assert.equal(now(1, [45, 3, 3]), 45, 'giờ có sương mù, khối 15 phút không: lấy theo giờ');
+  assert.equal(now(97, [1, 3, 3]), 97, 'dông tức thời, giờ chỉ có mây: giữ dông');
+  assert.equal(now(95, [3, 96, 3], [3, 3, 3], [0, 3, 0]), 96, 'giờ báo dông nặng hơn: theo giờ');
+  // Hà Nội 00:15 31/12/2026 (API thật): current 45, mốc 00:00 mã 1 → theo giờ; đối chiếu METAR 19 sân bay 27/11–28/12/2026 cho thấy
+  // giữ thêm mã 45 chỉ làm tăng báo sai (scripts thực nghiệm ngoài kho mã)
+  assert.equal(now(45, [1, 45, 3]), 1); assert.equal(now(45, [3, 61, 3], [3, 3, 3], [0, 2, 0]), 61, 'giờ có mưa: lấy mưa');
+  assert.equal(now(3, [3, 61, 3], [3, 3, 3], [0, 2, 0]), 61); assert.equal(now(1, [45, 3, 3]), 45, 'giờ có sương mù: lấy theo giờ');
 });
 
 test('Gió giật theo giờ là cực đại của giờ trước mốc (tài liệu Open-Meteo): dời một mốc như lượng mưa', () => {
@@ -163,8 +165,11 @@ test('Gió giật theo giờ là cực đại của giờ trước mốc (tài l
 test('R06 Ranh giới Việt Nam: đảo thật GeoNames ghi VN đều nhận; 0,0 và lãnh thổ nước láng giềng vẫn loại', () => {
   // Tọa độ GeoNames thật 31/12/2026 trước đây bị loại nhầm
   for (const [lat, lon, where] of [[20.97268, 107.76578, 'Cô Tô'], [17.15371, 107.33755, 'Cồn Cỏ'], [8.43451, 104.83275, 'Hòn Khoai'], [9.8, 104.63333, 'Lại Sơn'],
-    [10.31222, 104.32194, 'Hòn Tre Vinh'], [9.73987, 104.36332, 'Hòn Tre (Nam Du)'], [21.1373, 107.84873, 'Hòn Khoai Lang']]) assert.ok(vn.contains(lat, lon), where);
-  for (const [lat, lon, where] of [[0, 0, '0,0'], [10.48, 104.3, 'Kep (Campuchia)'], [10.61, 104.18, 'Kampot (Campuchia)'], [10.66, 103.25, 'Koh Rong (Campuchia)'], [13.75, 100.5, 'Bangkok'], [22.0, 108.3, 'Quảng Tây (Trung Quốc)']])
+    [10.31222, 104.32194, 'Hòn Tre Vinh'], [9.73987, 104.36332, 'Hòn Tre (Nam Du)'], [21.1373, 107.84873, 'Hòn Khoai Lang'],
+    // dò toàn bộ 67.173 địa danh GeoNames VN (VN.zip 30/12/2026): các nơi có người ở, đảo, xã còn bị loại nhầm
+    [15.95063, 108.52066, 'Xã Tân Hiệp (Cù Lao Chàm)'], [21.36667, 107.86667, 'Vĩnh Thực (Móng Cái)'], [8.94809, 104.52601, 'Hòn Chuối'], [18.79613, 105.96054, 'Hòn Mắt'],
+    [20.62389, 107.15778, 'Đảo Long Châu'], [20.76392, 107.47792, 'Đảo Thượng Mai'], [9.97111, 109.08444, 'Hòn Hải'], [9.82028, 104.04432, 'Hòn Anh Tây'], [9.36566, 103.62699, 'Hòn Cái Bàn'], [17.9125, 106.67222, 'Hòn Ông']]) assert.ok(vn.contains(lat, lon), where);
+  for (const [lat, lon, where] of [[0, 0, '0,0'], [10.48, 104.3, 'Kep (Campuchia)'], [10.61, 104.18, 'Kampot (Campuchia)'], [10.66, 103.25, 'Koh Rong (Campuchia)'], [13.75, 100.5, 'Bangkok'], [22.0, 108.3, 'Quảng Tây (Trung Quốc)'], [21.55, 108.12, 'Vạn Vĩ (Trung Quốc)'], [21.61, 108.35, 'Phòng Thành Cảng']])
     assert.equal(vn.contains(lat, lon), false, where);
 });
 
