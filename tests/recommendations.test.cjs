@@ -65,8 +65,9 @@ test('Ranh giới Việt Nam: nhận cả miền Bắc, biên giới, đảo; lo
   for (const [raw, now] of [['Vinh Long', 'Vĩnh Long'], ['Hanoi', 'Hà Nội'], ['Ho Chi Minh City', 'Hồ Chí Minh'], ['Lao Cai', 'Lào Cai'], ['Kien Giang', 'An Giang'], ['Dak Lak', 'Đắk Lắk'], ['Tinh Ben Tre', 'Vĩnh Long']])
     assert.equal(vn.currentProvince(raw), now, raw);
   assert.equal(vn.currentProvince('Paris'), null); assert.equal(vn.currentProvince(undefined), null);
-  // Kết quả thiếu tỉnh: tỉnh cũ → tỉnh hiện hành, tỉnh/thành hiện hành → Việt Nam, nơi khác → tỉnh gần nhất
-  for (const [name, lat, lon, region] of [['Hà Giang', 22.82, 104.98, 'Tuyên Quang'], ['Huế', 16.46, 107.59, 'Việt Nam'], ['Phường Hòa Thuận', 9.93, 106.35, 'Vĩnh Long']]) {
+  // Kết quả thiếu tỉnh: tỉnh cũ → tỉnh hiện hành, tỉnh/thành hiện hành → Việt Nam, nơi khác → Việt Nam (chưa rõ tỉnh). Không đoán theo
+  // tỉnh lỵ gần nhất (F04): Phường Long Bình, TP.HCM (10.8481, 106.8314) gần Biên Hòa hơn nên từng bị ghi Đồng Nai.
+  for (const [name, lat, lon, region] of [['Hà Giang', 22.82, 104.98, 'Tuyên Quang'], ['Huế', 16.46, 107.59, 'Việt Nam'], ['Phường Hòa Thuận', 9.93, 106.35, 'Việt Nam'], ['Phường Long Bình', 10.8480998, 106.8314228, 'Việt Nam']]) {
     const r = vn.fromOSM({ name, lat, lon, address: { country_code: 'vn' } }); assert.equal(r.admin1 || r.country, region, name);
   }
 });

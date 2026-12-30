@@ -89,10 +89,12 @@ globalThis.MayVietnam = (() => {
   const byBare = new Map([...byKey].map(([k, p]) => [k.replace(/ /g, ""), p]));
   const currentProvince = name => { const p = byBare.get(bare(name || "")); return p ? current(p[0]) : null; };
   // Kết quả thiếu tỉnh: tên là tỉnh cũ đã sáp nhập → tỉnh hiện hành ("Hà Giang" → Tuyên Quang); tên chính là tỉnh/thành hiện hành
-  // ("Huế", "Thành phố Hồ Chí Minh") → "" (dòng phụ ghi Việt Nam); nơi khác → tỉnh gần nhất theo tọa độ.
-  const provinceFor = (name, lat, lon) => { const own = currentProvince(String(name).replace(/^(Tỉnh|Thành phố|TP\.) /, ""));
-    return own ? (bare(own) === bare(String(name).replace(/^(Tỉnh|Thành phố|TP\.) /, "")) ? "" : own) : nearest(lat, lon)?.admin1 || ""; };
-  // Tỉnh lỵ gần nhất: tên dự phòng khi không tra được tên xã/phường (không bao giờ hiện tọa độ thô).
+  // ("Huế", "Thành phố Hồ Chí Minh") → "" (dòng phụ ghi Việt Nam); nơi khác → "" (chưa rõ tỉnh). Không đoán theo tỉnh lỵ gần nhất:
+  // sát ranh giới thì tỉnh lỵ gần nhất có thể thuộc tỉnh khác (Phường Long Bình, TP.HCM gần Biên Hòa hơn trung tâm TP.HCM).
+  const provinceFor = name => { const own = currentProvince(String(name).replace(/^(Tỉnh|Thành phố|TP\.) /, ""));
+    return own ? (bare(own) === bare(String(name).replace(/^(Tỉnh|Thành phố|TP\.) /, "")) ? "" : own) : ""; };
+  // Tỉnh lỵ gần nhất: tên dự phòng khi không tra được tên xã/phường (không bao giờ hiện tọa độ thô). admin1 ở đây chỉ là tỉnh của
+  // tỉnh lỵ đó, chưa chắc là tỉnh của tọa độ; nơi gọi phải thay bằng tỉnh đã xác minh (tra ngược) hoặc để trống (xem nameCoordinates).
   function nearest(lat, lon) {
     let best = null, bestD = Infinity;
     for (const p of PROVINCES) {
@@ -118,16 +120,21 @@ globalThis.MayVietnam = (() => {
     return MERGED[s.replace(/^Tỉnh /, "")] || s; };
   // Định vị (reverse) như app Thời tiết iPhone: tên lớn là xã/phường, dòng phụ là tỉnh. Không ghi ấp/khóm/đường: dữ liệu OSM
   // cấp này hay cũ (ấp đã sáp nhập, đổi tên) và thường không có trên Google Maps, người dùng không đối chiếu được.
+  // Tọa độ từ API: chỉ nhận số hữu hạn hoặc chuỗi số; null, chuỗi rỗng, khoảng trắng, kiểu khác → NaN (Number(null) = Number("") = 0).
+  const coord = v => typeof v === "number" ? v : typeof v === "string" && /^\s*[-+]?(\d+\.?\d*|\.\d+)\s*$/.test(v) ? Number(v) : NaN;
+  // Các trường địa chỉ OSM có thể chứa tên xã/phường (vd khóm: { quarter: "Khóm 1", county: "Phường Nguyệt Hóa" }); chỉ nhận giá trị
+  // đúng dạng Xã/Phường/Đặc khu còn tồn tại, không coi mọi "county" là xã (có nơi là "Huyện …" đã giải thể).
+  const COMMUNE_FIELDS = ["county", "municipality", "city_district", "suburb", "town", "village", "city"];
   function fromOSM(item, reverse = false) {
-    const a = item?.address || {}, latitude = Number(item?.lat), longitude = Number(item?.lon);
-    if (String(a.country_code || "").toLowerCase() !== "vn" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+    const a = item?.address || {}, latitude = coord(item?.lat), longitude = coord(item?.lon);
+    if (String(a.country_code || "").toLowerCase() !== "vn" || !contains(latitude, longitude)) return null; // NaN, ngoài miền, ngoài Việt Nam
     // Định vị: ưu tiên cấp xã/phường/thị trấn/đặc khu (bản đồ hay có thôn/ấp ở cấp thấp hơn, vd "Ấp Lý Lịch" thay cho "Xã Phú Lý").
     const local = LOCAL.map(k => a[k]).filter(Boolean);
     // thiếu xã/phường thì lấy cấp kế tiếp còn tồn tại (bỏ huyện/thị xã đã giải thể, bỏ tổ dân phố/ấp/khóm), thường là tên phường trơn hoặc tỉnh
     const name = String((reverse ? local.find(v => COMMUNE.test(v)) || local.find(v => !dissolved(v) && !SUBUNIT.test(v)) : item.name || String(item.display_name || "").split(",")[0]) || "").trim();
     if (!name) return null;
-    const commune = ["town", "suburb", "village", "city"].map(k => a[k]).find(v => v && COMMUNE.test(v) && v !== name);
-    const admin1 = [...new Set([commune, provinceOf(a.state, a.city) || provinceFor(name, latitude, longitude)].filter(v => v && v !== name))].join(", ");
+    const commune = COMMUNE_FIELDS.map(k => a[k]).find(v => v && COMMUNE.test(v) && !dissolved(v) && v !== name);
+    const admin1 = [...new Set([commune, provinceOf(a.state, a.city) || provinceFor(name)].filter(v => v && v !== name))].join(", ");
     return { name, admin1, country: admin1 ? "" : "Việt Nam", country_code: "VN", latitude, longitude };
   }
   // Tìm theo tên: tách chữ chỉ cấp hành chính ở đầu ("xã", "phường"…) vì tên trong GeoNames không kèm cấp ("Đông Hải", không "Xã Đông Hải").
@@ -143,5 +150,22 @@ globalThis.MayVietnam = (() => {
   const dissolved = name => /^(Huyện|Quận|Thị xã|Thị trấn) /.test(name) || (/^Tỉnh /.test(name) && name.slice(5) in MERGED)
     || (/^Thành phố /.test(name) && !CENTRAL.test(name));
   const isCommune = name => COMMUNE.test(String(name || "")) && !dissolved(String(name));
-  return { contains, province, currentProvince, nearest, expand, fromOSM, splitQuery, isCommune };
+  // So khớp tên giữa các nguồn: bỏ dấu (NFC hay NFD đều như nhau), đ/Đ, chữ hoa, dấu câu, viết tắt và tiền tố cấp hành chính
+  // ("TP. Hồ Chí Minh" = "Thành phố Hồ Chí Minh" = "ho chi minh"; "Phường Long Bình" = "Long Bình"). Không bỏ "ấp", "khóm"…
+  // vì "Ấp Long Bình" là nơi khác với "Long Bình".
+  const ADMIN = /^(xa|phuong|thi tran|thi xa|dac khu|tinh|thanh pho|quan|huyen) /;
+  const canonical = name => fold(expand(name)).replace(/[^a-z0-9]+/g, " ").trim().replace(ADMIN, "");
+  // Cấp người dùng gõ ở đầu truy vấn: hành chính (xã, phường, đặc khu) hoặc dưới xã (ấp, khóm, thôn, xóm, bản, sóc, khu phố, tổ dân phố).
+  const SUB = /^(ap|khom|thon|xom|ban|soc|khu pho|to dan pho) /, LEVEL_OF = /^(xa|phuong|dac khu|ap|khom|thon|xom|ban|soc|khu pho|to dan pho) /; // không có thị trấn: đã giải thể từ 1/7/2025, isCommune cũng loại
+  const levelOf = text => fold(expand(text)).replace(/[^a-z0-9]+/g, " ").trim().match(LEVEL_OF)?.[1] || "";
+  const subunitOf = text => fold(expand(text)).replace(/[^a-z0-9]+/g, " ").trim().match(SUB)?.[1] || "";
+  // Tỉnh hiện hành của một địa điểm (phần cuối dòng phụ: "Xã Mỹ Yên, Tỉnh Tây Ninh" → Tây Ninh); không rõ → null.
+  const provinceOfPlace = place => { const tail = String(place?.admin1 || "").split(",").pop().trim(); return tail ? currentProvince(tail.replace(/^(Tỉnh|Thành phố|TP\.) /, "")) : null; };
+  // Khoảng cách thật trên mặt cầu (km), công thức Haversine.
+  function distanceBetween(a, b) {
+    const r = Math.PI / 180, dLat = (b.latitude - a.latitude) * r, dLon = (b.longitude - a.longitude) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude * r) * Math.cos(b.latitude * r) * Math.sin(dLon / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  return { contains, province, currentProvince, nearest, expand, fromOSM, splitQuery, isCommune, canonical, levelOf, subunitOf, provinceOfPlace, distanceBetween };
 })();

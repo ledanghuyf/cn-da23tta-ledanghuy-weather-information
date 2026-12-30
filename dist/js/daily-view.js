@@ -41,11 +41,12 @@
     $("daily-icon").replaceChildren(weatherGraphic(daily.weather_code[index], 1, sun));
     // Nền trời theo thời tiết của ngày đó nhưng sáng/tối theo giờ hiện tại ở địa điểm (xem buổi tối thì trời tối).
     MayTheme.apply({ weather_code: daily.weather_code[index], is_day: 1, sunshine_duration: daily.sunshine_duration?.[index], interval: daily.daylight_duration?.[index] }, data.current?.is_day === 0);
-    $("daily-source").textContent = `Nguồn: Open-Meteo · cập nhật lúc ${data.current.time.slice(11)} ${data.current.time.slice(8, 10)}/${data.current.time.slice(5, 7)} · giờ địa phương`;
+    $("daily-source").textContent = `Nguồn: dự báo mô hình Open-Meteo · số liệu lúc ${data.current.time.slice(11)} ${data.current.time.slice(8, 10)}/${data.current.time.slice(5, 7)} · giờ địa phương`;
     const specs = [
       ["Xác suất mưa", "precipitation_probability_max", "%", "Cao nhất trong ngày", 100],
       ["Gió mạnh nhất", "wind_speed_10m_max", "km/h", "Ở độ cao 10 m"],
-      ["Lượng mưa", "precipitation_sum", "mm", "Tổng lượng trong ngày"],
+      // Ngày lấy tổng của best_match (quy tắc ngày, model-merge.js) có thể lớn hơn tổng các ô giờ: ghi rõ nguồn thay vì sửa số.
+      ["Lượng mưa", "precipitation_sum", "mm", daily.precipitation_sum_model?.[index] === "best_match" ? "Tổng trong ngày theo best_match, có thể khác tổng các giờ" : "Tổng lượng trong ngày"],
       ["UV cao nhất", "uv_index_max", "", "Chỉ số trong ngày"],
     ];
     $("daily-metrics").replaceChildren(...specs.map(([label, key, unit, note, max = Infinity]) => {

@@ -6,7 +6,8 @@
 // 2. Khả năng mưa: trung bình của hai mô hình (một mô hình thiếu thì lấy mô hình còn lại).
 // 3. Theo ngày: mưa khi một trong hai mô hình dự báo mưa với tổng từ 2 mm; ICON báo mưa nhưng dưới 2 mm (và best_match
 //    cũng dưới 2 mm) thì không gọi là ngày mưa nhưng luôn gọi "Nhiều mây" (không gọi "Nhiều nắng" theo giờ nắng), vì vẫn có thể
-//    mưa bất chợt. Dông (mã ≥ 95) ở mô hình nào cũng được giữ, để không bỏ sót nguy hiểm.
+//    mưa bất chợt. Dông (mã ≥ 95) ở mô hình nào cũng được giữ, xét trước mưa thường (cả hai báo dông thì lấy mã nặng hơn), để không
+//    bỏ sót nguy hiểm. Theo giờ: ICON đã báo mưa mà best_match báo dông thì lấy dông.
 // Khối "current" chỉ có mô hình đầu: mã, lượng mưa, khả năng mưa lấy theo giờ đang diễn ra của bảng theo giờ đã gộp
 // (đúng ô "Bây giờ" của dải dự báo), UV và tầm nhìn còn trống cũng lấy từ đó.
 // Bảng theo giờ đã gộp được dời một mốc cho các biến tính trên giờ trước mốc (SHIFT); mã thời tiết chỉ dời phần mưa, phần
@@ -43,7 +44,9 @@ globalThis.MayModels = (() => {
     if (h && Array.isArray(h.time)) {
       const [ca, cb, mb] = [col(h, "weather_code", main), col(h, "weather_code", spare), col(h, "precipitation", spare)];
       if (Array.isArray(ca) && Array.isArray(cb) && Array.isArray(mb)) h.time.forEach((_, i) => {
-        if (!isRain(ca[i]) && isRain(cb[i]) && mb[i] >= RAIN_MM_HOUR) {
+        // Dông nặng hơn mưa thường: ICON đã báo mưa mà best_match báo dông (hoặc dông nặng hơn) thì lấy dông của best_match.
+        // Không biến giờ khô của ICON thành dông khi best_match dưới 0,5 mm: giữ đúng quy tắc mưa theo giờ đã đối chiếu METAR.
+        if ((!isRain(ca[i]) && isRain(cb[i]) && mb[i] >= RAIN_MM_HOUR) || (isRain(ca[i]) && cb[i] >= STORM && cb[i] > ca[i])) {
           h.weather_code[i] = cb[i]; if (Array.isArray(h.precipitation)) h.precipitation[i] = mb[i];
         }
       });
@@ -62,14 +65,21 @@ globalThis.MayModels = (() => {
     // 3. Theo ngày
     if (d && Array.isArray(d.time)) {
       const [ca, cb, sa, sb] = [col(d, "weather_code", main), col(d, "weather_code", spare), col(d, "precipitation_sum", main), col(d, "precipitation_sum", spare)];
-      if (Array.isArray(ca) && Array.isArray(cb) && Array.isArray(sa) && Array.isArray(sb)) d.time.forEach((_, i) => {
+      // precipitation_sum_model: mô hình cho tổng lượng mưa của ngày. Quy tắc ngày (một mô hình từ 2 mm) và quy tắc giờ (best_match từ
+      // 0,5 mm/giờ) được chọn riêng bằng đối chiếu METAR, nên ngày lấy best_match có thể có tổng lớn hơn tổng các ô giờ (mưa nhỏ rải nhiều giờ).
+      if (Array.isArray(ca) && Array.isArray(cb) && Array.isArray(sa) && Array.isArray(sb)) d.precipitation_sum_model = d.time.map((_, i) => {
         const wetA = isRain(ca[i]) && sa[i] >= RAIN_MM_DAY, wetB = isRain(cb[i]) && sb[i] >= RAIN_MM_DAY;
-        if (wetA || ca[i] >= STORM) return; // giữ ICON
-        if (wetB || cb[i] >= STORM) { d.weather_code[i] = cb[i]; if (Array.isArray(d.precipitation_sum)) d.precipitation_sum[i] = sb[i]; }
-        else if (isRain(ca[i])) { // mưa rất ít: không gọi là ngày mưa, nhưng vẫn có thể mưa nên gọi "Nhiều mây"
+        const takeB = () => { d.weather_code[i] = cb[i]; if (Array.isArray(d.precipitation_sum)) d.precipitation_sum[i] = sb[i]; return spare; };
+        // Dông trước mưa thường: mô hình nào báo dông cũng giữ; cả hai cùng báo thì lấy mã nặng hơn (95 < 96 < 97 < 99).
+        if (cb[i] >= STORM && !(ca[i] >= cb[i])) return takeB();
+        if (wetA || ca[i] >= STORM) return main; // giữ ICON
+        if (wetB) return takeB();
+        if (isRain(ca[i])) {
+          // mưa rất ít: không gọi là ngày mưa, nhưng vẫn có thể mưa nên gọi "Nhiều mây"
           d.weather_code[i] = 3;
           if (Array.isArray(d.sunshine_duration)) d.sunshine_duration[i] = null; // giờ nắng chỉ dùng để gọi tên ngày; bỏ đi thì MayTheme.sky trả "cloudy"
         }
+        return main;
       });
       // Khả năng mưa cao nhất trong ngày = cao nhất của khả năng mưa (đã lấy trung bình) theo giờ trong ngày đó
       if (averaged && Array.isArray(d.precipitation_probability_max))

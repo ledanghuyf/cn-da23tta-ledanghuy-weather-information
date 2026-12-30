@@ -12,9 +12,11 @@ const PLACES = args.includes('--all') ? ALL : SAMPLE;
 // ---- Quy tắc hiển thị (đặc tả), viết lại độc lập ----
 const NAMES = {0:"Trời quang",1:"Ít mây",2:"Mây rải rác",3:"Nhiều mây",45:"Sương mù",48:"Sương mù đóng băng",51:"Mưa phùn nhẹ",53:"Mưa phùn vừa",55:"Mưa phùn dày",56:"Mưa phùn đóng băng nhẹ",57:"Mưa phùn đóng băng dày",61:"Mưa nhẹ",63:"Mưa vừa",65:"Mưa to",66:"Mưa đóng băng nhẹ",67:"Mưa đóng băng mạnh",71:"Tuyết nhẹ",73:"Tuyết vừa",75:"Tuyết dày",77:"Hạt tuyết",80:"Mưa rào nhẹ",81:"Mưa rào vừa",82:"Mưa rào mạnh",85:"Mưa tuyết nhẹ",86:"Mưa tuyết mạnh",95:"Dông",96:"Dông, mưa đá nhẹ",97:"Dông mạnh",99:"Dông, mưa đá mạnh"};
 const RAIN = [51,53,55,56,57,61,63,65,66,67,80,81,82], STORM = [95,96,97,99];
-// Gộp phản hồi 2 mô hình (viết lại độc lập từ đặc tả ở mục 3.4.6 của báo cáo): ưu tiên icon_seamless, thiếu thì best_match;
-// giờ mưa khi best_match ≥ 0,5 mm; khả năng mưa trung bình; ngày mưa khi một mô hình ≥ 2 mm, ICON mưa ít thì "Nhiều mây";
-// biến tính cho giờ trước mốc dời sớm một mốc; khối hiện tại theo giờ đang diễn ra.
+// Gộp phản hồi 2 mô hình (viết lại độc lập từ đặc tả ở mục 3.4.5–3.4.6 của báo cáo): ưu tiên icon_seamless, thiếu thì best_match;
+// giờ mưa khi best_match ≥ 0,5 mm, ICON mưa mà best_match dông thì dông; khả năng mưa trung bình; nhiệt độ trung bình (0,1 °C);
+// ngày: dông ở mô hình nào cũng giữ (cả hai thì mã nặng hơn), rồi mưa khi một mô hình ≥ 2 mm, ICON mưa ít thì "Nhiều mây";
+// lượng mưa, khả năng mưa, giờ nắng dời sớm một mốc; mã thời tiết chỉ dời phần mưa (mây, sương mù là tức thời);
+// khối hiện tại theo giờ đang diễn ra, nhiệt độ hiện tại = trung bình ICON 15 phút và best_match nội suy theo giờ.
 function merge(d) {
   for (const g of ["hourly", "daily"]) for (const k of Object.keys(d[g] || {})) {
     const m = k.match(/^(.*)_icon_seamless$/); if (!m) continue;
@@ -22,17 +24,34 @@ function merge(d) {
     d[g + "_units"][m[1]] = d[g + "_units"][k] !== "undefined" ? d[g + "_units"][k] : d[g + "_units"][m[1] + "_best_match"];
   }
   const h = d.hourly, dy = d.daily, c = d.current, A = (g, k) => g[k + "_icon_seamless"], B = (g, k) => g[k + "_best_match"], wet = x => x >= 51;
-  h.time.forEach((_, i) => { if (!wet(A(h, "weather_code")[i]) && wet(B(h, "weather_code")[i]) && B(h, "precipitation")[i] >= 0.5) { h.weather_code[i] = B(h, "weather_code")[i]; h.precipitation[i] = B(h, "precipitation")[i]; } });
+  const avg = (a, b) => a != null && b != null ? Math.round((a + b) * 5) / 10 : a ?? b ?? null; // trung bình làm tròn 0,1
+  for (const [g, keys] of [[h, ["temperature_2m", "apparent_temperature"]], [dy, ["temperature_2m_max", "temperature_2m_min", "temperature_2m_mean"]]])
+    for (const k of keys) if (A(g, k) && B(g, k)) g[k] = A(g, k).map((v, i) => avg(v, B(g, k)[i]));
+  h.time.forEach((_, i) => {
+    const ca = A(h, "weather_code")[i], cb = B(h, "weather_code")[i];
+    if ((!wet(ca) && wet(cb) && B(h, "precipitation")[i] >= 0.5) || (wet(ca) && cb >= 95 && cb > ca)) { h.weather_code[i] = cb; h.precipitation[i] = B(h, "precipitation")[i]; }
+  });
   const pa = A(h, "precipitation_probability"), pb = B(h, "precipitation_probability");
   h.precipitation_probability = pa.map((v, i) => v != null && pb[i] != null ? Math.round((v + pb[i]) / 2) : v ?? pb[i] ?? null);
   dy.time.forEach((_, i) => {
     const ca = A(dy, "weather_code")[i], cb = B(dy, "weather_code")[i], sa = A(dy, "precipitation_sum")[i], sb = B(dy, "precipitation_sum")[i];
+    if (cb >= 95 && !(ca >= cb)) { dy.weather_code[i] = cb; dy.precipitation_sum[i] = sb; return; }
     if ((wet(ca) && sa >= 2) || ca >= 95) return;
     if (wet(cb) && sb >= 2) { dy.weather_code[i] = cb; dy.precipitation_sum[i] = sb; } else if (wet(ca)) { dy.weather_code[i] = 3; dy.sunshine_duration[i] = null; }
   });
-  for (const k of ["weather_code", "precipitation", "precipitation_probability", "sunshine_duration"]) h[k] = [...h[k].slice(1), null];
-  dy.time.forEach((day, i) => { const p = h.time.map((t, k) => t.startsWith(day) ? h.precipitation_probability[k] : null).filter(v => v != null); if (p.length >= 24) dy.precipitation_probability_max[i] = Math.max(...p); });
+  for (const k of ["precipitation", "precipitation_probability", "sunshine_duration"]) h[k] = [...h[k].slice(1), null];
+  // ô HH (giờ HH–HH+1): mưa ở mốc HH+1 nếu có; mốc HH có mã mưa (của giờ trước) thì gọi theo mây của mốc HH; còn lại giữ mã mốc HH
+  const code = h.weather_code, byCloud = cl => cl == null ? 3 : cl >= 60 ? 3 : cl >= 30 ? 2 : cl >= 10 ? 1 : 0;
+  h.weather_code = code.map((v, k) => wet(code[k + 1]) ? code[k + 1] : wet(v) ? byCloud(h.cloud_cover[k]) : v ?? null);
+  dy.time.forEach((day, i) => { // ngày cuối thiếu đúng một giờ (mốc cuối trống sau khi dời) vẫn tính theo bảng giờ
+    const all = h.time.map((t, k) => t.startsWith(day) ? h.precipitation_probability[k] : undefined).filter(v => v !== undefined), p = all.filter(v => v != null);
+    if (p.length && all.length >= 23 && p.length >= all.length - 1) dy.precipitation_probability_max[i] = Math.max(...p);
+  });
   const i = h.time.filter(t => t <= c.time).length - 1;
+  for (const k of ["temperature_2m", "apparent_temperature"]) { // best_match nội suy tuyến tính giữa hai mốc giờ kề nhau
+    const b = B(h, k), w = (Date.parse(c.time + "Z") - Date.parse(h.time[i] + "Z")) / 3600e3, bNow = b?.[i] != null && b?.[i + 1] != null ? b[i] + (b[i + 1] - b[i]) * w : b?.[i];
+    if (c[k] != null && bNow != null) c[k] = avg(c[k], bNow);
+  }
   c.weather_code = h.weather_code[i]; c.precipitation = h.precipitation[i]; c.precipitation_probability = h.precipitation_probability[i];
   c.sky = { sunshine_duration: h.sunshine_duration[i] ?? c.sunshine_duration, interval: h.sunshine_duration[i] != null ? 3600 : c.interval, cloud_cover: h.cloud_cover[i] ?? c.cloud_cover };
   for (const k of ["uv_index", "visibility"]) if (c[k] == null) { c[k] = h[k]?.[i]; d.current_units[k] = d.hourly_units[k]; }
@@ -73,7 +92,8 @@ const airBand = v => [[50, "Tốt"], [100, "Trung bình"], [150, "Kém với nh�
       try { if (u.includes("api.open-meteo.com/v1/forecast") && new URL(u).searchParams.has("hourly")) wx = merge(await res.json()); else if (u.includes("air-quality-api")) air = await res.json(); } catch {}
     });
     await page.goto(`${BASE}?lat=${lat}&lon=${lon}&place=${encodeURIComponent(name)}`);
-    await page.waitForFunction(() => document.querySelector("#weather-content")?.getAttribute("aria-busy") === "false" && /\d/.test(document.querySelector("#temperature").textContent), null, { timeout: 45000 });
+    await page.waitForFunction(() => document.querySelector("#weather-content")?.getAttribute("aria-busy") === "false" && /\d/.test(document.querySelector("#temperature").textContent), null, { timeout: 45000 })
+      .catch(async error => { throw new Error(`${name}: trang chưa có thời tiết sau 45 giây — "${await page.locator("#weather-status").innerText().catch(() => "?")}" (${error.message.split("\n")[0]})`); });
     await page.waitForFunction(() => document.querySelectorAll(".hour-tile").length > 0, null, { timeout: 20000 });
     await page.waitForFunction(() => !/Đang lấy/.test(document.querySelector("#air-status")?.textContent || ""), null, { timeout: 20000 }).catch(() => {});
     const fails = [], ok = (cond, what, got, want) => { total++; if (!cond) { bad++; fails.push(`${what}: giao diện "${got}" ≠ dữ liệu "${want}"`); } };
@@ -94,7 +114,7 @@ const airBand = v => [[50, "Tốt"], [100, "Trung bình"], [150, "Kém với nh�
     await eq("#feels-like", r0(c.apparent_temperature), "Cảm nhận");
     await eq("#precipitation", f(c.precipitation), "Lượng mưa");
     const [dt, tm] = c.time.split("T");
-    await eq("#data-time", `Cập nhật lúc ${tm.slice(0, 5)} · ${dt.slice(8)}/${dt.slice(5, 7)}/${dt.slice(0, 4)} · giờ địa phương`, "Mốc cập nhật");
+    await eq("#data-time", `Số liệu mô hình lúc ${tm.slice(0, 5)} · ${dt.slice(8)}/${dt.slice(5, 7)}/${dt.slice(0, 4)} · giờ địa phương`, "Mốc cập nhật");
     // Gợi ý theo thời tiết: đang mưa/giông thì dòng Vật dụng phải nhắc áo mưa/ô
     const items = await page.locator('#outfit-list [data-kind="items"]').innerText().catch(() => "");
     if (STORM.includes(c.weather_code) || RAIN.includes(c.weather_code)) ok(/áo mưa|ô/.test(items), "Gợi ý khi mưa/giông", items, "nhắc áo mưa/ô");

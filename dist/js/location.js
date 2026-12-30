@@ -74,9 +74,18 @@
       if (Number.isFinite(accuracy)) here.accuracy = accuracy;
       state.here = here; nearby = null; lockSearch(false);
       const shared = WeatherDataTools.sharedLocation(window.location.search);
-      if (shared && !shared.admin1) shared.admin1 = MayVietnam.nearest(shared.latitude, shared.longitude)?.admin1 || ""; // link không có tên tỉnh
       // Link chia sẻ mở nơi trong link; link trỏ ra nước ngoài thì về nơi đang đứng.
-      if (!(shared && (await loadWeather({ ...shared, vietnamOnly: true }) || !state.lastError?.outside))) await loadWeather({ ...here, vietnamOnly: true });
+      const target = shared && { ...shared, vietnamOnly: true };
+      // Link không có tên tỉnh: tra ngược đúng tọa độ trong link (giữ nguyên tọa độ), không chặn việc tải thời tiết; có tỉnh thì điền vào
+      // dòng phụ nếu vẫn đang xem nơi đó. Không xác định được thì để trống (ghi Việt Nam), không lấy tỉnh của tỉnh lỵ gần nhất
+      // (Phường Long Bình, TP.HCM gần Biên Hòa của Đồng Nai hơn).
+      if (target && !target.admin1 && MayVietnam.contains(target.latitude, target.longitude)) void nameCoordinates(target.latitude, target.longitude).then(named => {
+        const province = MayVietnam.provinceOfPlace(named);
+        if (!province || token !== serial) return;
+        target.admin1 = province;
+        if (state.location === target) $("place-region").textContent = regionLabel(target);
+      });
+      if (!(target && (await loadWeather(target) || !state.lastError?.outside))) await loadWeather({ ...here, vietnamOnly: true });
     };
     try { navigator.geolocation.getCurrentPosition(onPosition, onError, { enableHighAccuracy: false, timeout: 30000, maximumAge: 0 }); }
     catch (error) { onError({ code: error?.name === "SecurityError" ? 1 : 0 }); }
@@ -130,7 +139,8 @@
       const lat = lat0 + km / 111 * Math.cos(angle), lon = lon0 + km / 111 * Math.sin(angle) / Math.cos(lat0 * Math.PI / 180);
       try {
         const place = MayVietnam.fromOSM(await nominatimJSON("reverse", { lat: lat.toFixed(5), lon: lon.toFixed(5), zoom: "10" }, new AbortController().signal), true);
-        if (place && MayVietnam.isCommune(place.name) && place.name !== here.name && !found.some(p => p.name === place.name)) found.push(place);
+        const same = (a, b) => a.name === b.name && MayVietnam.provinceOfPlace(a) === MayVietnam.provinceOfPlace(b); // cùng tên khác tỉnh là hai nơi
+        if (place && MayVietnam.isCommune(place.name) && !same(place, here) && !found.some(p => same(p, place))) found.push(place);
       } catch { /* điểm lỗi hoặc bị giới hạn: bỏ qua, thử điểm tiếp theo */ }
     }
     if (nearby !== mine) return;

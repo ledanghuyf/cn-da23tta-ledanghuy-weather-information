@@ -326,6 +326,8 @@ async function main(){
     await reset();assert.equal(await page.locator('#weather-view').isVisible(),true);assert.equal(await page.locator('#place-name').innerText(),'Phường Thanh Đức');
     await pick(page,1);await ready();assert.equal(await page.locator('#place-name').innerText(),'Hà Nội');
   });
+  await require('./search-checks.cjs')({page,test,json,reset,ready,base,fixture,defaultNominatim,setGeocoding:h=>{geocoding=h;},setNominatim:h=>{nominatim=h;},setForecast:h=>{forecast=h;}});
+  nominatim=defaultNominatim;geocoding=r=>json(r,{results:locations});forecast=r=>json(r,fixture);
   await require('./experience-checks.cjs')({page,test,baseFixture:fixture,setForecast:handler=>{forecast=handler;},json,ready,evidence});
   await require('./dashboard-checks.cjs')({page,test,baseFixture:fixture,setForecast:handler=>{forecast=handler;},json,ready,evidence});
   // Mỗi tình huống định vị cần một lượt mở trang riêng (định vị chạy ngay khi mở): init giả lập navigator.geolocation, before đăng ký route riêng.

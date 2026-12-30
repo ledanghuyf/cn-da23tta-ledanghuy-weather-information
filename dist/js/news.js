@@ -6,10 +6,13 @@ globalThis.MayNews = (() => {
   // Tỉnh/thành (tên mới sau sáp nhập 2025 và tên cũ) theo vùng; không khớp thì xét vĩ độ.
   const SOUTH = /(ho chi minh|tp\.? ?hcm|sai gon|dong nai|tay ninh|vinh long|dong thap|an giang|can tho|ca mau|binh duong|binh phuoc|ba ria|vung tau|long an|tien giang|ben tre|tra vinh|hau giang|soc trang|bac lieu|kien giang)/;
   const CENTRAL = /(thanh hoa|nghe an|ha tinh|quang binh|quang tri|hue|da nang|quang nam|quang ngai|binh dinh|phu yen|khanh hoa|ninh thuan|binh thuan|kon tum|gia lai|dak lak|dak nong|lam dong)/;
+  // Tỉnh (phần cuối dòng phụ, đã chuẩn hóa) quyết định vùng trước: "Vĩnh Long — Hà Tĩnh" là Hà Tĩnh, Trung Bộ, dù tên có chữ "Vĩnh Long".
+  // Tên địa điểm chỉ xét khi chưa rõ tỉnh; không khớp danh sách nào thì xét vĩ độ.
   function regionOf(location) {
-    const where = fold([location?.admin1, location?.name].join(" "));
-    if (SOUTH.test(where)) return "nam";
-    if (CENTRAL.test(where)) return "trung";
+    const byList = text => SOUTH.test(text) ? "nam" : CENTRAL.test(text) ? "trung" : null;
+    const province = fold(String(location?.admin1 || "").split(",").pop().trim());
+    const found = province ? byList(province) : byList(fold(location?.name));
+    if (found) return found;
     const lat = Number(location?.latitude);
     return !Number.isFinite(lat) ? "nam" : lat >= 19.8 ? "bac" : lat >= 11.4 ? "trung" : "nam";
   }

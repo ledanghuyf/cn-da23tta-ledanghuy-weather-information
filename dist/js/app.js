@@ -155,7 +155,7 @@ async function fetchJSON(url, signal, { array = false, timeout = 15000 } = {}) {
     if (!response.ok) {
       throw new Error(response.status === 429
         ? "Dịch vụ đang giới hạn số lần tra cứu. Vui lòng thử lại sau."
-        : "Dịch vụ chưa phản hồi thành công. Vui lòng thử lại."); // dùng chung cho tìm địa điểm, thời tiết, không khí
+        : `Dịch vụ chưa phản hồi thành công (${response.status >= 500 ? "lỗi máy chủ, " : ""}mã ${response.status}). Vui lòng thử lại.`); // dùng chung cho tìm địa điểm, thời tiết, không khí
     }
     const data = await response.json();
     if (!data || typeof data !== "object" || Array.isArray(data) !== array) {
@@ -192,47 +192,93 @@ async function searchLocations(rawQuery, { submit = false } = {}) {
   }
   $("search-form").setAttribute("aria-busy", "true");
   setStatus("search-status", "Đang tìm địa điểm…");
-  try {
-    state.results = await findPlaces(query, controller.signal);
-    if (controller.signal.aborted) return [];
-    // Gõ đúng tên tỉnh (cả tên cũ): đưa tỉnh lỵ lên đầu (dịch vụ không có tên tỉnh), trừ khi kết quả đã có đúng nơi đó (cùng tên, cách < ~5 km);
-    // bệnh viện, cầu… gần đó không tính.
-    const province = MayVietnam.province(query);
-    if (province && !state.results.some(r => r.name === province.name && Math.abs(r.latitude - province.latitude) < .05 && Math.abs(r.longitude - province.longitude) < .05)) state.results.unshift(province);
-    state.searchMore = !submit; // nút "Tìm thêm" dưới danh sách: bấm mới tra Nominatim (như Enter)
-    renderSearchResults();
-    setStatus("search-status", state.results.length
-      ? `Tìm thấy ${state.results.length} địa điểm. Chọn nơi bạn muốn xem.${submit ? "" : " Không thấy nơi cần tìm? Bấm “Tìm thêm” hoặc Enter."}`
-      : submit ? "Đang tìm thêm trong dữ liệu OpenStreetMap…" : "Chưa thấy địa điểm. Bấm “Tìm thêm” hoặc Enter để tìm trong OpenStreetMap.");
-    // Bấm Enter/Tìm: tra thêm Nominatim một lần cho xã, phường GeoNames không có (vd Xã Hưng Mỹ, Vĩnh Long). Kết quả Open-Meteo hiện
-    // ngay; kết quả Nominatim đến sau (hàng đợi 1 giây/lần có thể đang tra "Gần bạn") thì nối thêm, bỏ bản trùng tên cách < ~15 km.
-    if (submit) void searchNominatim(query, controller.signal).then(extra => {
-      // lượt tìm đã bị thay hoặc ô đã đổi chữ: bỏ kết quả cũ
-      if (controller.signal.aborted || state.searchController !== controller || $("location-input").value.trim() !== query) return;
-      // Trùng với kết quả GeoNames (cùng tên lõi, cách < ~15 km): giữ một dòng nhưng dùng tên đầy đủ của OSM ("Lý Sơn" → "Đặc khu Lý Sơn").
-      // Người dùng gõ cấp xã, phường, ấp… thì các kết quả OSM (đúng cấp đó) lên đầu; nếu không thì nối sau.
-      const core = name => MayVietnam.splitQuery(name).core.toLowerCase(), first = COMMUNE_LEVEL.test(MayVietnam.splitQuery(query).level) || Boolean(subunitOf(query));
-      const osm = [];
-      for (const place of extra) {
-        const i = state.results.findIndex(r => core(r.name) === core(place.name) && Math.abs(r.latitude - place.latitude) < .15 && Math.abs(r.longitude - place.longitude) < .15);
-        if (i >= 0 && !first) state.results[i] = place; else { if (i >= 0) state.results.splice(i, 1); osm.push(place); }
-      }
-      state.results = first ? [...osm, ...state.results] : [...state.results, ...osm];
-      if (extra.length) renderSearchResults();
-      setStatus("search-status", state.results.length ? `Tìm thấy ${state.results.length} địa điểm. Chọn nơi bạn muốn xem.`
-        : "Không tìm thấy địa điểm ở Việt Nam. Thử tên tỉnh, thành khác hoặc gõ không dấu.");
-    }, () => { // lỗi dịch vụ khác với không tìm thấy
-      if (controller.signal.aborted || state.searchController !== controller || $("location-input").value.trim() !== query) return;
-      setStatus("search-status", state.results.length ? `Tìm thấy ${state.results.length} địa điểm. Chưa tra thêm được trong OpenStreetMap.`
-        : "Chưa tra thêm được trong OpenStreetMap. Kiểm tra kết nối rồi bấm Tìm lại.", state.results.length ? "info" : "error");
-    });
-    return state.results;
-  } catch (error) {
-    if (!controller.signal.aborted) setStatus("search-status", `Chưa tìm được địa điểm. ${error.message}`, "error");
-    return [];
-  } finally {
-    if (state.searchController === controller) $("search-form").removeAttribute("aria-busy");
+  // Bấm Enter hoặc "Tìm thêm": Open-Meteo và Nominatim chạy độc lập (một nguồn lỗi vẫn giữ kết quả nguồn kia). Đang gõ thì chỉ Open-Meteo:
+  // chính sách Nominatim cấm tìm tự động khi gõ.
+  const osm = submit ? searchNominatim(query, controller.signal).then(list => ({ list }), error => ({ error })) : null;
+  let geoError = null, geo = [];
+  try { geo = await findPlaces(query, controller.signal); }
+  catch (error) { if (controller.signal.aborted) return []; geoError = error; }
+  finally { if (state.searchController === controller) $("search-form").removeAttribute("aria-busy"); }
+  if (controller.signal.aborted) return [];
+  // Gõ đúng tên tỉnh (cả tên cũ): tỉnh lỵ lên đầu (dịch vụ không có tên tỉnh); kết quả đã có đúng nơi đó (cùng tên, cách < 5 km) thì
+  // đưa chính kết quả ấy lên, không thêm bản thứ hai ("TP. Hồ Chí Minh" và "Thành phố Hồ Chí Minh" là một).
+  const province = MayVietnam.province(query);
+  if (province) {
+    const i = geo.findIndex(r => samePlace(r, province, 5));
+    geo = [{ ...(i >= 0 ? geo[i] : province), capital: true }, ...geo.filter((_, k) => k !== i)];
   }
+  state.results = rankPlaces(geo, query);
+  state.searchMore = !submit; // nút "Tìm thêm" dưới danh sách: bấm mới tra Nominatim (như Enter)
+  renderSearchResults();
+  if (!submit) {
+    if (geoError) setStatus("search-status", `Chưa tìm được địa điểm. ${geoError.message} Bấm “Tìm thêm” hoặc Enter để tìm cả trong OpenStreetMap.`, "error");
+    else setStatus("search-status", state.results.length
+      ? `Tìm thấy ${state.results.length} địa điểm. Chọn nơi bạn muốn xem. Không thấy nơi cần tìm? Bấm “Tìm thêm” hoặc Enter.`
+      : "Chưa thấy địa điểm. Bấm “Tìm thêm” hoặc Enter để tìm trong OpenStreetMap.");
+    return state.results;
+  }
+  if (geoError) setStatus("search-status", `Chưa tìm được địa điểm. ${geoError.message} Đang tìm thêm trong OpenStreetMap…`, "error");
+  else setStatus("search-status", state.results.length ? `Tìm thấy ${state.results.length} địa điểm. Đang tìm thêm trong OpenStreetMap…` : "Đang tìm thêm trong dữ liệu OpenStreetMap…");
+  // Kết quả Nominatim đến sau (hàng đợi 1 giây/lần): ghép với kết quả GeoNames (mergeOSM), xếp hạng lại, giữ focus đúng địa điểm.
+  void osm.then(({ list, error }) => {
+    // lượt tìm đã bị thay hoặc ô đã đổi chữ: bỏ kết quả cũ
+    if (controller.signal.aborted || state.searchController !== controller || $("location-input").value.trim() !== query) return;
+    let replaced = null;
+    if (list) { const merged = mergeOSM(state.results, list); replaced = merged.replaced; state.results = rankPlaces(merged.list, query); }
+    state.searchMore = Boolean(error || geoError); // còn nguồn lỗi: giữ nút để thử lại
+    renderSearchResults(replaced);
+    const n = state.results.length, geoNote = geoError ? ` Chưa tra được Open-Meteo: ${geoError.message}` : "";
+    const osmNote = error ? ` Chưa tra thêm được trong OpenStreetMap: ${error.message} Bấm “Tìm thêm” để thử lại.` : "";
+    if (n) setStatus("search-status", `Tìm thấy ${n} địa điểm. Chọn nơi bạn muốn xem.${geoNote}${osmNote}`);
+    else if (error || geoError) setStatus("search-status", `${geoError ? `Chưa tìm được địa điểm. ${geoError.message}` : "Chưa tìm được địa điểm."}${osmNote}`, "error");
+    else setStatus("search-status", "Không tìm thấy địa điểm ở Việt Nam. Thử tên tỉnh, thành khác hoặc gõ không dấu.");
+  });
+  return state.results;
+}
+
+// Cùng một nơi khi: cùng id GeoNames, hoặc cùng tên chuẩn hóa, không khác tỉnh đã biết, không khác xã/phường đã biết ở dòng phụ
+// và cách nhau dưới `km` (Haversine). Cùng tên, cùng tỉnh nhưng cách xa (hai Long Bình ở Đồng Nai cách ~77 km; hai Ấp Long Bình ở
+// Đồng Tháp ~147 km), hoặc hai Khóm 1 ở hai phường cách nhau 0,9 km (Cà Mau), là hai nơi.
+const communeOf = place => { const first = String(place.admin1 || "").split(",")[0].trim(); return MayVietnam.isCommune(first) ? first : ""; };
+function samePlace(a, b, km = 1) {
+  if (a.id != null && a.id === b.id) return true;
+  if (MayVietnam.canonical(a.name) !== MayVietnam.canonical(b.name)) return false;
+  const pa = MayVietnam.provinceOfPlace(a), pb = MayVietnam.provinceOfPlace(b), ca = communeOf(a), cb = communeOf(b);
+  return !(pa && pb && pa !== pb) && !(ca && cb && ca !== cb) && MayVietnam.distanceBetween(a, b) < km;
+}
+const dedupePlaces = list => list.filter((item, i) => !list.slice(0, i).some(other => samePlace(other, item)));
+const placeKey = place => `${place.latitude},${place.longitude},${place.name}`;
+
+// Ghép kết quả OSM vào kết quả GeoNames: chỉ ghép khi cùng tên chuẩn hóa, không khác cấp đã ghi, không khác tỉnh đã biết và đủ gần
+// (≤ 12 km khi cùng tỉnh, ≤ 3 km khi một bên chưa rõ tỉnh). Xét mọi cặp, ghép cặp gần nhất trước; mỗi bản ghi chỉ ghép một lần.
+// Bản ghép dùng trọn bản ghi OSM để tên đầy đủ, tỉnh và tọa độ là của cùng một nơi. Chưa đủ cơ sở thì giữ riêng. Tỉnh lỵ không bị thay.
+function mergeOSM(geo, osm) {
+  const pairs = [];
+  geo.forEach((g, i) => osm.forEach((o, j) => {
+    if (g.capital || MayVietnam.canonical(g.name) !== MayVietnam.canonical(o.name)) return;
+    const lg = MayVietnam.levelOf(g.name), lo = MayVietnam.levelOf(o.name), pg = MayVietnam.provinceOfPlace(g), po = MayVietnam.provinceOfPlace(o);
+    if ((lg && lo && lg !== lo) || (pg && po && pg !== po) || (communeOf(g) && communeOf(o) && communeOf(g) !== communeOf(o))) return;
+    const km = MayVietnam.distanceBetween(g, o);
+    if (km <= (pg && po ? 12 : 3)) pairs.push([km, i, j]);
+  }));
+  pairs.sort((x, y) => x[0] - y[0]);
+  const list = geo.slice(), usedGeo = new Set(), usedOsm = new Set(), replaced = new Map();
+  for (const [, i, j] of pairs) {
+    if (usedGeo.has(i) || usedOsm.has(j)) continue;
+    usedGeo.add(i); usedOsm.add(j); replaced.set(placeKey(geo[i]), placeKey(osm[j])); list[i] = osm[j];
+  }
+  return { list: [...list, ...osm.filter((_, j) => !usedOsm.has(j))], replaced };
+}
+
+// Xếp hạng: tỉnh lỵ khi gõ tên tỉnh; đúng cấp người dùng gõ (xã, phường, đặc khu, ấp, khóm…); đúng tên; đúng tỉnh ghi sau dấu phẩy
+// ("xã đông hải, vĩnh long"); bằng nhau thì giữ thứ tự của nguồn.
+function rankPlaces(list, query) {
+  const [head, ...rest] = query.split(","), level = MayVietnam.levelOf(head), want = MayVietnam.canonical(head);
+  const hint = rest.length ? MayVietnam.currentProvince(rest.join(",").trim()) : null;
+  const score = place => [place.capital ? 1 : 0, level && MayVietnam.levelOf(place.name) === level ? 1 : 0,
+    MayVietnam.canonical(place.name) === want ? 1 : 0, hint && MayVietnam.provinceOfPlace(place) === hint ? 1 : 0];
+  const order = (x, y) => { const k = x.s.findIndex((v, n) => v !== y.s[n]); return k < 0 ? x.i - y.i : y.s[k] - x.s[k]; };
+  return list.map((place, i) => ({ place, i, s: score(place) })).sort(order).map(x => x.place);
 }
 
 // Tìm theo tên bằng Open-Meteo Geocoding (dữ liệu GeoNames): tới cấp xã, phường, thị trấn; không có số nhà, tên đường.
@@ -243,12 +289,17 @@ function findPlaces(query, signal) {
 }
 
 // Tìm thêm bằng Nominatim khi người dùng bấm Enter hoặc nút "Tìm thêm" (chính sách Nominatim cấm tìm khi đang gõ): giữ xã, phường,
-// thị trấn, đặc khu; gõ rõ "ấp …", "khóm …", "thôn …" thì giữ cả nơi cùng cấp đó (dòng phụ ghi xã, tỉnh).
-const COMMUNE_LEVEL = /^(xa|phuong|thi tran|dac khu)$/;
-const subunitOf = query => MayVietnam.expand(query).match(/^(ấp|khóm|thôn|xóm|bản|sóc|tổ dân phố|khu phố) /i)?.[1].toLowerCase();
+// đặc khu; gõ rõ "ấp …", "khóm …", "thôn …" (có dấu hay không dấu) thì giữ cả nơi cùng cấp đó nếu biết nó thuộc xã, phường nào.
+// Nhớ kết quả trong phiên để bấm lại cùng một truy vấn không gọi lại dịch vụ. shortcut: chỉ nhớ trong bộ nhớ trang, mở lại trang thì tra lại.
+const nominatimSearches = new Map();
 async function searchNominatim(query, signal) {
-  const items = await nominatimJSON("search", { q: MayVietnam.expand(query), countrycodes: "vn", limit: "8" }, signal), sub = subunitOf(query);
-  return items.map(item => MayVietnam.fromOSM(item)).filter(place => place && (MayVietnam.isCommune(place.name) || (sub && place.name.toLowerCase().startsWith(sub + " "))));
+  const q = MayVietnam.expand(query), cacheKey = q.normalize("NFC").toLowerCase();
+  if (!nominatimSearches.has(cacheKey)) nominatimSearches.set(cacheKey, await nominatimJSON("search", { q, countrycodes: "vn", limit: "8" }, signal));
+  const sub = MayVietnam.subunitOf(query);
+  // Xã/phường mà địa chỉ lại nằm trong một xã/phường khác là đơn vị cũ đã nhập (OSM còn giữ), vd "Phường Đông Hải" thuộc Phường Hạc Thành
+  // (Thanh Hóa) từ 1/7/2025: bỏ. Ấp, khóm… thì phải biết thuộc xã/phường nào mới giữ.
+  return dedupePlaces(nominatimSearches.get(cacheKey).map(item => MayVietnam.fromOSM(item)).filter(place => place && ((MayVietnam.isCommune(place.name) && !communeOf(place))
+    || (sub && MayVietnam.levelOf(place.name) === sub && communeOf(place)))));
 }
 
 // Hàng đợi Nominatim: các lần gọi (tìm kiếm, tên vị trí, gợi ý lân cận) chạy lần lượt, cách nhau ít nhất 1 giây
@@ -270,6 +321,8 @@ function nominatimJSON(path, params, signal) {
 
 // Tên xã/phường cho tọa độ định vị (giữ tọa độ GPS gốc). Nominatim ở mức chi tiết 18 (mức nhà) không có tên xã thì hỏi lại ở mức 10
 // (cấp xã/phường, như danh sách “Gần bạn”); vẫn không được mới ghi "Gần <tỉnh lỵ>". Không bao giờ hiện tọa độ thô.
+// Tỉnh hiện hành đọc được từ một kết quả tra ngược (dòng phụ, hoặc tên khi kết quả chỉ có cấp tỉnh); không có → null.
+const verifiedProvince = place => place ? MayVietnam.provinceOfPlace(place) || MayVietnam.currentProvince(place.name.replace(/^(Tỉnh|Thành phố) /, "")) : null;
 async function nameCoordinates(latitude, longitude) {
   const at = { lat: String(latitude), lon: String(longitude) };
   let place = null;
@@ -280,14 +333,19 @@ async function nameCoordinates(latitude, longitude) {
     } catch { /* bị chặn hoặc lỗi mạng */ }
   }
   if (place && MayVietnam.isCommune(place.name)) return place;
+  let commune = null;
   if (place) { // mức 18 trả về nhưng thiếu tên xã (ví dụ chỉ có ấp, đường): hỏi lại ở cấp xã/phường
     try {
-      const commune = MayVietnam.fromOSM({ ...await nominatimJSON("reverse", { ...at, zoom: "10" }, new AbortController().signal), lat: latitude, lon: longitude }, true);
+      commune = MayVietnam.fromOSM({ ...await nominatimJSON("reverse", { ...at, zoom: "10" }, new AbortController().signal), lat: latitude, lon: longitude }, true);
       if (commune && MayVietnam.isCommune(commune.name)) return commune;
     } catch { /* bỏ qua, dùng tỉnh lỵ gần nhất */ }
   }
   // Không dùng tên trơn (thiếu chữ Xã/Phường): OSM còn giữ tên phường cũ đã sáp nhập (vd "Phước Hòa" nay thuộc Phường Nha Trang).
-  return MayVietnam.nearest(latitude, longitude);
+  // Tên "Gần <tỉnh lỵ>" nhưng tỉnh lấy từ địa chỉ tra ngược (đã xác minh); không tra được thì để trống (dòng phụ ghi Việt Nam), không lấy
+  // tỉnh của tỉnh lỵ gần nhất vì sát ranh giới có thể sai tỉnh.
+  const fallback = MayVietnam.nearest(latitude, longitude);
+  fallback.admin1 = [place, commune].map(verifiedProvince).find(Boolean) || "";
+  return fallback;
 }
 
 async function searchOpenMeteo(query, signal, timeout) {
@@ -306,7 +364,7 @@ async function searchOpenMeteo(query, signal, timeout) {
   return valid.filter(inVietnam).map(item => {
     const admin1 = MayVietnam.currentProvince(item.admin1), name = item.name.replace(/Ð/g, "Đ");
     return admin1 ? { ...item, name, admin1, country: "" } : { ...item, name };
-  }).filter((item, i, all) => all.findIndex(o => o.name === item.name && o.admin1 === item.admin1) === i); // thành phố và tỉnh cũ cùng tên → một dòng
+  }).filter((item, i, all) => !all.slice(0, i).some(other => samePlace(other, item))); // bản trùng thật (cùng id hoặc cùng tên, cùng tỉnh, cách < 1 km)
 }
 
 // Ứng dụng chỉ hỗ trợ địa điểm ở Việt Nam: nhờ dịch vụ lọc sẵn (countryCode) và tự kiểm tra lại từng kết quả.
@@ -317,13 +375,16 @@ function geocodingURL(query) {
 }
 const inVietnam = (item) => item?.country_code === "VN";
 
-function renderSearchResults() {
-  const focusedIndex = [...$("search-results").children].indexOf(document.activeElement);
+// replaced: bản GeoNames → bản OSM đã ghép (mergeOSM). Danh sách đổi thứ tự khi kết quả OSM đến sau: focus theo địa điểm, không theo vị trí,
+// để Enter không chọn nhầm nơi khác.
+function renderSearchResults(replaced = null) {
+  const focused = document.activeElement?.closest?.("#search-results .result-button")?.dataset.key, target = replaced?.get(focused) || focused;
   const fragment = document.createDocumentFragment();
   for (const location of state.results) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "result-button";
+    button.dataset.key = placeKey(location);
     button.setAttribute("aria-pressed", String(isSameLocation(location, state.location)));
     const name = document.createElement("span");
     name.className = "result-name";
@@ -342,7 +403,7 @@ function renderSearchResults() {
     fragment.append(more);
   }
   $("search-results").replaceChildren(fragment);
-  if (focusedIndex >= 0) $("search-results").children[focusedIndex]?.focus({ preventScroll: true });
+  if (target) [...$("search-results").querySelectorAll(".result-button")].find(b => b.dataset.key === target)?.focus({ preventScroll: true });
 }
 
 function isSameLocation(a, b) {
@@ -480,7 +541,7 @@ function renderWeather(location, data) {
   const [date, time] = String(current.time || "").split("T");
   const [year, month, day] = (date || "").split("-");
   $("data-time").textContent = time && day
-    ? `Cập nhật lúc ${time.slice(0, 5)} · ${day}/${month}/${year} · giờ địa phương`
+    ? `Số liệu mô hình lúc ${time.slice(0, 5)} · ${day}/${month}/${year} · giờ địa phương` // mốc của số liệu Open-Meteo, không phải lúc trang tải
     : "Theo giờ địa phương";
   $("page-date").textContent = new Date(`${date}T12:00:00Z`).toLocaleDateString("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
   renderForecast(data.daily);
