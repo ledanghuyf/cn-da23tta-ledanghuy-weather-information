@@ -12,15 +12,30 @@ const PLACES = args.includes('--all') ? ALL : SAMPLE;
 // ---- Quy tắc hiển thị (đặc tả), viết lại độc lập ----
 const NAMES = {0:"Trời quang",1:"Ít mây",2:"Mây rải rác",3:"Nhiều mây",45:"Sương mù",48:"Sương mù đóng băng",51:"Mưa phùn nhẹ",53:"Mưa phùn vừa",55:"Mưa phùn dày",56:"Mưa phùn đóng băng nhẹ",57:"Mưa phùn đóng băng dày",61:"Mưa nhẹ",63:"Mưa vừa",65:"Mưa to",66:"Mưa đóng băng nhẹ",67:"Mưa đóng băng mạnh",71:"Tuyết nhẹ",73:"Tuyết vừa",75:"Tuyết dày",77:"Hạt tuyết",80:"Mưa rào nhẹ",81:"Mưa rào vừa",82:"Mưa rào mạnh",85:"Mưa tuyết nhẹ",86:"Mưa tuyết mạnh",95:"Dông",96:"Dông, mưa đá nhẹ",97:"Dông mạnh",99:"Dông, mưa đá mạnh"};
 const RAIN = [51,53,55,56,57,61,63,65,66,67,80,81,82], STORM = [95,96,97,99];
-// Gộp phản hồi 2 mô hình (viết lại độc lập): ưu tiên icon_seamless, thiếu thì best_match; UV/tầm nhìn hiện tại lấy theo giờ.
+// Gộp phản hồi 2 mô hình (viết lại độc lập từ đặc tả ở mục 3.4.6 của báo cáo): ưu tiên icon_seamless, thiếu thì best_match;
+// giờ mưa khi best_match ≥ 0,5 mm; khả năng mưa trung bình; ngày mưa khi một mô hình ≥ 2 mm, ICON mưa ít thì "Nhiều mây";
+// biến tính cho giờ trước mốc dời sớm một mốc; khối hiện tại theo giờ đang diễn ra.
 function merge(d) {
   for (const g of ["hourly", "daily"]) for (const k of Object.keys(d[g] || {})) {
     const m = k.match(/^(.*)_icon_seamless$/); if (!m) continue;
     const b = d[g][m[1] + "_best_match"]; d[g][m[1]] = d[g][k].map((v, i) => v ?? b?.[i] ?? null);
     d[g + "_units"][m[1]] = d[g + "_units"][k] !== "undefined" ? d[g + "_units"][k] : d[g + "_units"][m[1] + "_best_match"];
   }
-  const i = d.hourly.time.filter(t => t <= d.current.time).length - 1;
-  for (const k of ["uv_index", "visibility"]) if (d.current[k] == null) { d.current[k] = d.hourly[k]?.[i]; d.current_units[k] = d.hourly_units[k]; }
+  const h = d.hourly, dy = d.daily, c = d.current, A = (g, k) => g[k + "_icon_seamless"], B = (g, k) => g[k + "_best_match"], wet = x => x >= 51;
+  h.time.forEach((_, i) => { if (!wet(A(h, "weather_code")[i]) && wet(B(h, "weather_code")[i]) && B(h, "precipitation")[i] >= 0.5) { h.weather_code[i] = B(h, "weather_code")[i]; h.precipitation[i] = B(h, "precipitation")[i]; } });
+  const pa = A(h, "precipitation_probability"), pb = B(h, "precipitation_probability");
+  h.precipitation_probability = pa.map((v, i) => v != null && pb[i] != null ? Math.round((v + pb[i]) / 2) : v ?? pb[i] ?? null);
+  dy.time.forEach((_, i) => {
+    const ca = A(dy, "weather_code")[i], cb = B(dy, "weather_code")[i], sa = A(dy, "precipitation_sum")[i], sb = B(dy, "precipitation_sum")[i];
+    if ((wet(ca) && sa >= 2) || ca >= 95) return;
+    if (wet(cb) && sb >= 2) { dy.weather_code[i] = cb; dy.precipitation_sum[i] = sb; } else if (wet(ca)) { dy.weather_code[i] = 3; dy.sunshine_duration[i] = null; }
+  });
+  for (const k of ["weather_code", "precipitation", "precipitation_probability", "sunshine_duration"]) h[k] = [...h[k].slice(1), null];
+  dy.time.forEach((day, i) => { const p = h.time.map((t, k) => t.startsWith(day) ? h.precipitation_probability[k] : null).filter(v => v != null); if (p.length >= 24) dy.precipitation_probability_max[i] = Math.max(...p); });
+  const i = h.time.filter(t => t <= c.time).length - 1;
+  c.weather_code = h.weather_code[i]; c.precipitation = h.precipitation[i]; c.precipitation_probability = h.precipitation_probability[i];
+  c.sky = { sunshine_duration: h.sunshine_duration[i] ?? c.sunshine_duration, interval: h.sunshine_duration[i] != null ? 3600 : c.interval, cloud_cover: h.cloud_cover[i] ?? c.cloud_cover };
+  for (const k of ["uv_index", "visibility"]) if (c[k] == null) { c[k] = h[k]?.[i]; d.current_units[k] = d.hourly_units[k]; }
   return d;
 }
 const ratio = (s, span) => Number.isFinite(s) && span > 0 && s >= 0 && s <= span ? s / span : NaN;
@@ -66,10 +81,10 @@ const airBand = v => [[50, "Tốt"], [100, "Trung bình"], [150, "Kém với nh�
     const c = wx.current, d = wx.daily, h = wx.hourly;
 
     // 1. Thời tiết hiện tại
-    const cur = expect(nightCode(c.weather_code, c.is_day, c.cloud_cover), c.is_day, ratio(c.sunshine_duration, c.interval));
+    const cur = expect(nightCode(c.weather_code, c.is_day, c.sky.cloud_cover), c.is_day, ratio(c.sky.sunshine_duration, c.sky.interval));
     await eq("#place-name", name, "Tên địa điểm");
     await eq("#temperature", r0(c.temperature_2m), "Nhiệt độ hiện tại");
-    await eq("#condition", cur.label, `Tình trạng (mã ${c.weather_code}, nắng ${Math.round(ratio(c.sunshine_duration, c.interval) * 100)}%)`);
+    await eq("#condition", cur.label, `Tình trạng (mã ${c.weather_code}, nắng ${Math.round(ratio(c.sky.sunshine_duration, c.sky.interval) * 100)}%)`);
     await eq("#weather-icon use", `#${cur.symbol}`, "Biểu tượng hiện tại", "href");
     ok(await page.locator("body").getAttribute("data-weather") === cur.theme, "Nền trời", await page.locator("body").getAttribute("data-weather"), cur.theme);
     await eq("#day-label", c.is_day ? "Ban ngày" : "Ban đêm", "Ngày/đêm");
@@ -89,6 +104,7 @@ const airBand = v => [[50, "Tốt"], [100, "Trung bình"], [150, "Kém với nh�
     await ex("uv_index", `${f(c.uv_index)} · ${uvLevel(c.uv_index)}`, "UV");
     await ex("visibility", `${f(c.visibility / 1000)} km`, "Tầm nhìn");
     await ex("cloud_cover", `${f(c.cloud_cover)} %`, "Mây che phủ");
+    await eq('[data-extra="cloud_cover"] .metric-note', `Số liệu lúc ${c.time.slice(11, 16)}`, "Mây che phủ: thời điểm số liệu");
     await ex("surface_pressure", `${f(c.surface_pressure)} hPa`, "Áp suất");
     await ex("wind_direction_10m", `${dir(c.wind_direction_10m)} · ${f(c.wind_direction_10m)}°`, "Hướng gió");
     await ex("wind_gusts_10m", `${f(c.wind_gusts_10m)} km/h`, "Gió giật");
@@ -143,7 +159,8 @@ const airBand = v => [[50, "Tốt"], [100, "Trung bình"], [150, "Kém với nh�
     }
     await page.locator("#weather-date").selectOption("");
     ok(errors.length === 0, "Lỗi JavaScript", errors.join(" | "), "không có");
-    summary.push({ name, current: `${c.time.slice(11)} mã ${c.weather_code} nắng ${Math.round(ratio(c.sunshine_duration, c.interval) * 100) || 0}% → ${cur.label}`, fails });
+    summary.push({ name, current: `${c.time.slice(11)} mã ${c.weather_code} nắng ${Math.round(ratio(c.sky.sunshine_duration, c.sky.interval) * 100) || 0}% → ${cur.label}`, fails });
+    console.log(`… ${name}: ${fails.length} lệch`); // tiến độ, vì 12 địa điểm chạy vài phút
     await page.close();
   }
   await browser.close();
