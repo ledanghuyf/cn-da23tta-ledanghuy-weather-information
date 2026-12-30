@@ -156,9 +156,17 @@ test('Gợi ý theo cả ngày, sát thực tế: sáng mát trưa nóng, tối 
   r = advice.outfitAdvice(d); assert.equal(r.detail, 'Có thể dông lúc 17:00. Nắng nóng, cao nhất 36°'); assert.equal(line(r, 'items'), 'Áo mưa, có thể dông lúc 17:00.'); assert.equal(line(r, 'activity'), 'Ở trong nhà khi có sấm sét.');
   // Ô "Bây giờ" (mã của giờ đang diễn ra) là mưa/dông dù khối hiện tại chưa mưa: vẫn nhắc, không khuyên đi dạo
   r = advice.outfitAdvice(set(set(base('2026-10-09T15:15'), 'weather_code', '15:00', 61), 'precipitation_probability', '15:00', 35));
-  assert.equal(line(r, 'items'), 'Mang ô phòng mưa nhỏ trong vài giờ tới (35%).'); assert.equal(line(r, 'activity'), 'Cất đồ phơi, đi đâu nhớ mang ô.');
+  assert.equal(line(r, 'items'), 'Mang ô phòng mưa nhỏ trong giờ này (35%).'); assert.equal(line(r, 'activity'), 'Cất đồ phơi, đi đâu nhớ mang ô.');
   r = advice.outfitAdvice(set(base('2026-10-09T15:15'), 'weather_code', '15:00', 95));
   assert.equal(r.detail, 'Có thể dông trong giờ này'); assert.equal(line(r, 'activity'), 'Ở trong nhà khi có sấm sét.');
+  // Nhiều tín hiệu mưa: báo giờ sớm nhất, cường độ theo chính giờ đó; không khuyên chờ đến giờ khả năng cao nhất
+  d = set(set(set(base('2026-10-09T15:15', { weather_code: 0, precipitation_probability: 5 }), 'weather_code', '15:00', 61), 'precipitation', '15:00', 0.3), 'precipitation_probability', '17:00', 80);
+  set(d, 'precipitation_probability', '15:00', 5); r = advice.outfitAdvice(d);
+  assert.equal(line(r, 'items'), 'Mang ô phòng mưa nhỏ trong giờ này (5%), khả năng cao nhất lúc 17:00 (80%).'); assert.equal(line(r, 'activity'), 'Cất đồ phơi, đi đâu nhớ mang ô.');
+  d = set(set(set(base('2026-10-09T15:15'), 'weather_code', '16:00', 61), 'precipitation_probability', '16:00', 20), 'precipitation_probability', '18:00', 90); r = advice.outfitAdvice(d);
+  assert.equal(line(r, 'items'), 'Mang ô phòng mưa nhỏ lúc 16:00 (20%), khả năng cao nhất lúc 18:00 (90%).'); assert.equal(line(r, 'activity'), 'Xong việc ngoài trời trước 16:00, cất đồ phơi.');
+  d = set(set(set(base('2026-10-09T15:15'), 'precipitation_probability', '16:00', 50), 'precipitation', '17:00', 9), 'precipitation_probability', '17:00', 70); r = advice.outfitAdvice(d);
+  assert.equal(line(r, 'items'), 'Mang áo mưa phòng mưa nhỏ lúc 16:00 (50%), mưa to lúc 17:00.'); assert.equal(r.detail, 'Mưa to lúc 17:00');
   // 22 giờ: mưa lúc 0 giờ hôm sau vẫn nằm trong 3 giờ tới
   d = base('2026-10-09T22:15', { is_day: 0 }); d.hourly.precipitation_probability[d.hourly.time.indexOf('2026-10-10T00:00')] = 70;
   r = advice.outfitAdvice(d); assert.equal(line(r, 'items'), 'Mang ô, mưa nhỏ lúc 00:00 (70%).'); assert.equal(line(r, 'activity'), 'Xong việc ngoài trời trước 00:00, cất đồ phơi.');
