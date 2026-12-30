@@ -1,0 +1,85 @@
+npm run audit:errors, 2026-12-30T07:27Z, commit ce80065
+✓ Mở trang khi mất mạng: báo chưa tải được
+✓ Mở trang khi mất mạng: thông báo nói rõ do kết nối
+✓ Mở trang khi mất mạng: có nút Thử tải lại
+✓ Mở trang khi mất mạng: không hiện số liệu thời tiết
+✓ Có mạng lại, bấm Thử tải lại: tải được thời tiết
+✓ Sau khi tải lại thành công: ẩn nút Thử tải lại
+✓ Tìm không thấy: báo rõ
+✓ Tìm không thấy: ô tìm kiếm gõ tiếp được
+✓ Tìm khi mất mạng: thông báo rõ ràng
+✓ Tìm khi mất mạng: báo đúng dịch vụ tìm địa điểm (không nói "thời tiết")
+✓ Tìm khi mất mạng: giữ nguyên nơi đang xem
+✓ Tìm khi mất mạng: ô tìm kiếm gõ tiếp được
+✓ Tìm khi lỗi 500: thông báo rõ ràng
+✓ Tìm khi lỗi 500: báo đúng dịch vụ tìm địa điểm (không nói "thời tiết")
+✓ Tìm khi lỗi 500: giữ nguyên nơi đang xem
+✓ Tìm khi lỗi 500: ô tìm kiếm gõ tiếp được
+✓ Tìm khi lỗi 429: thông báo rõ ràng
+✓ Tìm khi lỗi 429: báo đúng dịch vụ tìm địa điểm (không nói "thời tiết")
+✓ Tìm khi lỗi 429: giữ nguyên nơi đang xem
+✓ Tìm khi lỗi 429: ô tìm kiếm gõ tiếp được
+✓ Tìm khi JSON hỏng: thông báo rõ ràng
+✓ Tìm khi JSON hỏng: báo đúng dịch vụ tìm địa điểm (không nói "thời tiết")
+✓ Tìm khi JSON hỏng: giữ nguyên nơi đang xem
+✓ Tìm khi JSON hỏng: ô tìm kiếm gõ tiếp được
+✓ Tìm khi trả về trang HTML: thông báo rõ ràng
+✓ Tìm khi trả về trang HTML: báo đúng dịch vụ tìm địa điểm (không nói "thời tiết")
+✓ Tìm khi trả về trang HTML: giữ nguyên nơi đang xem
+✓ Tìm khi trả về trang HTML: ô tìm kiếm gõ tiếp được
+✓ Tìm khi dịch vụ chậm >15 giây: báo quá thời gian
+✓ Tìm khi dịch vụ chậm: tự dừng sau khoảng 15 giây
+✓ Hết lỗi, tìm lại: có kết quả
+✓ Cập nhật khi mất mạng: thông báo rõ ràng
+✓ Cập nhật khi mất mạng: báo đang giữ dữ liệu cũ
+✓ Cập nhật khi mất mạng: số liệu cũ không bị thay sai
+✓ Cập nhật khi mất mạng: có nút Thử tải lại
+✓ Cập nhật khi lỗi 500: thông báo rõ ràng
+✓ Cập nhật khi lỗi 500: báo đang giữ dữ liệu cũ
+✓ Cập nhật khi lỗi 500: số liệu cũ không bị thay sai
+✓ Cập nhật khi lỗi 500: có nút Thử tải lại
+✓ Cập nhật khi lỗi 429: thông báo rõ ràng
+✓ Cập nhật khi lỗi 429: báo đang giữ dữ liệu cũ
+✓ Cập nhật khi lỗi 429: số liệu cũ không bị thay sai
+✓ Cập nhật khi lỗi 429: có nút Thử tải lại
+✓ Cập nhật khi JSON hỏng: thông báo rõ ràng
+✓ Cập nhật khi JSON hỏng: báo đang giữ dữ liệu cũ
+✓ Cập nhật khi JSON hỏng: số liệu cũ không bị thay sai
+✓ Cập nhật khi JSON hỏng: có nút Thử tải lại
+✓ Cập nhật khi trả về trang HTML: thông báo rõ ràng
+✓ Cập nhật khi trả về trang HTML: báo đang giữ dữ liệu cũ
+✓ Cập nhật khi trả về trang HTML: số liệu cũ không bị thay sai
+✓ Cập nhật khi trả về trang HTML: có nút Thử tải lại
+✓ Cập nhật khi dữ liệu rỗng: thông báo rõ ràng
+✓ Cập nhật khi dữ liệu rỗng: báo đang giữ dữ liệu cũ
+✓ Cập nhật khi dữ liệu rỗng: số liệu cũ không bị thay sai
+✓ Cập nhật khi dữ liệu rỗng: có nút Thử tải lại
+✓ Cập nhật khi thiếu dữ liệu hiện tại: thông báo rõ ràng
+✓ Cập nhật khi thiếu dữ liệu hiện tại: báo đang giữ dữ liệu cũ
+✓ Cập nhật khi thiếu dữ liệu hiện tại: số liệu cũ không bị thay sai
+✓ Cập nhật khi thiếu dữ liệu hiện tại: có nút Thử tải lại
+✓ Cập nhật khi sai đơn vị (°F): thông báo rõ ràng
+✓ Cập nhật khi sai đơn vị (°F): báo đang giữ dữ liệu cũ
+✓ Cập nhật khi sai đơn vị (°F): số liệu cũ không bị thay sai
+✓ Cập nhật khi sai đơn vị (°F): có nút Thử tải lại
+✓ Cập nhật khi chậm >15 giây: thông báo rõ ràng
+✓ Cập nhật khi chậm >15 giây: báo đang giữ dữ liệu cũ
+✓ Cập nhật khi chậm >15 giây: số liệu cũ không bị thay sai
+✓ Cập nhật khi chậm >15 giây: có nút Thử tải lại
+✓ Cập nhật khi chậm: tự dừng sau khoảng 15 giây
+✓ Hết lỗi, bấm Thử tải lại: cập nhật thành công
+✓ Đổi địa điểm khi mất mạng: giữ nơi đang xem
+✓ Đổi địa điểm khi mất mạng: thông báo rõ
+✓ Thử lại sau khi có mạng: mở đúng nơi vừa chọn
+✓ Bấm đổi nơi liên tục: hiển thị đúng nơi chọn cuối
+✓ Không khí lỗi: thời tiết vẫn hiển thị bình thường
+✓ Không khí lỗi: báo rõ và có nút thử lại riêng
+✓ Không khí lỗi: báo đúng dịch vụ (không nói "thời tiết")
+✓ Không khí lỗi: không hiện số AQI cũ
+✓ Không khí: bấm thử lại sau khi hết lỗi thì có số liệu
+✓ Mất mạng: hiện thông báo mất kết nối ở đầu trang
+✓ Có mạng lại: ẩn thông báo mất kết nối
+✓ Không có lỗi JavaScript trong suốt quá trình
+
+81 kiểm tra: 81 đạt, 0 lỗi.
+exit=0
