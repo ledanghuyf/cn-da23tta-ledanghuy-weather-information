@@ -203,6 +203,9 @@ module.exports = async ({ page, test, json, reset, ready, base, setGeocoding, se
     }
     await typed('khóm 1, phường tân thành'); await enter();
     assert.equal((await regions())[0], 'Phường Tân Thành, Tỉnh Cà Mau');
+    // T07: phần giữa trùng tên tỉnh cũ (Trà Vinh) là phường; tỉnh chỉ xét ở phần cuối
+    await typed('khóm 1, Trà Vinh, Vĩnh Long'); await enter();
+    assert.equal((await regions())[0], 'Phường Trà Vinh, Tỉnh Vĩnh Long');
   });
 
   await test('S13 R06 GeoNames ghi VN mà tọa độ 0,0 hoặc ngoài lãnh thổ: bỏ; đảo xa bờ (Cô Tô) vẫn giữ', async () => {
@@ -251,5 +254,38 @@ module.exports = async ({ page, test, json, reset, ready, base, setGeocoding, se
     await page.waitForTimeout(3000); // đủ cho cả hai lượt tra ngược (mức 18 rồi mức 10, cách nhau 1 giây)
     assert.equal(await page.locator('#place-region').innerText(), 'Việt Nam');
     setNominatim(defaultNominatim);
+  });
+
+  // ---- Review lần 3 (T01, T04, T09, 31/12/2026) ----
+  await test('S16 T01 Mốc Nominatim hỏng trong localStorage (Infinity, chuỗi rác, mốc tương lai) không làm treo hàng đợi', async () => {
+    for (const bad of ['Infinity', 'abc', String(Date.now() + 864e5)]) {
+      // trang chính đang giả lập trình duyệt chặn ghi lưu trữ (ca trước): ghi mốc hỏng bằng một trang khác cùng nguồn, trang chính vẫn đọc được
+      const other = await page.context().newPage(); await other.goto(base); await other.evaluate(v => localStorage.setItem('may.nominatim.last', v), bad); await other.close();
+      await reset();
+      setGeocoding(r => json(r, {})); nominatimSearch(DONG_HAI_OSM);
+      await typed('xã đông hải ' + bad.length); const started = Date.now(); await enter();
+      assert.ok(Date.now() - started < 5000, `${bad}: xong sau ${Date.now() - started} ms`);
+      assert.deepEqual(await names(), ['Xã Đông Hải', 'Xã Đông Hải'], bad);
+    }
+    const other = await page.context().newPage(); await other.goto(base); await other.evaluate(() => localStorage.removeItem('may.nominatim.last')); await other.close();
+  });
+
+  await test('S17 T04 admin2 là xã/phường hiện hành (GeoNames đã cập nhật, vd "Xã Lai Vung") thì không ghi "cũ"; cấp huyện thì ghi "khu vực … cũ"', async () => {
+    await reset();
+    // Cấu trúc như phản hồi thật (admin2 "Xã Lai Vung" của "Ấp An Ninh"); hai bản trùng tên, cùng tỉnh là dữ liệu giả lập
+    setGeocoding(r => json(r, { results: [gn(81, 'Ấp An Ninh', 'Dong Thap', 10.25, 105.65, 'Xã Lai Vung'), gn(82, 'Ấp An Ninh', 'Dong Thap', 10.6, 105.4, 'Huyện Tam Nông'), gn(83, 'Ấp An Ninh', 'Dong Thap', 10.4, 106.3, 'Gò Công')] }));
+    await typed('ấp an ninh');
+    const reg = await regions();
+    assert.ok(reg.some(r => r.includes('Xã Lai Vung') && !r.includes('cũ')), reg.join(' / '));
+    assert.ok(reg.some(r => r.includes('khu vực Tam Nông cũ')), reg.join(' / '));
+    assert.ok(reg.some(r => r.includes('khu vực Gò Công') && !r.includes('Gò Công cũ')), 'không rõ cấp: không ghi "cũ"');
+  });
+
+  await test('S18 T09 GeoNames lỗi mà vẫn có tỉnh lỵ từ bảng tỉnh trong máy: báo "Tìm thấy 1 địa điểm" kèm nguồn lỗi, không nói "chưa tìm được"', async () => {
+    await reset(); setGeocoding(r => json(r, { reason: 'busy' }, 503));
+    await typed('tỉnh vĩnh long');
+    const status = await page.locator('#search-status').innerText();
+    assert.deepEqual(await names(), ['Vĩnh Long']);
+    assert.match(status, /^Tìm thấy 1 địa điểm\. Chưa tra được Open-Meteo: .*mã 503/); assert.doesNotMatch(status, /Chưa tìm được/);
   });
 };

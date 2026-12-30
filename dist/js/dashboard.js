@@ -187,7 +187,7 @@ globalThis.MayDashboardData = (() => {
       const n = dataTools.value(source, "current", key), card = node("article", "extra-metric"); card.dataset.extra = key;
       const heading = node("div", "extra-heading"); const icon = svgElement("svg", { class: "icon", width: "17", height: "17", "aria-hidden": "true" }); icon.append(svgElement("use", { href: `#${icons[i]}` })); heading.append(icon, node("h4", "", dataTools.specs[key][0]));
       let text = metricText(key, n);
-      if (n !== null && key === "visibility") text = `${formatNumber(n / 1000)} km`;
+      if (n !== null && key === "visibility") text = n < 1000 ? `${formatNumber(n, true)} m` : `${formatNumber(n / 1000)} km`; // dưới 1 km ghi mét: 960 m không thành "1 km" cạnh lời "rất kém"
       if (n !== null && key === "wind_direction_10m") text = `${dataTools.direction(n)} · ${formatNumber(n)}°`;
       if (n !== null && key === "uv_index") { text = `${formatNumber(n)} · ${dataTools.uvLevel(n)}`; if (n >= 6) card.dataset.alert = "true"; }
       card.append(heading, node("strong", "extra-value", text));

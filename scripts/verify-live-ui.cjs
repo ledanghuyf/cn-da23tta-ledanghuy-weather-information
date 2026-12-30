@@ -29,15 +29,15 @@ function merge(d) {
     for (const k of keys) if (A(g, k) && B(g, k)) g[k] = A(g, k).map((v, i) => avg(v, B(g, k)[i]));
   h.time.forEach((_, i) => {
     const ca = A(h, "weather_code")[i], cb = B(h, "weather_code")[i];
-    if ((!wet(ca) && wet(cb) && B(h, "precipitation")[i] >= 0.5) || (wet(ca) && cb >= 95 && cb > ca)) { h.weather_code[i] = cb; h.precipitation[i] = B(h, "precipitation")[i]; }
+    if ((!wet(ca) && wet(cb) && B(h, "precipitation")[i] >= 0.5) || (wet(ca) && cb >= 95 && cb > ca)) { h.weather_code[i] = cb; if (B(h, "precipitation")[i] != null) h.precipitation[i] = B(h, "precipitation")[i]; }
   });
   const pa = A(h, "precipitation_probability"), pb = B(h, "precipitation_probability");
   h.precipitation_probability = pa.map((v, i) => v != null && pb[i] != null ? Math.round((v + pb[i]) / 2) : v ?? pb[i] ?? null);
   dy.time.forEach((_, i) => {
     const ca = A(dy, "weather_code")[i], cb = B(dy, "weather_code")[i], sa = A(dy, "precipitation_sum")[i], sb = B(dy, "precipitation_sum")[i];
-    if (cb >= 95 && !(ca >= cb)) { dy.weather_code[i] = cb; dy.precipitation_sum[i] = sb; return; }
+    if (cb >= 95 && !(ca >= cb)) { dy.weather_code[i] = cb; if (sb != null) dy.precipitation_sum[i] = sb; return; }
     if ((wet(ca) && sa >= 2) || ca >= 95) return;
-    if (wet(cb) && sb >= 2) { dy.weather_code[i] = cb; dy.precipitation_sum[i] = sb; } else if (wet(ca)) { dy.weather_code[i] = 3; dy.sunshine_duration[i] = null; }
+    if (wet(cb) && sb >= 2) { dy.weather_code[i] = cb; if (sb != null) dy.precipitation_sum[i] = sb; } else if (wet(ca)) { dy.weather_code[i] = 3; dy.sunshine_duration[i] = null; }
   });
   for (const k of ["precipitation", "precipitation_probability", "sunshine_duration", "wind_gusts_10m"]) if (h[k]) h[k] = [...h[k].slice(1), null];
   // ô HH (giờ HH–HH+1): mưa ở mốc HH+1 nếu có; mốc HH có mã mưa (của giờ trước) thì gọi theo mây của mốc HH; còn lại giữ mã mốc HH
@@ -52,9 +52,9 @@ function merge(d) {
     const b = B(h, k), w = (Date.parse(c.time + "Z") - Date.parse(h.time[i] + "Z")) / 3600e3, bNow = b?.[i] != null && b?.[i + 1] != null ? b[i] + (b[i + 1] - b[i]) * w : b?.[i];
     if (c[k] != null && bNow != null) c[k] = avg(c[k], bNow);
   }
-  // dông (≥ 95) tức thời của khối 15 phút mà ô giờ không có thì giữ; còn lại (kể cả sương mù) theo ô giờ đang diễn ra
+  // dông (≥ 95) tức thời của khối 15 phút nặng hơn ô giờ thì giữ; còn lại (kể cả sương mù) theo ô giờ đang diễn ra
   const raw = c.weather_code, hour = h.weather_code[i];
-  if (!(raw >= 95 && hour < 95)) c.weather_code = hour;
+  if (!(raw >= 95 && !(hour >= raw))) c.weather_code = hour;
   c.precipitation = h.precipitation[i]; c.precipitation_probability = h.precipitation_probability[i];
   c.sky = { sunshine_duration: h.sunshine_duration[i] ?? c.sunshine_duration, interval: h.sunshine_duration[i] != null ? 3600 : c.interval, cloud_cover: h.cloud_cover[i] ?? c.cloud_cover };
   for (const k of ["uv_index", "visibility"]) if (c[k] == null) { c[k] = h[k]?.[i]; d.current_units[k] = d.hourly_units[k]; }
@@ -125,7 +125,7 @@ const airBand = v => [[50, "Tốt"], [100, "Trung bình"], [150, "Kém với nh�
     // 2. Chỉ số mở rộng hiện tại
     const ex = async (key, want, label) => eq(`[data-extra="${key}"] .extra-value`, want, label);
     await ex("uv_index", `${f(c.uv_index)} · ${uvLevel(c.uv_index)}`, "UV");
-    await ex("visibility", `${f(c.visibility / 1000)} km`, "Tầm nhìn");
+    await ex("visibility", c.visibility < 1000 ? `${f(Math.round(c.visibility))} m` : `${f(c.visibility / 1000)} km`, "Tầm nhìn"); // dưới 1 km ghi mét
     await ex("cloud_cover", `${f(c.cloud_cover)} %`, "Mây che phủ");
     await eq('[data-extra="cloud_cover"] .metric-note', `Số liệu lúc ${c.time.slice(11, 16)}`, "Mây che phủ: thời điểm số liệu");
     await ex("surface_pressure", `${f(c.surface_pressure)} hPa`, "Áp suất");

@@ -452,7 +452,7 @@ async function main(){
     const index=data.hourly.time.findLastIndex(time=>time<=data.current.time);const f=n=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(n);
     assert.equal(await livePage.locator('.hour-main-value').first().innerText(),f(data.hourly.temperature_2m[index])+'°');
     assert.equal(await livePage.locator('#sunrise-time').innerText(),data.daily.sunrise[0].slice(11));
-    assert.equal(await livePage.locator('[data-extra="visibility"] .extra-value').innerText(),f(data.current.visibility/1000)+' km');
+    const vis=data.current.visibility;assert.equal(await livePage.locator('[data-extra="visibility"] .extra-value').innerText(),vis<1000?f(Math.round(vis))+' m':f(vis/1000)+' km'); // dưới 1 km ghi mét
     await livePage.locator('#hourly-section').screenshot({path:path.join(evidence,'dashboard-api-that.png')});
   });
   fs.writeFileSync(path.join(evidence,'api-responses.json'),JSON.stringify(liveResponses,null,2));

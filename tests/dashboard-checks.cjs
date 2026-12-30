@@ -48,6 +48,8 @@ module.exports=async({page,test,baseFixture,setForecast,json,ready,evidence})=>{
     const d=data();d.hourly.temperature_2m[17]=null;d.current.visibility=null;d.daily.sunrise.fill(null);await show(d);
     assert.equal(await page.locator('#hourly-chart .hour-curve').count(),2);assert.equal(await page.locator('.hour-main-value').nth(3).innerText(),'—');assert.match(await page.locator('[data-extra="visibility"]').innerText(),/Chưa có dữ liệu/);assert.equal(await page.locator('#sunrise-time').innerText(),'Chưa có');
     d.current.visibility=800;await show(d);assert.match(await page.locator('[data-extra="visibility"]').innerText(),/Mô hình báo tầm nhìn rất kém, có thể có sương mù/);
+    d.current.visibility=960;await show(d);assert.equal(await page.locator('[data-extra="visibility"] .extra-value').innerText(),'960 m','T10: dưới 1 km ghi mét, không làm tròn thành 1 km');
+    d.current.visibility=1040;await show(d);assert.equal(await page.locator('[data-extra="visibility"] .extra-value').innerText(),'1 km');
     delete d.hourly;await show(d);assert.equal(await page.locator('.hour-tile').count(),0);assert.match(await page.locator('#hourly-message').innerText(),/Chưa có/);assert.equal(await page.locator('#hourly-detail').isVisible(),false);assert.equal(await page.locator('#current-panel').isVisible(),true);
     await show(data());
   });

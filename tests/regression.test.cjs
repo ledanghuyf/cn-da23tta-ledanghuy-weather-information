@@ -146,15 +146,37 @@ test('R03 ICON thiếu tổng mưa ngày (ngày cuối): số lấy best_match t
   assert.deepEqual(day(1.2, null, 61, null), [1.2, 'icon_seamless']);
 });
 
-test('R04 Dông tức thời của khối 15 phút không bị mã đầu giờ xóa; sương mù 15 phút không giữ riêng (METAR: mã 45 của mô hình chưa lần nào là sương mù thật)', () => {
+test('R04, T03 Dông của khối 15 phút nặng hơn mã giờ thì giữ (cả khi giờ cũng báo dông nhẹ hơn); sương mù 15 phút theo ô giờ', () => {
   const now = (raw, ca, cb = [3, 3, 3], ma = [0, 0, 0], mb = [0, 0, 0]) => { const d = twoModels({ ca, cb, ma, mb }); d.current.weather_code = raw; return M.merge(d).current.weather_code; };
-  assert.equal(now(95, [3, 61, 3], [3, 61, 3], [0, 2, 0]), 95, 'dông tức thời, giờ chỉ mưa thường: giữ dông');
-  assert.equal(now(97, [1, 3, 3]), 97, 'dông tức thời, giờ chỉ có mây: giữ dông');
-  assert.equal(now(95, [3, 96, 3], [3, 3, 3], [0, 3, 0]), 96, 'giờ báo dông nặng hơn: theo giờ');
-  // Hà Nội 00:15 31/12/2026 (API thật): current 45, mốc 00:00 mã 1 → theo giờ; đối chiếu METAR 19 sân bay 27/11–28/12/2026 cho thấy
-  // giữ thêm mã 45 chỉ làm tăng báo sai (scripts thực nghiệm ngoài kho mã)
+  // [mã 15 phút, mã ô giờ] → mã thẻ hiện tại: luôn là mã dông nặng hơn trong hai mã
+  for (const [raw, hour, want] of [[99, 95, 99], [96, 95, 96], [95, 99, 99], [99, 3, 99], [95, 61, 95], [97, 1, 97], [95, 95, 95]]) {
+    const wet = hour >= 51, ca = [3, wet ? hour : 3, 3];
+    assert.equal(now(raw, wet ? ca : [hour, 3, 3], [3, 3, 3], [0, wet ? 2 : 0, 0]), want, `${raw} → ${hour}`);
+  }
+  // Sương mù: theo ô giờ (Hà Nội 00:15 31/12/2026, API thật: current 45, mốc 00:00 mã 1). Lựa chọn thận trọng theo đối chiếu METAR
+  // 27/11–28/12/2026 (9 sân bay có số liệu): mã 45/48 theo giờ của mô hình chưa lần nào trùng sương mù FG hay tầm nhìn < 1 km trong mẫu.
   assert.equal(now(45, [1, 45, 3]), 1); assert.equal(now(45, [3, 61, 3], [3, 3, 3], [0, 2, 0]), 61, 'giờ có mưa: lấy mưa');
   assert.equal(now(3, [3, 61, 3], [3, 3, 3], [0, 2, 0]), 61); assert.equal(now(1, [45, 3, 3]), 45, 'giờ có sương mù: lấy theo giờ');
+});
+
+test('T08 Mô hình được ưu tiên vì báo dông nhưng thiếu lượng mưa: giữ mã dông, không xóa lượng mưa hợp lệ của mô hình kia', () => {
+  const d = twoModels({ ca: [3, 61, 3], cb: [3, 95, 3], ma: [0, 2, 0], mb: [0, null, 0] });
+  Object.assign(d.daily, { weather_code_icon_seamless: [61], precipitation_sum_icon_seamless: [3], weather_code_best_match: [95], precipitation_sum_best_match: [null] });
+  const m = M.merge(d);
+  assert.deepEqual([m.daily.weather_code[0], m.daily.precipitation_sum[0], m.daily.precipitation_sum_model[0]], [95, 3, 'icon_seamless']);
+  assert.equal(m.hourly.weather_code[0], 95); assert.equal(m.hourly.precipitation[0], 2, 'ô giờ giữ 2 mm của ICON');
+});
+
+test('T05, T06 Định vị: dòng phụ chỉ ghi tỉnh (không đưa phường cũ vào); tên làng trùng tỉnh cũ ở nơi khác không thành tỉnh đó', () => {
+  const rev = (address, lat, lon) => vn.fromOSM({ lat, lon, address: { country_code: 'vn', ...address } }, true);
+  const r = rev({ suburb: 'Phường Đông Hải', county: 'Phường Hạc Thành', state: 'Tỉnh Thanh Hóa' }, '19.8068895', '105.811989');
+  assert.deepEqual([r.name, r.admin1], ['Phường Hạc Thành', 'Tỉnh Thanh Hóa']);
+  const m = rev({ municipality: 'Xã A', state: 'Tỉnh Vĩnh Long' }, '10.0', '106.0');
+  assert.deepEqual([m.name, m.admin1], ['Xã A', 'Tỉnh Vĩnh Long'], 'municipality được xét khi định vị như khi tìm kiếm');
+  const hg = rev({ village: 'Hà Giang' }, '18.43733', '105.78052');
+  assert.deepEqual([hg.name, hg.admin1], ['Hà Giang', ''], 'làng "Hà Giang" ở Hà Tĩnh (giả lập): không suy ra Tuyên Quang');
+  assert.equal(vn.fromOSM({ name: 'Hà Giang', lat: 22.82, lon: 104.98, address: { country_code: 'vn' } }).admin1, 'Tuyên Quang', 'ở chính Hà Giang cũ thì vẫn nhận');
+  assert.equal(vn.fromOSM({ name: 'Tỉnh Hà Giang', lat: 18.43733, lon: 105.78052, address: { country_code: 'vn' } }).admin1, 'Tuyên Quang', 'ghi rõ "Tỉnh" thì nhận');
 });
 
 test('Gió giật theo giờ là cực đại của giờ trước mốc (tài liệu Open-Meteo): dời một mốc như lượng mưa', () => {

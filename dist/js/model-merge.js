@@ -9,7 +9,7 @@
 //    mưa bất chợt. Dông (mã ≥ 95) ở mô hình nào cũng được giữ, xét trước mưa thường (cả hai báo dông thì lấy mã nặng hơn), để không
 //    bỏ sót nguy hiểm. Theo giờ: ICON đã báo mưa mà best_match báo dông thì lấy dông.
 // Khối "current" chỉ có mô hình đầu: mã, lượng mưa, khả năng mưa lấy theo giờ đang diễn ra của bảng theo giờ đã gộp
-// (đúng ô "Bây giờ" của dải dự báo), trừ dông tức thời của khối 15 phút; UV và tầm nhìn còn trống cũng lấy từ đó.
+// (đúng ô "Bây giờ" của dải dự báo), trừ dông tức thời của khối 15 phút nặng hơn mã giờ; UV và tầm nhìn còn trống cũng lấy từ đó.
 // Bảng theo giờ đã gộp được dời một mốc cho các biến tính trên giờ trước mốc (SHIFT); mã thời tiết chỉ dời phần mưa, phần
 // mây và sương mù là giá trị tức thời nên giữ đúng mốc (tài liệu Open-Meteo: "Instant for clouds and fog, preceding hour for precipitation").
 // 4. Nhiệt độ: trung bình của hai mô hình (theo giờ, cảm nhận, cao nhất, thấp nhất, trung bình ngày, và hiện tại với best_match
@@ -48,7 +48,7 @@ globalThis.MayModels = (() => {
         // Dông nặng hơn mưa thường: ICON đã báo mưa mà best_match báo dông (hoặc dông nặng hơn) thì lấy dông của best_match.
         // Không biến giờ khô của ICON thành dông khi best_match dưới 0,5 mm: giữ đúng quy tắc mưa theo giờ đã đối chiếu METAR.
         if ((!isRain(ca[i]) && isRain(cb[i]) && mb[i] >= RAIN_MM_HOUR) || (isRain(ca[i]) && cb[i] >= STORM && cb[i] > ca[i])) {
-          h.weather_code[i] = cb[i]; if (Array.isArray(h.precipitation)) h.precipitation[i] = mb[i];
+          h.weather_code[i] = cb[i]; if (Array.isArray(h.precipitation) && mb[i] != null) h.precipitation[i] = mb[i]; // best_match thiếu lượng mưa: giữ số ICON
         }
       });
       const [pa, pb] = [col(h, "precipitation_probability", main), col(h, "precipitation_probability", spare)];
@@ -72,7 +72,8 @@ globalThis.MayModels = (() => {
       const own = i => sa[i] != null ? main : sb[i] != null ? spare : null;
       if (Array.isArray(ca) && Array.isArray(cb) && Array.isArray(sa) && Array.isArray(sb)) d.precipitation_sum_model = d.time.map((_, i) => {
         const wetA = isRain(ca[i]) && sa[i] >= RAIN_MM_DAY, wetB = isRain(cb[i]) && sb[i] >= RAIN_MM_DAY;
-        const takeB = () => { d.weather_code[i] = cb[i]; if (Array.isArray(d.precipitation_sum)) d.precipitation_sum[i] = sb[i]; return sb[i] != null ? spare : null; };
+        // Lấy mã của best_match; tổng mưa cũng của best_match nếu có số, thiếu thì giữ tổng ICON (không xóa số hợp lệ) và ghi đúng nguồn.
+        const takeB = () => { d.weather_code[i] = cb[i]; if (sb[i] == null) return own(i); if (Array.isArray(d.precipitation_sum)) d.precipitation_sum[i] = sb[i]; return spare; };
         // Dông trước mưa thường: mô hình nào báo dông cũng giữ; cả hai cùng báo thì lấy mã nặng hơn (95 < 96 < 97 < 99).
         if (cb[i] >= STORM && !(ca[i] >= cb[i])) return takeB();
         if (wetA || ca[i] >= STORM) return own(i); // giữ ICON
@@ -99,11 +100,12 @@ globalThis.MayModels = (() => {
       const i = h.time.findLastIndex(t => t <= current.time);
       if (i >= 0) {
         // Theo giờ đang diễn ra (không chỉ khi best_match thay mã): thẻ chính và ô "Bây giờ" không lệch nhau kiểu một bên mưa, một bên mây.
-        // Trừ dông (≥ 95) của khối 15 phút khi giờ không báo dông: không để mã đầu giờ xóa nguy hiểm vừa xuất hiện. Sương mù 15 phút thì
-        // KHÔNG giữ riêng: đối chiếu METAR 19 sân bay (27/11–28/12/2026), giờ mô hình báo mã 45/48 chưa lần nào có sương mù thật
-        // (FG hoặc tầm nhìn < 1 km), chỉ 12–33 % có mù nhẹ; giữ thêm sương mù 15 phút chỉ làm tăng báo sai.
+        // Trừ dông (≥ 95) của khối 15 phút nặng hơn mã giờ (giờ không báo dông, hoặc dông nhẹ hơn: 99 có mưa đá không bị hạ thành 95):
+        // không để mã đầu giờ xóa nguy hiểm vừa xuất hiện. Sương mù 15 phút thì không giữ riêng (theo ô giờ): đối chiếu METAR 27/11–28/12/2026
+        // (hỏi 19 sân bay, 9 sân bay có số liệu) cho thấy mã 45/48 theo giờ của mô hình chưa lần nào trùng sương mù FG hay tầm nhìn < 1 km
+        // trong mẫu đó (chỉ 1–3 nhóm giờ có sương mù thật). Đây là lựa chọn thận trọng; chưa so trực tiếp mã 15 phút với mã giờ trên cùng mẫu.
         const raw = current.weather_code, hour = h.weather_code?.[i];
-        if (merged && Number.isInteger(hour) && !(raw >= STORM && hour < STORM)) current.weather_code = hour;
+        if (merged && Number.isInteger(hour) && !(raw >= STORM && !(hour >= raw))) current.weather_code = hour;
         if (merged && Number.isFinite(h.precipitation?.[i])) current.precipitation = h.precipitation[i];
         // Dữ liệu chỉ để gọi tên trời (nắng/mây, ban đêm theo mây che phủ) như ô "Bây giờ": giờ nắng trên cả giờ, mây của giờ đó.
         // Để riêng trong current.sky, không ghi đè current.cloud_cover vì chỉ số "Mây che phủ" vẫn hiện số 15 phút.
